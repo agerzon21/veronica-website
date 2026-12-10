@@ -228,6 +228,42 @@ interface PortalHeaderProps {
    * a surface that does not know, which simply drops the count.
    */
   photoCount?: number | null;
+  /**
+   * Download All and Share, as a menu, for a gallery with nothing to navigate.
+   *
+   * A shared gallery with fewer than two folders has no photo bar, and on
+   * /portal/pass there is no account and no booking either, so the header was
+   * a logo and an empty sticky strip following the guest down 57 photos
+   * (Alice's family gallery, 2026-12-10). The two things a guest reaches for
+   * fill it instead, and the floating pill at the bottom that carried them
+   * stands down (ClientGallery's actionsInHeader), so they are never on screen
+   * twice. Only drawn when nothing else owns the row; see the guard below.
+   */
+  galleryActions?: GalleryHeaderActions;
+}
+
+export interface GalleryHeaderActions {
+  /** The Drive folder: every photo at print quality. */
+  downloadUrl: string;
+  onShare: () => void;
+}
+
+/**
+ * Is there a photo bar worth drawing?
+ *
+ * A bar is for moving between places. One folder plus the Info row is a label,
+ * not navigation, so the floor is two folders, or Favorites (the full portal,
+ * where it is a real destination). Exactly the rule of the gallery's own strip
+ * (galleryDrawsNavRow in ClientGallery: sections > 1 || favoritesEnabled), so a
+ * gallery and its header cannot disagree about whether there is a nav. Exported
+ * so /portal/pass can ask the same question when deciding where Download All
+ * and Share live.
+ */
+export function sectionBarDrawn(nav: PortalMenuNav | null | undefined): boolean {
+  if (!nav) return false;
+  const folders = nav.items.filter((i) => i.kind === undefined || i.kind === 'section').length;
+  const favorites = nav.items.some((i) => i.kind === 'favorites');
+  return folders > 1 || favorites;
 }
 
 /**
@@ -374,7 +410,7 @@ const TICKS_OUT = `clip-path 0.3s ${NAV_EASE} 0s`;
 const STILL = { '@media (prefers-reduced-motion: reduce)': { transition: 'none' } };
 
 /** Which anchored menu is open. Never both: the header holds one answer. */
-type OpenMenu = 'sections' | 'account' | 'progress' | null;
+type OpenMenu = 'sections' | 'account' | 'progress' | 'actions' | null;
 
 const formatMoney = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -884,10 +920,14 @@ const PortalHeader = ({
   accountNav,
   inPhotos = false,
   photoCount = null,
+  galleryActions,
 }: PortalHeaderProps) => {
-  // A single item is not navigation, it is a label. Two is the floor for both.
-  const hasSectionBar = !!sectionNav && sectionNav.items.length > 1;
+  // A single item is not navigation, it is a label. Two is the floor for both,
+  // and for the photo bar it is two FOLDERS: see sectionBarDrawn.
+  const hasSectionBar = sectionBarDrawn(sectionNav);
   const hasAccountBar = !!accountNav && accountNav.items.length > 1;
+  // Only when nothing else owns the row: no photo bar, no account, no booking.
+  const showGalleryActions = !!galleryActions && !hasSectionBar && !hasAccountBar && !progress;
 
   // Who the phone's middle slot belongs to. Not the same question as whether
   // the photo bar can be DRAWN yet: the two-bar nav owns the slot from the
@@ -1007,12 +1047,14 @@ const PortalHeader = ({
   const headerRef = useRef<HTMLDivElement | null>(null);
   const accountTriggerRef = useRef<HTMLElement | null>(null);
   const sectionTriggerRef = useRef<HTMLElement | null>(null);
+  const actionsTriggerRef = useRef<HTMLElement | null>(null);
   // Stable ids for aria-controls. useId rather than a literal because two
   // headers could in principle be on one page, and a duplicated id points a
   // screen reader at the wrong panel.
   const uid = useId();
   const sectionPanelId = `${uid}-sections`;
   const accountPanelId = `${uid}-account`;
+  const actionsPanelId = `${uid}-actions`;
   const progressPanelId = `${uid}-progress`;
 
   /**
@@ -1068,6 +1110,36 @@ const PortalHeader = ({
     setOpenMenu(null);
     nav?.onSelect(id);
   }, []);
+
+  /**
+   * Download All and Share, as a menu behind the account bar's own control:
+   * the square burger on a phone, the labelled 168px bar on a desktop, and the
+   * same two panels. A gallery with fewer than two folders has no photo bar and
+   * no account, so this is the only menu in the header. Alex chose this over
+   * loose buttons (2026-12-10) so the shared gallery uses the controls the rest
+   * of the portal already has.
+   */
+  const actionsNav = useMemo<PortalMenuNav | undefined>(
+    () =>
+      galleryActions
+        ? {
+            items: [
+              { id: 'gallery-download', label: 'Download All' },
+              { id: 'gallery-share', label: 'Share' },
+            ],
+            activeId: null,
+            onSelect: (id) => {
+              if (id === 'gallery-download') window.open(galleryActions.downloadUrl, '_blank', 'noopener,noreferrer');
+              else galleryActions.onShare();
+            },
+          }
+        : undefined,
+    [galleryActions],
+  );
+  const actionsRows = useMemo<MenuRow[]>(
+    () => (actionsNav ? actionsNav.items.map((i) => ({ id: i.id, label: i.label })) : []),
+    [actionsNav],
+  );
 
   // The rows, built once per render and handed to both renderings of each
   // menu. The desktop account menu is the same list minus Share, which has its
@@ -1249,7 +1321,7 @@ const PortalHeader = ({
             htmlHeight={60}
             h={{ base: SITE_LOGO_H_MOBILE, lg: SITE_LOGO_H }}
             w={{ base: SITE_LOGO_H_MOBILE, lg: SITE_LOGO_H }}
-            display={{ base: 'block', md: 'none' }}
+            display={{ base: showGalleryActions ? 'none' : 'block', md: 'none' }}
           />
           <Image
             src="/assets/images/logo.svg"
@@ -1258,7 +1330,10 @@ const PortalHeader = ({
             htmlHeight={70}
             width="auto"
             h={{ base: SITE_LOGO_H_MOBILE, lg: SITE_LOGO_H }}
-            display={{ base: 'none', md: 'block' }}
+            // The full wordmark on a phone too when the only other thing in the
+            // row is a 48px burger: there is room, and an empty header with a
+            // monogram in the corner was the complaint (2026-12-10).
+            display={{ base: showGalleryActions ? 'block' : 'none', md: 'block' }}
           />
         </Box>
 
@@ -1546,6 +1621,26 @@ const PortalHeader = ({
           </Flex>
         )}
 
+        {/* A gallery with nothing to navigate: Download All and Share behind the
+            account bar's own condensed control, far right, away from the logo. */}
+        {showGalleryActions && (
+          <Flex ml="auto" align="center" flexShrink={0} data-gallery-header-actions>
+            <NavBar
+              kind="account"
+              triggerRef={actionsTriggerRef}
+              shown
+              mini
+              eyebrow="Your gallery"
+              label="Download & share"
+              counter=""
+              open={openMenu === 'actions'}
+              onToggle={(x) => toggleMenu('actions', x)}
+              panelId={actionsPanelId}
+              ariaLabel="Download and share menu"
+            />
+          </Flex>
+        )}
+
         {/* The burger is GONE, and that is the point of this change.
             It existed only to reach the account menu while the progress track
             owned the row, and that menu listed Contract, Balance and Photos:
@@ -1610,6 +1705,27 @@ const PortalHeader = ({
             // click somewhere along a bar most of the header across.
             pointerX={openAtX}
             onPick={(id) => pickFrom(sectionNav, id)}
+          />
+        </>
+      )}
+      {showGalleryActions && (
+        <>
+          <PhoneMenuPanel
+            id={actionsPanelId}
+            heading="Your gallery"
+            rows={actionsRows}
+            open={openMenu === 'actions'}
+            onPick={(id) => pickFrom(actionsNav, id)}
+          />
+          <DesktopMenuPanel
+            heading="Your gallery"
+            rows={actionsRows}
+            cols={1}
+            open={openMenu === 'actions'}
+            anchorRef={actionsTriggerRef}
+            headerRef={headerRef}
+            pointerX={null}
+            onPick={(id) => pickFrom(actionsNav, id)}
           />
         </>
       )}
@@ -1679,6 +1795,8 @@ interface NavBarProps {
   panelId: string;
   /** The photo bar's progress row: one tick per section. */
   ticks?: { total: number; index: number };
+  /** Overrides the default, for a bar that is not the account menu. */
+  ariaLabel?: string;
 }
 
 /**
@@ -1734,6 +1852,7 @@ function NavBar({
   onToggle,
   panelId,
   ticks,
+  ariaLabel,
 }: NavBarProps) {
   const isPhoto = kind === 'photo';
   // The photo bar animates in and out of existence; the account bar animates
@@ -1812,7 +1931,7 @@ function NavBar({
       aria-haspopup="menu"
       aria-expanded={open}
       aria-controls={panelId}
-      aria-label={isPhoto ? 'Jump to a photo section' : 'Your account menu'}
+      aria-label={ariaLabel ?? (isPhoto ? 'Jump to a photo section' : 'Your account menu')}
       position="relative"
       // grow/basis rather than a width: the two bars share one flex container,
       // so what one gives up the other takes in the same frame and the slot is

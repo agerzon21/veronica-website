@@ -5,10 +5,11 @@ import FaSignOutAlt from '../icons/fa/FaSignOutAlt';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import Footer from './Footer';
-import PortalHeader from './PortalHeader';
+import PortalHeader, { sectionBarDrawn, type PortalMenuNav } from './PortalHeader';
 import { HEADER_CLEARANCE, portalChrome } from './portalLayout';
 import ReadingProgress from './ReadingProgress';
 import ClientGallery, {
+  scrollToGalleryShare,
   useGalleryNav,
   type DriveFile,
   type FolderSection,
@@ -85,6 +86,17 @@ export default function PortalGalleryView({
     [galleryNav],
   );
 
+  const sectionNav: PortalMenuNav = {
+    items: galleryNav.items,
+    activeId: galleryNav.activeId,
+    onSelect: onGallerySelect,
+  };
+  // Fewer than two folders is nothing to navigate, so the header would be a
+  // logo and an empty strip. It carries Download All and Share instead, and
+  // the gallery's floating pill stands down. One predicate decides both, so
+  // the actions are always in exactly one place.
+  const actionsInHeader = !sectionBarDrawn(sectionNav);
+
   return (
     <>
       <Helmet>
@@ -121,11 +133,12 @@ export default function PortalGalleryView({
         // No accountNav goes with it, and that is the whole reason a guest
         // on a shared link gets no account bar and no burger: there is no
         // account here to open a menu onto.
-        sectionNav={{
-          items: galleryNav.items,
-          activeId: galleryNav.activeId,
-          onSelect: onGallerySelect,
-        }}
+        sectionNav={sectionNav}
+        galleryActions={
+          actionsInHeader
+            ? { downloadUrl: galleryData.driveUrl, onShare: scrollToGalleryShare }
+            : undefined
+        }
       />
       <Box pt={HEADER_CLEARANCE}>
         <ClientGallery
@@ -138,6 +151,7 @@ export default function PortalGalleryView({
           galleryPassword={galleryPassword.trim()}
           expiresAt={galleryData.expiresAt}
           sectionNavInHeader
+          actionsInHeader={actionsInHeader}
         />
         {/* The way out.
             Placed at the very end of the gallery, under the share section

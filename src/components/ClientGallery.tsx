@@ -120,6 +120,11 @@ interface ClientGalleryProps {
   // useGalleryNav (exported below), which is the same hook this file
   // uses, so the two can never drift apart.
   sectionNavInHeader?: boolean;
+  // Set by /portal/pass when its header menu carries Download All and Share
+  // (a gallery with fewer than two folders, see PortalHeader's galleryActions).
+  // The floating pill at the bottom stands down so the two are never on
+  // screen twice.
+  actionsInHeader?: boolean;
   // True when the PAGE keeps a sticky nav row of its own under the
   // header, above this gallery, AT DESKTOP WIDTHS. The full portal does
   // while it still has progress to report; /portal/pass never does; a
@@ -437,6 +442,7 @@ const ClientGallery = ({
   favorites,
   onToggleFavorite,
   sectionNavInHeader = false,
+  actionsInHeader = false,
   portalNavRow = false,
   onSectionNav,
 }: ClientGalleryProps) => {
@@ -749,7 +755,7 @@ const ClientGallery = ({
             <SaveTip
               icon={FaDownload}
               title="Download All"
-              body="For every photo at print quality, use the Download All button at the bottom of the page."
+              body={actionsInHeader ? 'For every photo at print quality, open the menu at the top of the page and pick Download All.' : 'For every photo at print quality, use the Download All button at the bottom of the page.'}
             />
           </Flex>
         </Box>
@@ -1078,7 +1084,7 @@ const ClientGallery = ({
           sections and look out of context. Navigation is not its job
           at any width, the sticky section strip above handles that on
           phones as well as desktop. */}
-      {selectedIndex === null && totalCount > 0 && isGalleryVisible && (
+      {selectedIndex === null && totalCount > 0 && isGalleryVisible && !actionsInHeader && (
         <GalleryActionBar driveUrl={driveUrl} />
       )}
     </Box>
@@ -1152,13 +1158,7 @@ function GalleryActionBar({ driveUrl }: GalleryActionBarProps) {
     };
   }, []);
 
-  const handleShareClick = useCallback(() => {
-    // The share target has id="gallery-share-section" on both routes:
-    // /portal/pass renders GalleryShareSection below, the full portal
-    // renders ClientPortalView's Gallery Pass section. Fall back to
-    // scrolling to the very bottom if neither is present (defensive).
-    scrollToElementId('gallery-share-section', 'bottom');
-  }, []);
+  const handleShareClick = useCallback(() => scrollToGalleryShare(), []);
 
   return (
     <Box
@@ -1553,6 +1553,16 @@ const scrollBehavior = (): ScrollBehavior =>
  * element is not on the page, which is what happens to a section while
  * the favorites filter is hiding it.
  */
+/**
+ * Share, wherever it is pressed: the pill here, or the header on /portal/pass.
+ * The target has id="gallery-share-section" on both routes: /portal/pass
+ * renders GalleryShareSection, the full portal renders ClientPortalView's
+ * Gallery Pass section. Falls back to the very bottom if neither is present.
+ */
+export function scrollToGalleryShare() {
+  scrollToElementId('gallery-share-section', 'bottom');
+}
+
 function scrollToElementId(id: string, fallback?: 'top' | 'bottom') {
   const behavior = scrollBehavior();
   const el = document.getElementById(id);
