@@ -1,0 +1,12 @@
+-- Archive a booking, from 2026-12-10.
+--
+-- Vero can set a booking aside: it leaves the Clients list for the folded
+-- group at the bottom, next to the bookings that never happened, and nothing
+-- about it changes. Alex's rule: archiving HIDES, it never deletes. Delete
+-- stays super-admin only.
+--
+--   archived_at  when it was archived, null while active. Unarchiving sets it
+--                back to null.
+--
+-- Nullable with no default: every existing booking stays active.
+ALTER TABLE client_portals ADD COLUMN IF NOT EXISTS archived_at timestamptz;

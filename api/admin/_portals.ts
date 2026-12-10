@@ -154,6 +154,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
      * follow-up counts as done the moment a message goes out, not when a box
      * is ticked, so the two can never disagree. Drafts and failures do not count.
      */
+    /**
+     * Archived bookings (migration 059). Its own query and allowed to fail
+     * like the ones above: without the column nothing is archived.
+     */
+    const archivedById = new Map<string, string>();
+    try {
+      const archivedRows = (await sql`
+        select id, archived_at from client_portals where archived_at is not null
+      `) as Array<{ id: string; archived_at: string | Date }>;
+      for (const a of archivedRows) archivedById.set(a.id, new Date(a.archived_at).toISOString());
+    } catch {
+      /* pre-migration-059 database: nothing is archived */
+    }
+
     const lastContactById = new Map<string, string>();
     try {
       const contacts = (await sql`
@@ -194,6 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         complimentary: complimentaryIds.has(r.id),
         sales_tax: salesTaxModeOf(salesTaxById.get(r.id)),
         last_contact_at: lastContactById.get(r.id) ?? null,
+        archived_at: archivedById.get(r.id) ?? null,
         drive_url: r.drive_url,
         gallery_delivered_at: r.gallery_delivered_at,
         gallery_expires_at: r.gallery_expires_at,

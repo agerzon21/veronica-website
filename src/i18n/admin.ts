@@ -174,12 +174,12 @@ const dict = {
     // The folded group under the list (2026-12-10): bookings that never
     // happened. See isCold in adminClients.ts.
     coldTitle: {
-      en: (n: number) => `Didn't book (${n})`,
-      ru: (n: number) => `Не состоялись (${n})`,
+      en: (n: number) => `Archived and didn't book (${n})`,
+      ru: (n: number) => `Архив и не состоявшиеся (${n})`,
     },
     coldBody: {
-      en: 'Date passed over two weeks ago with no signed contract, no payment and no photos. Kept for the record.',
-      ru: 'Дата прошла больше двух недель назад: договор не подписан, оплаты нет, фото не отправлены. Сохранены для истории.',
+      en: 'Bookings you archived, and ones whose date passed over two weeks ago with nothing signed, paid or delivered. Nothing here is deleted.',
+      ru: 'Бронирования в архиве и те, чья дата прошла больше двух недель назад без договора, оплаты и фото. Здесь ничего не удалено.',
     },
     portalCount: {
       en: portalCountEn,
@@ -2457,6 +2457,29 @@ const dict = {
     sectionPayments: { en: 'Payments', ru: 'Оплаты' },
     sectionDetails: { en: 'Details', ru: 'Детали' },
     sectionDangerZone: { en: 'Danger Zone (Super-Admin)', ru: 'Опасная зона (супер-админ)' },
+    // Archive (2026-12-10): hides a booking from the Clients list, deletes nothing.
+    archive: {
+      title: { en: 'Archive', ru: 'Архив' },
+      body: {
+        en: 'Archiving hides this booking from the Clients list. Nothing is deleted: payments, the contract, the gallery and messages all stay, and the client\'s portal keeps working. You can unarchive it any time.',
+        ru: 'Архивация скрывает это бронирование из списка клиентов. Ничего не удаляется: оплаты, договор, галерея и сообщения остаются, портал клиента продолжает работать. Вернуть можно в любой момент.',
+      },
+      archivedBody: {
+        en: (date: string) => `Archived on ${date}. It is in the folded group at the bottom of the Clients list, and nothing was deleted.`,
+        ru: (date: string) => `В архиве с ${date}. Находится в свёрнутой группе внизу списка клиентов, ничего не удалено.`,
+      },
+      archive: { en: 'Archive booking', ru: 'Архивировать' },
+      unarchive: { en: 'Unarchive', ru: 'Вернуть из архива' },
+      confirmTitle: { en: 'Archive this booking?', ru: 'Архивировать бронирование?' },
+      confirmBody: {
+        en: 'It moves to the folded group at the bottom of the Clients list. Nothing is deleted, and you can unarchive it any time.',
+        ru: 'Оно переместится в свёрнутую группу внизу списка клиентов. Ничего не удаляется, вернуть можно в любой момент.',
+      },
+      banner: {
+        en: (date: string) => `Archived on ${date}. Hidden from the Clients list, nothing deleted.`,
+        ru: (date: string) => `В архиве с ${date}. Скрыто из списка клиентов, ничего не удалено.`,
+      },
+    },
 
     // ─── Photo Gallery section ────────────────────────
     driveUrlLabel: { en: 'Google Drive URL', ru: 'Ссылка Google Drive' },

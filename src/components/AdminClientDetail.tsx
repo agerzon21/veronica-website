@@ -71,6 +71,8 @@ import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaTimes from '../icons/fa/FaTimes';
 import type { IconType } from 'react-icons';
 import CTAButton from './ui/CTAButton';
+import ConfirmDialog from './ui/ConfirmDialog';
+import FaEyeSlash from '../icons/fa/FaEyeSlash';
 import SubTabButton from './ui/SubTabButton';
 import AdminClientInsurance, { type InsuranceState } from './AdminClientInsurance';
 import AdminBackButton from './ui/AdminBackButton';
@@ -176,6 +178,8 @@ interface PortalDetail {
   gallery_enabled: boolean;
   /** Shot for free, for family or friends (migration 048). Owes nothing, whatever the total. */
   complimentary?: boolean;
+  /** Set aside from the Clients list (migration 059). Hidden, never deleted. */
+  archived_at?: string | null;
   /** Pennsylvania sales tax for this booking (migration 049, src/data/sales-tax.ts). */
   sales_tax?: SalesTaxMode;
   /** Who pays the card fee (migration 054, src/data/payment-handles.ts). Absent reads as 'single'. */
@@ -1340,6 +1344,15 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
         </Box>
       )}
 
+      {portal.archived_at && (
+        <ArchivedBanner
+          portalId={portalId}
+          archivedAt={portal.archived_at}
+          adminPassword={adminPassword}
+          onChanged={reload}
+        />
+      )}
+
       <Box display={tab === 'overview' ? 'block' : 'none'} data-testid="panel-overview">
         <AttentionCard items={attention} />
         {moneyStatsGrid && (
@@ -2280,6 +2293,14 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
           onChanged={reload}
         />
       )}
+
+      {/* ─── Archive (every admin): hide from the list, delete nothing ─── */}
+      <ArchiveSection
+        portalId={portalId}
+        archivedAt={portal.archived_at ?? null}
+        adminPassword={adminPassword}
+        onChanged={reload}
+      />
 
       {/* ─── Danger zone (super-admin only) ─── */}
       {adminLevel === 'super' && (
@@ -5770,6 +5791,151 @@ function ViewSignedPdfButton({
       )}
     </Box>
   );
+}
+
+/** POST portal-archive; resolves to an error message, or null on success. */
+async function setArchived(adminPassword: string, id: string, archived: boolean): Promise<string | null> {
+  try {
+    const res = await fetch('/api/admin/portal-archive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: adminPassword, id, archived }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data.success ? null : data.error || `Server error (${res.status})`;
+  } catch {
+    return 'Could not reach the server.';
+  }
+}
+
+/**
+ * Archive, in Settings, for every admin (2026-12-10).
+ *
+ * Archiving HIDES the booking: it moves to the folded group at the bottom of
+ * the Clients list and nothing else changes. Alex's rule, and why this is open
+ * to Vero while Delete is not: it can always be undone. Asks first, with what
+ * it does and does not do, because "archive" means delete in some apps.
+ */
+function ArchiveSection({
+  portalId,
+  archivedAt,
+  adminPassword,
+  onChanged,
+}: {
+  portalId: string;
+  archivedAt: string | null;
+  adminPassword: string;
+  onChanged: () => void;
+}) {
+  const { t } = useAdminLang();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (archived: boolean) => {
+    setBusy(true);
+    setError('');
+    const err = await setArchived(adminPassword, portalId, archived);
+    setBusy(false);
+    setConfirming(false);
+    if (err) setError(err);
+    else onChanged();
+  };
+  return (
+    <Section title={t.clientDetail.archive.title} icon={FaEyeSlash}>
+      <Text fontSize="sm" color="gray.600" fontWeight="300" mb={4}>
+        {archivedAt ? t.clientDetail.archive.archivedBody(longDateOf(archivedAt)) : t.clientDetail.archive.body}
+      </Text>
+      {archivedAt ? (
+        <CTAButton onClick={() => void run(false)} variant="outline" size="sm" icon={FaUndo} isLoading={busy}>
+          {t.clientDetail.archive.unarchive}
+        </CTAButton>
+      ) : (
+        <CTAButton onClick={() => setConfirming(true)} variant="outline" size="sm" icon={FaEyeSlash}>
+          {t.clientDetail.archive.archive}
+        </CTAButton>
+      )}
+      {error && (
+        <Text fontSize="sm" color="red.500" mt={3}>
+          {error}
+        </Text>
+      )}
+      <ConfirmDialog
+        isOpen={confirming}
+        title={t.clientDetail.archive.confirmTitle}
+        body={t.clientDetail.archive.confirmBody}
+        confirmLabel={t.clientDetail.archive.archive}
+        isLoading={busy}
+        onConfirm={() => void run(true)}
+        onCancel={() => setConfirming(false)}
+      />
+    </Section>
+  );
+}
+
+/** Shown on every tab of an archived booking, with the way back. */
+function ArchivedBanner({
+  portalId,
+  archivedAt,
+  adminPassword,
+  onChanged,
+}: {
+  portalId: string;
+  archivedAt: string;
+  adminPassword: string;
+  onChanged: () => void;
+}) {
+  const { t } = useAdminLang();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <Box
+      bg="brand.surface"
+      border="1px solid"
+      borderColor="brand.accentBorder"
+      borderRadius="md"
+      px={{ base: 4, md: 5 }}
+      py={3}
+      mb={4}
+      data-testid="archived-banner"
+    >
+      <Stack direction={{ base: 'column', md: 'row' }} spacing={3} align={{ base: 'stretch', md: 'center' }} justify="space-between">
+        <HStack spacing={2.5} align="flex-start" minW={0}>
+          <Icon as={FaEyeSlash} boxSize={3.5} color="brand.accentText" mt={0.5} flexShrink={0} />
+          <Text fontSize="sm" color="gray.700">
+            {t.clientDetail.archive.banner(longDateOf(archivedAt))}
+          </Text>
+        </HStack>
+        <Box flexShrink={0}>
+          <CTAButton
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              const err = await setArchived(adminPassword, portalId, false);
+              setBusy(false);
+              if (err) setError(err);
+              else onChanged();
+            }}
+            variant="outline"
+            size="sm"
+            icon={FaUndo}
+            isLoading={busy}
+          >
+            {t.clientDetail.archive.unarchive}
+          </CTAButton>
+        </Box>
+      </Stack>
+      {error && (
+        <Text fontSize="sm" color="red.500" mt={2}>
+          {error}
+        </Text>
+      )}
+    </Box>
+  );
+}
+
+/** "December 10, 2026", from an ISO timestamp, in Eastern time. */
+function longDateOf(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
 }
 
 /**

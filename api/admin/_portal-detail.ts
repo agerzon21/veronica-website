@@ -309,6 +309,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       /* pre-migration-048 database: nothing is marked free */
     }
 
+    /** Archived (migration 059). Allowed to fail the same way. */
+    let archivedAt: string | null = null;
+    try {
+      const archRows = (await sql`
+        select archived_at from client_portals where id = ${id}
+      `) as Array<{ archived_at: string | Date | null }>;
+      archivedAt = archRows[0]?.archived_at ? new Date(archRows[0].archived_at).toISOString() : null;
+    } catch {
+      /* pre-migration-059 database: nothing is archived */
+    }
+
     /** Pennsylvania sales tax (migration 049). Allowed to fail the same way. */
     let salesTax: SalesTaxMode = 'absorbed';
     try {
@@ -412,6 +423,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // screen that prints a remaining balance needs this third number.
         charges_total: chargesTotal,
         complimentary,
+        archived_at: archivedAt,
         sales_tax: salesTax,
         card_pricing: cardPricing,
         gallery_title: galleryTitle,

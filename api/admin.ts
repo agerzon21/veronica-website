@@ -18,6 +18,7 @@ import portalDetailHandler from './admin/_portal-detail.js';
 import portalUpdateHandler from './admin/_portal-update.js';
 import portalDeliverHandler from './admin/_portal-deliver.js';
 import portalDeleteHandler from './admin/_portal-delete.js';
+import portalArchiveHandler from './admin/_portal-archive.js';
 import paymentLogHandler from './admin/_payment-log.js';
 import portalInsuranceHandler from './admin/_portal-insurance.js';
 import licenseStatusHandler from './admin/_license-status.js';
@@ -100,6 +101,7 @@ const HANDLERS: Record<
   'portal-update': portalUpdateHandler,
   'portal-deliver': portalDeliverHandler,
   'portal-delete': portalDeleteHandler,
+  'portal-archive': portalArchiveHandler,
   'payment-log': paymentLogHandler,
   'portal-insurance': portalInsuranceHandler,
   'license-status': licenseStatusHandler,

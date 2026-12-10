@@ -60,6 +60,8 @@ export interface AdminPortalSummary {
   created_at: string;
   /** When a message last actually went out to this client (Follow-ups for today). */
   last_contact_at?: string | null;
+  /** Archived by Vero (migration 059): set aside, never deleted. */
+  archived_at?: string | null;
 }
 
 export type ClientFilter = 'all' | 'action' | 'upcoming' | 'owes' | 'overpaid' | 'unsigned' | 'deliver';
@@ -237,9 +239,9 @@ export const depositOf = (p: AdminPortalSummary): { state: DepositState; amount:
  */
 export type ActionReason = 'deposit' | 'unsigned' | 'balance' | 'deliver';
 export const actionOf = (p: AdminPortalSummary): { rank: number; reason: ActionReason } | null => {
-  // A booking that never happened needs nothing. It sat at the top of Needs
-  // action six weeks after its date (2026-12-10). See isCold.
-  if (isCold(p)) return null;
+  // A booking that never happened, or one Vero archived, needs nothing. The
+  // first sat at the top of Needs action six weeks after its date (2026-12-10).
+  if (isSetAside(p)) return null;
   const deposit = depositOf(p).state;
   if (p.mode === 'full' && p.contract_status === 'signed' && (deposit === 'missing' || deposit === 'partial')) {
     return { rank: 1, reason: 'deposit' };
@@ -281,6 +283,9 @@ export const isCold = (p: AdminPortalSummary): boolean => {
   return at !== null && todayDayUtc() - at > COLD_AFTER_DAYS * DAY_MS;
 };
 
+/** Out of the main list: archived by Vero (migration 059), or cold. */
+export const isSetAside = (p: AdminPortalSummary): boolean => !!p.archived_at || isCold(p);
+
 /**
  * Where one booking stands, in words the Assistant can use, for a follow-up
  * about another booking of the same client (src/data/follow-up.ts).
@@ -304,8 +309,8 @@ export const longEventDate = (iso: string | null): string | null => {
  *  counts and for the filter, so a chip can never report a number it then
  *  fails to show. */
 export const matchesFilter = (p: AdminPortalSummary, f: ClientFilter): boolean => {
-  // Cold bookings have their own group under the list, whatever the filter.
-  if (isCold(p)) return false;
+  // Set-aside bookings have their own group under the list, whatever the filter.
+  if (isSetAside(p)) return false;
   switch (f) {
     case 'all':
       return true;
@@ -350,10 +355,10 @@ export const countFilters = (portals: AdminPortalSummary[]): ClientCounts => {
   return counts;
 };
 
-/** The "Didn't book" group: cold bookings matching the search, latest date first. */
+/** The folded group: archived and cold bookings matching the search, latest date first. */
 export const selectCold = (portals: AdminPortalSummary[], query: string): AdminPortalSummary[] =>
   portals
-    .filter((p) => isCold(p) && matchesQuery(p, query))
+    .filter((p) => isSetAside(p) && matchesQuery(p, query))
     .sort((a, b) => (eventDayUtc(b.event_date) ?? 0) - (eventDayUtc(a.event_date) ?? 0));
 
 /** Name, email, session type. Nothing else: a search that also matched the
