@@ -237,6 +237,9 @@ export const depositOf = (p: AdminPortalSummary): { state: DepositState; amount:
  */
 export type ActionReason = 'deposit' | 'unsigned' | 'balance' | 'deliver';
 export const actionOf = (p: AdminPortalSummary): { rank: number; reason: ActionReason } | null => {
+  // A booking that never happened needs nothing. It sat at the top of Needs
+  // action six weeks after its date (2026-12-10). See isCold.
+  if (isCold(p)) return null;
   const deposit = depositOf(p).state;
   if (p.mode === 'full' && p.contract_status === 'signed' && (deposit === 'missing' || deposit === 'partial')) {
     return { rank: 1, reason: 'deposit' };
@@ -252,6 +255,30 @@ export const actionOf = (p: AdminPortalSummary): { rank: number; reason: ActionR
     return { rank: 4, reason: 'deliver' };
   }
   return null;
+};
+
+/**
+ * How long after the shoot date a booking that never started stays in Needs
+ * action. Long enough to chase a signature after a shoot that happened on a
+ * handshake, or to move the date; not months. Alex, 2026-12-10.
+ */
+export const COLD_AFTER_DAYS = 14;
+
+/**
+ * A booking that never happened: a full booking whose date passed more than
+ * COLD_AFTER_DAYS ago with no signed contract, no money in and no photos out.
+ *
+ * Not deleted and not hidden for good: it leaves the main list for the
+ * "Didn't book" group at the bottom of the Clients screen, so the record is
+ * still there for working out later what went wrong. Gallery-only bookings
+ * never go cold: they have no contract, and an undelivered one is real work.
+ */
+export const isCold = (p: AdminPortalSummary): boolean => {
+  if (p.mode !== 'full') return false;
+  if (p.contract_status === 'signed') return false;
+  if (p.paid_to_date > 0 || p.gallery_delivered_at) return false;
+  const at = eventDayUtc(p.event_date);
+  return at !== null && todayDayUtc() - at > COLD_AFTER_DAYS * DAY_MS;
 };
 
 /**
@@ -277,6 +304,8 @@ export const longEventDate = (iso: string | null): string | null => {
  *  counts and for the filter, so a chip can never report a number it then
  *  fails to show. */
 export const matchesFilter = (p: AdminPortalSummary, f: ClientFilter): boolean => {
+  // Cold bookings have their own group under the list, whatever the filter.
+  if (isCold(p)) return false;
   switch (f) {
     case 'all':
       return true;
@@ -308,8 +337,9 @@ export const matchesFilter = (p: AdminPortalSummary, f: ClientFilter): boolean =
 };
 
 export const countFilters = (portals: AdminPortalSummary[]): ClientCounts => {
-  const counts: ClientCounts = { all: portals.length, action: 0, upcoming: 0, owes: 0, overpaid: 0, unsigned: 0, deliver: 0 };
+  const counts: ClientCounts = { all: 0, action: 0, upcoming: 0, owes: 0, overpaid: 0, unsigned: 0, deliver: 0 };
   for (const p of portals) {
+    if (matchesFilter(p, 'all')) counts.all++;
     if (matchesFilter(p, 'action')) counts.action++;
     if (matchesFilter(p, 'upcoming')) counts.upcoming++;
     if (matchesFilter(p, 'owes')) counts.owes++;
@@ -319,6 +349,12 @@ export const countFilters = (portals: AdminPortalSummary[]): ClientCounts => {
   }
   return counts;
 };
+
+/** The "Didn't book" group: cold bookings matching the search, latest date first. */
+export const selectCold = (portals: AdminPortalSummary[], query: string): AdminPortalSummary[] =>
+  portals
+    .filter((p) => isCold(p) && matchesQuery(p, query))
+    .sort((a, b) => (eventDayUtc(b.event_date) ?? 0) - (eventDayUtc(a.event_date) ?? 0));
 
 /** Name, email, session type. Nothing else: a search that also matched the
  *  gallery password would hand out passwords to anyone typing near one. */
@@ -386,9 +422,10 @@ export const selectVisible = (
       const ba = actionOf(b);
       if (aa && ba) {
         if (aa.rank !== ba.rank) return aa.rank - ba.rank;
-        const av = eventDayUtc(a.event_date) ?? Infinity;
-        const bv = eventDayUtc(b.event_date) ?? Infinity;
-        return av - bv;
+        // Within a reason, the agenda: the next shoot first, then the most
+        // recent past one. A plain earliest-first put a date six weeks gone
+        // above next week's, because the past is "earlier".
+        return agenda(a, b);
       }
       if (aa || ba) return aa ? -1 : 1;
       return agenda(a, b);

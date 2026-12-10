@@ -42,6 +42,7 @@ import {
   formatMoney,
   galleryDaysLeft,
   relativeDay,
+  selectCold,
   selectVisible,
   type AdminPortalSummary,
   type ClientFilter,
@@ -185,10 +186,16 @@ const AdminDashboard = ({
     [portals, filter, query, sort, lang],
   );
 
+  // Bookings that never happened, in their own group under the list.
+  const cold = useMemo(() => selectCold(portals, query), [portals, query]);
+  const coldTotal = useMemo(() => selectCold(portals, '').length, [portals]);
+  const [coldOpen, setColdOpen] = useState(false);
+
   // A filter that survives a reload can hide most of the list, so the count
   // line has to say so. It reads exactly as it always did when nothing is
-  // filtered out.
-  const isNarrowed = visible.length !== portals.length;
+  // filtered out. Measured against the main list, which never holds the cold
+  // group whatever the filter.
+  const isNarrowed = visible.length !== portals.length - coldTotal;
 
   // Hand the visible order up to the shell, for the client screen's
   // Previous / Next. `visible` is a useMemo, so this fires only when the
@@ -196,12 +203,13 @@ const AdminDashboard = ({
   const lastSentRef = useRef<string>('');
   useEffect(() => {
     if (!onVisibleOrderChange) return;
-    const ids = visible.map((p) => p.id);
+    // The open group's rows follow the list, so Previous / Next reach them.
+    const ids = [...visible, ...(coldOpen ? cold : [])].map((p) => p.id);
     const stamp = ids.join(',');
     if (stamp === lastSentRef.current) return;
     lastSentRef.current = stamp;
     onVisibleOrderChange(ids);
-  }, [visible, onVisibleOrderChange]);
+  }, [visible, cold, coldOpen, onVisibleOrderChange]);
 
   // The calendar keeps every booking in the month grid and dims the ones the
   // filter excludes, so a filtered month still looks like that month. Passing
@@ -237,7 +245,7 @@ const AdminDashboard = ({
             {t.clients.tabTitle}
           </Text>
           <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {t.clients.portalCountFiltered(portals.length, visible.length)}
+            {t.clients.portalCountFiltered(portals.length - coldTotal, visible.length)}
           </Text>
         </VStack>
         <HStack spacing={2} flexShrink={0}>
@@ -320,9 +328,81 @@ const AdminDashboard = ({
           onClearFilters={clearFilters}
         />
       )}
+      {viewMode === 'table' && cold.length > 0 && (
+        <ColdGroup cold={cold} open={coldOpen} onToggle={() => setColdOpen((o) => !o)} onOpenPortal={onOpenPortal} />
+      )}
     </Box>
   );
 };
+
+/**
+ * "Didn't book": bookings whose date passed more than two weeks ago with no
+ * signed contract, no payment and no photos (isCold). Kept, because they are
+ * the record of what did not convert, but folded away under the list so the
+ * top of the screen is only what needs Vero now. Closed until she opens it.
+ */
+function ColdGroup({
+  cold,
+  open,
+  onToggle,
+  onOpenPortal,
+}: {
+  cold: AdminPortalSummary[];
+  open: boolean;
+  onToggle: () => void;
+  onOpenPortal: (id: string) => void;
+}) {
+  const { t } = useAdminLang();
+  return (
+    <Box mt={{ base: 6, md: 8 }} data-testid="cold-group">
+      <Flex
+        as="button"
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        w="100%"
+        align="center"
+        justify="space-between"
+        gap={3}
+        minH="44px"
+        px={{ base: 4, md: 6 }}
+        py={3}
+        bg="white"
+        border="1px solid"
+        borderColor="gray.200"
+        borderRadius="md"
+        textAlign="left"
+        cursor="pointer"
+        _hover={{ borderColor: 'brand.accentBorder' }}
+        sx={{ WebkitTapHighlightColor: 'transparent' }}
+      >
+        <Box minW={0}>
+          <Text fontSize="sm" fontWeight="500" color="gray.700">
+            {t.clients.coldTitle(cold.length)}
+          </Text>
+          <Text fontSize="xs" color="gray.500" fontWeight="300" mt={0.5}>
+            {t.clients.coldBody}
+          </Text>
+        </Box>
+        <Icon as={open ? FaChevronUp : FaChevronDown} boxSize={3} color="gray.500" flexShrink={0} />
+      </Flex>
+      {open && (
+        <Box mt={3} opacity={0.75}>
+          <Box display={{ base: 'none', md: 'block' }} bg="white" borderRadius="md" border="1px solid" borderColor="gray.200" overflow="hidden">
+            {cold.map((p) => (
+              <PortalRow key={p.id} portal={p} onClick={() => onOpenPortal(p.id)} />
+            ))}
+          </Box>
+          <VStack spacing={3} align="stretch" display={{ base: 'flex', md: 'none' }}>
+            {cold.map((p) => (
+              <PortalCard key={p.id} portal={p} onClick={() => onOpenPortal(p.id)} />
+            ))}
+          </VStack>
+        </Box>
+      )}
+    </Box>
+  );
+}
 
 function ViewToggleButton({
   active,
