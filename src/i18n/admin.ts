@@ -171,6 +171,16 @@ const dict = {
 
   clients: {
     tabTitle: { en: 'Clients', ru: 'Клиенты' },
+    // The folded group under the list (2026-12-10): bookings that never
+    // happened. See isCold in adminClients.ts.
+    coldTitle: {
+      en: (n: number) => `Didn't book (${n})`,
+      ru: (n: number) => `Не состоялись (${n})`,
+    },
+    coldBody: {
+      en: 'Date passed over two weeks ago with no signed contract, no payment and no photos. Kept for the record.',
+      ru: 'Дата прошла больше двух недель назад: договор не подписан, оплаты нет, фото не отправлены. Сохранены для истории.',
+    },
     portalCount: {
       en: portalCountEn,
       ru: portalCountRu,
@@ -1170,6 +1180,47 @@ const dict = {
   gallery: {
     // ─── Bulk selection ───────────────────────────────
     // ─── Drafts waiting callout ───────────────────────
+    // The four steps at the top of the Gallery tab (2026-12-10): how new
+    // photos get from Drive onto the website. See GalleryPublishSteps.
+    viewOnSite: { en: 'View on website', ru: 'Открыть на сайте' },
+    // One line on each photo card: where it stands (2026-12-10).
+    siteState: {
+      draft: { en: 'Draft, not on the website', ru: 'Черновик, не на сайте' },
+      waiting: {
+        en: 'Published, on the website after the next update',
+        ru: 'Опубликовано, появится после обновления сайта',
+      },
+      live: { en: 'On the website', ru: 'На сайте' },
+      categoryClosed: {
+        en: 'Published, this category is not public yet',
+        ru: 'Опубликовано, эта категория ещё не открыта',
+      },
+    },
+    steps: {
+      heading: { en: 'Adding new photos', ru: 'Как добавить новые фото' },
+      addTitle: { en: 'Put them in Drive', ru: 'Положите их в Drive' },
+      addBody: {
+        en: 'Drop the photos into the right category folder inside the Gallery folder on Google Drive.',
+        ru: 'Положите фото в папку нужной категории внутри папки Gallery на Google Drive.',
+      },
+      openDrive: { en: 'Open the Drive folder', ru: 'Открыть папку в Drive' },
+      syncTitle: { en: 'Bring them in', ru: 'Загрузите их сюда' },
+      syncBody: {
+        en: 'Pulls new photos from Drive into this list as drafts. Also runs by itself every night.',
+        ru: 'Загружает новые фото из Drive в этот список как черновики. Также запускается сама каждую ночь.',
+      },
+      reviewTitle: { en: 'Review and publish', ru: 'Проверьте и опубликуйте' },
+      reviewNone: { en: 'Nothing waiting for review.', ru: 'Ничего не ждёт проверки.' },
+      reviewBody: {
+        en: 'Check each title and description, then publish them.',
+        ru: 'Проверьте названия и описания, затем опубликуйте.',
+      },
+      siteTitle: { en: 'Update the website', ru: 'Обновите сайт' },
+      siteBody: {
+        en: 'Published photos appear on the website once it is updated. It takes about 10 minutes, and you can leave this page.',
+        ru: 'Опубликованные фото появятся на сайте после обновления. Это занимает около 10 минут, страницу можно закрыть.',
+      },
+    },
     draftsWaitingTitle: {
       en: (n: number) => (n === 1 ? '1 new photo waiting' : `${n} new photos waiting`),
       ru: (n: number) => `Новых фото ожидает: ${n}`,
@@ -3390,45 +3441,68 @@ const dict = {
   // because the button appears on the Journal screen too, Integrations is
   // super-only, and the person publishing journal posts is not a super admin.
   rebuild: {
-    title: { en: 'Search engine pages', ru: 'Страницы для поисковиков' },
+    // Rewritten 2026-12-10. The old copy said new photos "appear on the site
+    // straight away", which is false: a photo is served only after an update
+    // copies its file onto the site (scripts/build-gallery-statics.mjs).
+    // Journal posts ARE live at once; only Google's copy of them waits.
+    title: { en: 'Website updates', ru: 'Обновление сайта' },
     subtitle: {
-      en: 'New photos and journal entries appear on the site straight away. The separate pages search engines read are built when the site is published, rebuild after adding something so Google can find it.',
-      ru: 'Новые фотографии и записи журнала появляются на сайте сразу. Отдельные страницы, которые читают поисковики, создаются при публикации сайта, пересоберите его после добавления материалов, чтобы Google их нашёл.',
+      en: 'Published photos appear on the website after an update, which takes about 10 minutes. Journal posts show right away, and Google sees them after an update.',
+      ru: 'Опубликованные фото появляются на сайте после обновления, оно занимает около 10 минут. Записи журнала видны сразу, а Google видит их после обновления.',
     },
-    action: { en: 'Rebuild site', ru: 'Пересобрать сайт' },
-    actionShort: { en: 'Rebuild', ru: 'Пересобрать' },
+    action: { en: 'Update website', ru: 'Обновить сайт' },
+    actionShort: { en: 'Update', ru: 'Обновить' },
     starting: { en: 'Starting…', ru: 'Запуск…' },
     started: {
-      en: 'Build started. It takes about four minutes.',
-      ru: 'Сборка запущена. Занимает около четырёх минут.',
+      en: 'Update started. It takes about 10 minutes.',
+      ru: 'Обновление запущено. Оно занимает около 10 минут.',
     },
     cooldown: {
-      en: (s: number) => `Already building. Try again in ${s}s.`,
-      ru: (s: number) => `Сборка уже идёт. Повторите через ${s} с.`,
+      en: (s: number) => `Already updating. Try again in ${s}s.`,
+      ru: (s: number) => `Обновление уже идёт. Повторите через ${s} с.`,
     },
     needsSetup: {
-      en: 'No deploy hook is set up yet, so this cannot start a build. Ask Alex.',
-      ru: 'Deploy Hook ещё не настроен, сборку запустить нельзя. Напишите Алексу.',
+      en: 'No deploy hook is set up yet, so this cannot start an update. Ask Alex.',
+      ru: 'Deploy Hook ещё не настроен, обновление запустить нельзя. Напишите Алексу.',
     },
-    failed: { en: 'Could not start the build.', ru: 'Не удалось запустить сборку.' },
+    failed: { en: 'Could not start the update.', ru: 'Не удалось запустить обновление.' },
     checking: { en: 'Checking…', ru: 'Проверка…' },
     upToDate: {
-      en: 'Everything is published, nothing waiting.',
-      ru: 'Всё опубликовано, изменений нет.',
+      en: 'Everything is on the website.',
+      ru: 'Всё уже на сайте.',
     },
-    // Numeric rather than "3 new photos", so neither language needs plural
-    // agreement for a count that can be any number or negative (a removal).
+    // What is waiting, in words. Photos are the thing a visitor misses, so
+    // they lead; a removal (a negative count) is just "changes".
     waiting: {
       en: (photos: number, journal: number) =>
-        `Waiting to publish, photos ${photos >= 0 ? '+' : ''}${photos} · journal ${journal >= 0 ? '+' : ''}${journal}`,
+        photos > 0
+          ? `${photos} published ${photos === 1 ? 'photo is' : 'photos are'} not on the website yet.`
+          : journal !== 0
+            ? 'Journal changes are not in Google\'s copy yet.'
+            : 'Changes are not on the website yet.',
       ru: (photos: number, journal: number) =>
-        `Ожидает публикации, фото ${photos >= 0 ? '+' : ''}${photos} · журнал ${journal >= 0 ? '+' : ''}${journal}`,
+        photos > 0
+          ? `Опубликованные фото ещё не на сайте: ${photos}.`
+          : journal !== 0
+            ? 'Изменения журнала ещё не попали в копию для Google.'
+            : 'Изменения ещё не на сайте.',
     },
     waitingEdits: {
-      en: 'Edits are waiting to be published.',
-      ru: 'Изменения ожидают публикации.',
+      en: 'Changes are not on the website yet.',
+      ru: 'Изменения ещё не на сайте.',
     },
-    nothingToDo: { en: 'Nothing to publish.', ru: 'Публиковать нечего.' },
+    // While an update runs. Minutes, rounded, so the line does not flicker.
+    building: {
+      en: (elapsedMin: number, typicalMin: number) =>
+        `Updating the website. Started ${elapsedMin < 1 ? 'just now' : `${elapsedMin} min ago`}, usually takes about ${typicalMin} min.`,
+      ru: (elapsedMin: number, typicalMin: number) =>
+        `Сайт обновляется. Начато ${elapsedMin < 1 ? 'только что' : `${elapsedMin} мин назад`}, обычно занимает около ${typicalMin} мин.`,
+    },
+    stalled: {
+      en: 'The last update did not finish. Try again, and if it happens twice, tell Alex.',
+      ru: 'Последнее обновление не завершилось. Попробуйте ещё раз, а если повторится, напишите Алексу.',
+    },
+    nothingToDo: { en: 'Nothing to update.', ru: 'Обновлять нечего.' },
   },
 
   integrations: {

@@ -22,7 +22,13 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
 
-import { GALLERY_CATEGORIES as CATEGORIES, type GalleryCategory as Category } from '../../src/data/gallery-categories.js';
+import { GALLERY_CATEGORIES as CATEGORIES, GALLERY_COMING_SOON, type GalleryCategory as Category } from '../../src/data/gallery-categories.js';
+// Written by the build (scripts/build-gallery-statics.mjs): every photo this
+// deployment actually serves. Read from the RUNNING deployment, so it is the
+// live site's answer, not the database's.
+import galleryStatics from '../_gallery-statics.json' with { type: 'json' };
+
+const LIVE_KEYS = new Set(Object.keys(galleryStatics as Record<string, string>));
 
 interface Row {
   id: string;
@@ -127,9 +133,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // The proxy stays required for the PUBLIC gallery and photo pages
     // (CORS + WebP + share pre-fetch); the admin grid just needs a
     // small preview thumbnail, so use Drive's cheapest path.
+    // on_site: can a visitor see it right now? Published is not enough: a
+    // photo is served only once a site update has copied its file (see
+    // build-gallery-statics.mjs), and a coming-soon category is not public at
+    // all. Vero published 18 photos on 2026-12-10, and nobody could find them,
+    // because the admin had no way to say "published, not on the website yet".
     const photos = rows.map((r) => ({
       ...r,
       preview_url: `https://drive.google.com/thumbnail?id=${r.drive_file_id}&sz=w600`,
+      on_site:
+        r.status === 'published' &&
+        !GALLERY_COMING_SOON.includes(r.category as Category) &&
+        LIVE_KEYS.has(`${r.category}/${r.slug}`),
     }));
 
     return res.status(200).json({

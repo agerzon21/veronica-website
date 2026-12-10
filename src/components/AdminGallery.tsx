@@ -13,10 +13,9 @@ import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaGoogleDrive from '../icons/fa/FaGoogleDrive';
 import FaImage from '../icons/fa/FaImage';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
-import RebuildSiteButton from './ui/RebuildSiteButton';
+import GalleryPublishSteps from './GalleryPublishSteps';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang } from '../i18n/admin';
 import { GALLERY_CATEGORIES as CATEGORIES, GALLERY_COMING_SOON, type GalleryCategory as Category } from '../data/gallery-categories';
@@ -52,6 +51,12 @@ interface GalleryRow {
   width: number | null;
   height: number | null;
   status: 'draft' | 'published';
+  /**
+   * Can a visitor see it right now? From the live deployment's own list of
+   * served photos (api/admin/_gallery-list.ts), so "published" and "on the
+   * website" are no longer the same word for two different facts.
+   */
+  on_site?: boolean;
   sort_order: number;
   published_at: string | null;
   drive_seen_at: string;
@@ -313,33 +318,31 @@ const AdminGallery = ({ adminPassword }: Props) => {
           >
             <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.gallery.settings}</Box>
           </CTAButton>
-          <CTAButton
-            onClick={handleSyncNow}
-            icon={FaSyncAlt}
-            variant="outline"
-            size="sm"
-            isLoading={syncing}
-            loadingText={t.gallery.syncing}
-            isDisabled={settings?.folderIdSource === 'none'}
-            aria-label={t.gallery.ariaSyncFromDrive}
-          >
-            <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.gallery.syncFromDrive}</Box>
-          </CTAButton>
         </HStack>
       </Flex>
 
-      {/* Publishing photos writes to the database; the pages search engines
-          read are a build-time snapshot, so gallery edits do not reach them
-          until a rebuild. Nothing in the gallery flow triggers one, the
-          nightly Drive sync does, but a publish/unpublish/delete made here
-          does not. This row is where that becomes visible: it reports what is
-          waiting and is the only prompt to finish the job.
-          Its own row, not the header cluster above, that Flex gives the
-          title column minW={0} against a flexShrink={0} button group, so a
-          third control there collapses the heading on phones. */}
-      <Box mb={{ base: 4, md: 6 }}>
-        <RebuildSiteButton adminPassword={adminPassword} compact refreshToken={rebuildToken} />
-      </Box>
+      {/* How new photos get onto the website, as four steps with their own
+          buttons: Drive, Sync, Review and publish, Update the website. Replaces
+          the header's Sync icon, the drafts callout and the Rebuild row, which
+          were the same four steps scattered over three places with no order
+          (2026-12-10). See GalleryPublishSteps. */}
+      <GalleryPublishSteps
+        adminPassword={adminPassword}
+        driveFolderId={settings && settings.folderIdSource !== 'none' ? settings.folderId || null : null}
+        driveConnected={settings?.folderIdSource !== 'none'}
+        syncing={syncing}
+        onSync={handleSyncNow}
+        syncSummary={lastSync ? t.gallery.syncSummaryHead(lastSync.driveFilesSeen, lastSync.inserted) : null}
+        draftCount={loading ? 0 : draftCount}
+        onReviewDrafts={() => {
+          setStatusFilter('draft');
+          setCategoryFilter('all');
+          setSelectMode(true);
+          setSelectedIds(new Set());
+        }}
+        refreshToken={rebuildToken}
+        onLive={() => void loadPhotos()}
+      />
 
       {/* Drive-connection status row. Prominent "Set up" prompt when
           no folder is configured yet, subtle "connected" indicator
@@ -491,52 +494,6 @@ const AdminGallery = ({ adminPassword }: Props) => {
           )}
         </HStack>
       </VStack>
-
-      {/* Drafts-waiting callout. New photos arrive as drafts and are invisible
-          on the public site until published, which is easy to miss when the
-          only signal is a number in the subtitle. One tap filters to drafts and
-          turns on select mode, so publishing a batch is: tap here, Select all
-          shown, Publish. */}
-      {!loading && draftCount > 0 && !(statusFilter === 'draft' && selectMode) && (
-        <Box
-          mb={4}
-          bg="brand.surfaceSunken"
-          border="1px solid"
-          borderColor="brand.accentBorder"
-          borderRadius="sm"
-          p={4}
-        >
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            spacing={3}
-            align={{ base: 'stretch', md: 'center' }}
-            justify="space-between"
-          >
-            <Box minW={0}>
-              <Text fontSize="sm" fontWeight="500" color="gray.800">
-                {t.gallery.draftsWaitingTitle(draftCount)}
-              </Text>
-              <Text fontSize="xs" color="gray.600" fontWeight="300" mt={0.5}>
-                {t.gallery.draftsWaitingBody}
-              </Text>
-            </Box>
-            <Box flexShrink={0}>
-              <CTAButton
-                variant="solid"
-                size="sm"
-                onClick={() => {
-                  setStatusFilter('draft');
-                  setCategoryFilter('all');
-                  setSelectMode(true);
-                  setSelectedIds(new Set());
-                }}
-              >
-                {t.gallery.draftsWaitingAction}
-              </CTAButton>
-            </Box>
-          </Stack>
-        </Box>
-      )}
 
       {error && (
         <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
@@ -924,6 +881,10 @@ function PhotoCard({
           {row.description || <Text as="span" fontStyle="italic">{t.gallery.noDescription}</Text>}
         </Text>
 
+        {/* Where this photo stands, in words: the question Vero could not
+            answer on 2026-12-10, when 18 published photos were not live yet. */}
+        <PhotoSiteState row={row} />
+
         {/* Actions: bumped touch targets on mobile so Edit / Open /
             Delete are 44×44 hits with breathing room between them. */}
         <HStack spacing={{ base: 3, md: 2 }} pt={2} mt="auto">
@@ -954,25 +915,39 @@ function PhotoCard({
             <Icon as={FaEdit} boxSize={{ base: 3.5, md: 2.5 }} />
             {isDraft ? t.gallery.review : t.common.edit}
           </Box>
-          {row.status === 'published' && (
+          {/* Only once it is actually served. A link to a photo the site does
+              not have yet opens a page without it, which is the confusion this
+              replaces. Labelled, the same weight as Edit, so it reads as the
+              way to check. */}
+          {row.on_site && (
             <Box
               as="a"
               href={`/photo/${row.category}/${row.slug}`}
               target="_blank"
               rel="noopener noreferrer"
+              flex={1}
               display="inline-flex"
               alignItems="center"
               justifyContent="center"
-              w={{ base: '44px', md: '32px' }}
-              h={{ base: '44px', md: '32px' }}
-              color="gray.500"
-              _hover={{ color: 'brand.accent' }}
-              _active={{ color: 'brand.accent', bg: 'rgba(201, 169, 110, 0.08)' }}
+              gap={1.5}
+              fontSize={{ base: 'sm', md: 'xs' }}
+              fontWeight="500"
+              color="brand.accentText"
+              bg="white"
+              border="1px solid"
+              borderColor="rgba(201, 169, 110, 0.4)"
+              _hover={{ bg: 'rgba(201, 169, 110, 0.12)', borderColor: 'brand.accent', textDecoration: 'none' }}
+              px={3}
+              py={{ base: 3, md: 1.5 }}
+              minH={{ base: '44px', md: 'auto' }}
+              borderRadius="sm"
               cursor="pointer"
               aria-label={t.gallery.ariaOpenLive}
+              data-testid="view-on-site"
               sx={{ WebkitTapHighlightColor: 'transparent' }}
             >
-              <Icon as={FaExternalLinkAlt} boxSize={{ base: 4, md: 3 }} />
+              <Icon as={FaExternalLinkAlt} boxSize={{ base: 3.5, md: 2.5 }} />
+              {t.gallery.viewOnSite}
             </Box>
           )}
           <Box
@@ -1251,6 +1226,28 @@ function EditModal({
         </ModalFooter>
       </ModalContent>
     </Modal>
+  );
+}
+
+/** Draft, published but not live yet, or on the website. */
+function PhotoSiteState({ row }: { row: GalleryRow }) {
+  const { t } = useAdminLang();
+  const comingSoon = GALLERY_COMING_SOON.includes(row.category);
+  const state =
+    row.status === 'draft'
+      ? { text: t.gallery.siteState.draft, color: 'gray.600', dot: 'gray.400' }
+      : row.on_site
+        ? { text: t.gallery.siteState.live, color: 'green.700', dot: 'green.500' }
+        : comingSoon
+          ? { text: t.gallery.siteState.categoryClosed, color: 'gray.600', dot: 'gray.400' }
+          : { text: t.gallery.siteState.waiting, color: 'brand.accentText', dot: 'brand.accent' };
+  return (
+    <HStack spacing={2} data-testid="photo-site-state">
+      <Box w="7px" h="7px" borderRadius="full" bg={state.dot} flexShrink={0} />
+      <Text fontSize="xs" color={state.color} fontWeight="500">
+        {state.text}
+      </Text>
+    </HStack>
   );
 }
 

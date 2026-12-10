@@ -79,6 +79,46 @@ export function diffReason(
   return null;
 }
 
+/** About how long a site update takes, from the click to being live. Measured 7 to 11 minutes. */
+const TYPICAL_BUILD_SECONDS = 10 * 60;
+/** Past this with no new build live, the update is reported as not finished. */
+const STALLED_AFTER_SECONDS = 25 * 60;
+
+/**
+ * Is an update running right now?
+ *
+ * The click is recorded (last_rebuild_trigger, see _rebuild.ts) and the build
+ * stamps builtAt into the live manifest, so an update is RUNNING while the
+ * last click is newer than the live build, and DONE the moment the live site
+ * carries a build from after it. Nothing is guessed except the progress bar's
+ * length. Before this the button said "Everything is published" the second it
+ * was pressed and "Waiting to publish" again on reload, so Vero could not tell
+ * whether her click had done anything (2026-12-10).
+ */
+async function buildState(builtAt: string | null) {
+  let startedAt: string | null = null;
+  try {
+    const rows = (await getDb()`
+      SELECT value FROM system_state WHERE key = 'last_rebuild_trigger'
+    `) as Array<{ value: string }>;
+    startedAt = rows[0]?.value ?? null;
+  } catch {
+    startedAt = null;
+  }
+  const started = startedAt ? Date.parse(startedAt) : NaN;
+  const built = builtAt ? Date.parse(builtAt) : NaN;
+  if (Number.isNaN(started) || (!Number.isNaN(built) && built >= started)) {
+    return { state: 'idle' as const, startedAt, typicalSeconds: TYPICAL_BUILD_SECONDS };
+  }
+  const elapsedSeconds = Math.max(0, Math.round((Date.now() - started) / 1000));
+  return {
+    state: elapsedSeconds > STALLED_AFTER_SECONDS ? ('stalled' as const) : ('building' as const),
+    startedAt,
+    elapsedSeconds,
+    typicalSeconds: TYPICAL_BUILD_SECONDS,
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -90,12 +130,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const current = await currentFingerprint();
   const deployed = await deployedFingerprint();
   const reason = diffReason(deployed.ok ? deployed.manifest : null, current);
+  const builtAt = deployed.ok ? deployed.manifest.builtAt ?? null : null;
 
   return res.status(200).json({
     success: true,
     pending: reason !== null,
     reason,
-    builtAt: deployed.ok ? deployed.manifest.builtAt ?? null : null,
+    builtAt,
+    build: await buildState(builtAt),
     deployed: deployed.ok ? deployed.manifest : null,
     current,
     // Surfaced so the UI can say WHAT changed rather than just "something did".
