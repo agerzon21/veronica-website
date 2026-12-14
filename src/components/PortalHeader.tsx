@@ -1624,7 +1624,12 @@ const PortalHeader = ({
         {/* A gallery with nothing to navigate: Download All and Share behind the
             account bar's own condensed control, far right, away from the logo. */}
         {showGalleryActions && (
-          <Flex ml="auto" align="center" flexShrink={0} data-gallery-header-actions>
+          // An explicit width, the condensed bar's own. Without it WebKit (Safari,
+          // and Chrome on iPhone) sizes this wrapper from the bar's hidden label
+          // text rather than its 48px basis, so the wrapper came out 123px wide
+          // and the burger sat 75px short of the corner (2026-12-14). Chrome on
+          // a computer used the basis, which is why the headless check passed.
+          <Flex ml="auto" align="center" justify="flex-end" flexShrink={0} w={ACCOUNT_MINI_W} data-gallery-header-actions>
             <NavBar
               kind="account"
               triggerRef={actionsTriggerRef}

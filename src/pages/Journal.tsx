@@ -497,22 +497,36 @@ function TimelineCard({ post }: { post: PostSummary }) {
           {rest.length > 0 && (
             <Grid
               flex="1 1 auto"
+              // Full width on phones, and columns allowed to shrink below the
+              // photos' natural size. Without both, WebKit (Safari, and Chrome on
+              // iPhone) sized the strip from the images and its aspect ratio
+              // instead of the card: 600px wide in a 306px card, so the whole
+              // Journal page scrolled sideways on every iPhone (found 2026-12-14).
+              // Chrome on a computer fitted it either way.
+              w={{ base: '100%', md: 'auto' }}
+              minW={0}
               // A strip across the bottom on phones, a block beside the lead
-              // from md up. The aspect ratio keeps the strip from collapsing
-              // to zero height when the parent is a column.
+              // from md up. On phones its height comes from the cells' 2:3.
               templateColumns={{
-                base: `repeat(${rest.length}, 1fr)`,
+                base: `repeat(${rest.length}, minmax(0, 1fr))`,
                 md: rest.length > 2 ? 'repeat(2, 1fr)' : '1fr',
               }}
               gap="2px"
-              sx={{
-                '@media (max-width: 47.99em)': {
-                  aspectRatio: `${rest.length * 4} / 3`,
-                },
-              }}
             >
               {rest.map((ph, i) => (
-                <Box key={i} overflow="hidden" bg="gray.100" minH={0}>
+                <Box
+                  key={i}
+                  overflow="hidden"
+                  bg="gray.100"
+                  minH={0}
+                  // On phones each frame is 2:3, the shape of the thumbnails,
+                  // which is the strip Chrome already drew: it sized the row
+                  // from the photos and ignored the old strip-level 16:3 ratio.
+                  // WebKit honoured that ratio instead and widened the strip to
+                  // 600px to keep it, which is what pushed the page sideways.
+                  // Stating the cell shape gives both engines the same 113px.
+                  sx={{ '@media (max-width: 47.99em)': { aspectRatio: '2 / 3' } }}
+                >
                   {/* Hidden from assistive tech, not from sight. The list
                       endpoint hands every supporting frame the post title as
                       its alt, so a screen reader reading this link announced
