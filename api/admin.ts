@@ -87,6 +87,7 @@ import paymentIssuesHandler from './admin/_payment-issues.js';
 import salesTaxReportHandler from './admin/_sales-tax-report.js';
 import droneLicenseHandler from './admin/_drone-license.js';
 import taxDeadlinesHandler from './admin/_tax-deadlines.js';
+import analyticsHandler from './admin/_analytics.js';
 import rebuildHandler from './admin/_rebuild.js';
 import rebuildStatusHandler from './admin/_rebuild-status.js';
 import travelLinkHandler from './admin/_travel-link.js';
@@ -96,6 +97,7 @@ const HANDLERS: Record<
   (req: VercelRequest, res: VercelResponse) => Promise<unknown> | unknown
 > = {
   portals: portalsHandler,
+  analytics: analyticsHandler,
   'portals-create': portalsCreateHandler,
   'portal-detail': portalDetailHandler,
   'portal-update': portalUpdateHandler,

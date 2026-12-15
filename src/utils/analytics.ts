@@ -11,8 +11,33 @@ const ADS_ID = 'AW-18082198928';
 // string is gone, the _gcl_aw cookie is never written, and the conversion
 // still fires but arrives UNATTRIBUTED, a silent revenue-reporting failure
 // with no error anywhere. Capturing it here makes deferral safe.
-const LANDING_URL = typeof window !== 'undefined' ? window.location.href : '';
+//
+// PRIVATE PAGES (2026-12-15). The admin, the client portal and the pay page are
+// never measured, and their addresses never reach Google: a gallery link
+// carries its password in the query string (/portal/pass?password=...) and a
+// setup or reset link carries a token, and every page view used to send the
+// full href. It also counted Vero's and Alex's own time in /admin as visitors.
+const PRIVATE_PATH = /^\/(admin|portal|pay)(\/|$)/;
+export const isPrivatePath = (path: string) => PRIVATE_PATH.test(path);
 const LANDING_PATH = typeof window !== 'undefined' ? window.location.pathname : '/';
+const LANDED_PRIVATE = isPrivatePath(LANDING_PATH);
+const LANDING_URL =
+  typeof window === 'undefined'
+    ? ''
+    : LANDED_PRIVATE
+      ? window.location.origin + LANDING_PATH
+      : window.location.href;
+// Same leak by the side door: a client who opens the public site in a new tab
+// from their gallery arrives with the gallery's full address as the referrer.
+const PRIVATE_REFERRER = (() => {
+  if (typeof document === 'undefined' || !document.referrer) return null;
+  try {
+    const from = new URL(document.referrer);
+    return from.origin === window.location.origin && isPrivatePath(from.pathname) ? from.origin + from.pathname : null;
+  } catch {
+    return null;
+  }
+})();
 const IS_PAID_CLICK = /[?&](gclid|gbraid|wbraid|msclkid|dclid)=/.test(LANDING_URL);
 
 let booted = false;
@@ -80,7 +105,17 @@ export const ensureAnalytics = () => {
   // /photo/*, and /contact/thank-you would all show up as the landing page in
   // GA4, and every paid click would spawn a unique gclid-bearing row. It goes
   // on each page_view event instead, see trackPageView.
-  ReactGA.initialize(GA_ID, { gtagOptions: { send_page_view: false } });
+  //
+  // The one exception is a visit that STARTED on a private page. gtag would
+  // otherwise read the address bar itself, password and all, for anything sent
+  // from there (a chunk-load error report, say), so it is pinned to the bare path.
+  ReactGA.initialize(GA_ID, {
+    gtagOptions: {
+      send_page_view: false,
+      ...(LANDED_PRIVATE ? { page_location: LANDING_URL } : {}),
+      ...(PRIVATE_REFERRER ? { page_referrer: PRIVATE_REFERRER } : {}),
+    },
+  });
 
   // The Ads destination is configured separately, and NOT on every load. See
   // configureAds below.
@@ -99,6 +134,10 @@ export const ensureAnalytics = () => {
  */
 export const scheduleAnalytics = () => {
   if (typeof window === 'undefined') return () => {};
+
+  // Nothing to measure on a private page. If the visitor moves on to the
+  // public site, trackPageView brings analytics up then.
+  if (LANDED_PRIVATE) return () => {};
 
   // Never defer money paths. A lost gclid costs more than 356KB saves, and
   // the /contact funnel ends in the Ads conversion.
@@ -153,9 +192,11 @@ export const trackAdsLeadConversion = () => {
 // before initialize, it would push into dataLayer ahead of the js/config
 // pair, and gtag.js drops events that precede a destination's config.
 export const trackPageView = (path: string) => {
+  if (isPrivatePath(path)) return;
   const location = typeof window !== 'undefined' ? window.location.href : '';
   if (!booted) {
     pendingPageViews.push({ path, location });
+    if (LANDED_PRIVATE) ensureAnalytics();
     return;
   }
   ReactGA.send({ hitType: 'pageview', page: path, location });
@@ -187,4 +228,75 @@ export const trackGalleryInteraction = (action: string, category?: string) => {
 // Form submission conversions are tracked on the /contact/thank-you page.
 export const trackContactSubmission = (method: string) => {
   trackEvent('Contact', 'Submit', method);
+};
+
+/**
+ * What a visitor tapped, as an event name Google Analytics can count.
+ *
+ * The kind is IN the name (click_whatsapp, click_instagram) rather than in a
+ * parameter, because a parameter only becomes reportable after someone
+ * registers it by hand in the GA4 console, while event names always are. The
+ * admin Analytics page (api/admin/_analytics.ts) reads exactly these names.
+ */
+export const clickKind = (href: string, origin: string): string | null => {
+  let url: URL;
+  try {
+    url = new URL(href, origin);
+  } catch {
+    return null;
+  }
+  if (url.protocol === 'mailto:') return 'email';
+  if (url.protocol === 'tel:' || url.protocol === 'sms:') return 'phone';
+  if (url.protocol === 'whatsapp:') return 'whatsapp';
+  if (url.origin === origin) {
+    if (url.pathname === '/contact') return 'contact_page';
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, '');
+  const on = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  if (on('wa.me') || on('whatsapp.com')) return 'whatsapp';
+  if (on('instagram.com') || on('ig.me')) return 'instagram';
+  if (on('facebook.com') || on('m.me')) return 'facebook';
+  if (on('yelp.com')) return 'yelp';
+  if (on('google.com') || on('g.page') || on('maps.app.goo.gl')) return 'google_reviews';
+  return null;
+};
+
+/**
+ * One listener for the whole site, instead of an onClick on every link.
+ *
+ * The helpers above existed for years and nothing but the thank-you page ever
+ * called them, so the site had no idea whether anyone tapped WhatsApp. A single
+ * delegated listener cannot be forgotten when a button is added.
+ */
+export const watchInteractions = () => {
+  if (typeof window === 'undefined') return () => {};
+
+  const onClick = (e: MouseEvent) => {
+    if (isPrivatePath(window.location.pathname)) return;
+    const link = (e.target as Element | null)?.closest?.('a[href]');
+    const kind = link && clickKind(link.getAttribute('href') || '', window.location.origin);
+    if (!kind) return;
+    ensureAnalytics();
+    ReactGA.event(`click_${kind}`, { page_location: window.location.href });
+  };
+
+  // Once per load: how many people who open the contact form begin filling it
+  // in. Against generate_lead it says how many give up halfway.
+  let started = false;
+  const onFocus = (e: FocusEvent) => {
+    if (started || window.location.pathname !== '/contact') return;
+    if (!(e.target as Element | null)?.closest?.('form')) return;
+    started = true;
+    ensureAnalytics();
+    ReactGA.event('inquiry_start', { page_location: window.location.href });
+  };
+
+  // Capture, so a handler that stops propagation cannot hide a tap.
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('focusin', onFocus);
+  return () => {
+    document.removeEventListener('click', onClick, true);
+    document.removeEventListener('focusin', onFocus);
+  };
 };

@@ -24,6 +24,7 @@ import { Helmet } from 'react-helmet-async';
 import { AnimatePresence, m } from 'framer-motion';
 import FaBars from '../icons/fa/FaBars';
 import FaBookOpen from '../icons/fa/FaBookOpen';
+import FaChartBar from '../icons/fa/FaChartBar';
 import FaClock from '../icons/fa/FaClock';
 import FaHelicopter from '../icons/fa/FaHelicopter';
 import FaFileInvoiceDollar from '../icons/fa/FaFileInvoiceDollar';
@@ -67,13 +68,14 @@ import AdminAssistant from '../components/AdminAssistant';
 import AdminCrons from '../components/AdminCrons';
 import AdminDroneLicense from '../components/AdminDroneLicense';
 import AdminTax from '../components/AdminTax';
+import AdminAnalytics from '../components/AdminAnalytics';
 import AdminUsers from '../components/AdminUsers';
 import { AdminI18nProvider, useAdminLang, readAdminLang, adminDict, type AdminLang } from '../i18n/admin';
 
 // Which top-level dashboard tab is active. Only relevant when
 // view.kind === 'dashboard'; deeper views (mode-chooser, new-*, detail)
 // live outside the tab shell for now, they're modal-ish flows.
-type DashTab = 'clients' | 'messages' | 'leads' | 'assistant' | 'journal' | 'gallery' | 'reviews' | 'weddings' | 'integrations' | 'crons' | 'users' | 'drone' | 'tax';
+type DashTab = 'clients' | 'messages' | 'leads' | 'assistant' | 'journal' | 'gallery' | 'reviews' | 'weddings' | 'integrations' | 'crons' | 'users' | 'drone' | 'tax' | 'analytics';
 
 // Sub-tab for the Clients group (Table / Calendar). Moved up here from
 // AdminDashboard so the mobile bottom-nav sub-strip can drive it directly
@@ -90,7 +92,7 @@ type NavGroup = 'clients' | 'inbox' | 'studio' | 'menu';
 // Integrations, Crons and Admin users are super-only, reached via the Menu
 // drawer only, so they intentionally live outside the mobile bottom-nav groups.
 const TAB_TO_GROUP: Record<
-  Exclude<DashTab, 'integrations' | 'crons' | 'users' | 'drone' | 'tax'>,
+  Exclude<DashTab, 'integrations' | 'crons' | 'users' | 'drone' | 'tax' | 'analytics'>,
   Exclude<NavGroup, 'menu'>
 > = {
   clients: 'clients',
@@ -728,6 +730,8 @@ const Admin = () => {
               {/* Both levels: it is Vero's checklist, and Alex helps with it. */}
               {dashTab === 'drone' && <AdminDroneLicense adminPassword={password} />}
               {dashTab === 'tax' && adminLevel === 'super' && <AdminTax adminPassword={password} />}
+              {/* Both levels: the numbers are Vero's as much as Alex's. */}
+              {dashTab === 'analytics' && <AdminAnalytics adminPassword={password} />}
             </>
           )}
           {view.kind === 'mode-chooser' && (
@@ -890,6 +894,10 @@ const Admin = () => {
           }}
           onGoTax={() => {
             setDashTab('tax');
+            menuDisclosure.onClose();
+          }}
+          onGoAnalytics={() => {
+            setDashTab('analytics');
             menuDisclosure.onClose();
           }}
         />
@@ -1445,7 +1453,7 @@ function AdminMobileNav({
   // drawer, and the drone licence page is reached the same way by both
   // levels, so all four highlight the Menu slot in the bottom nav.
   const activeGroup: NavGroup =
-    activeTab === 'integrations' || activeTab === 'crons' || activeTab === 'users' || activeTab === 'drone' || activeTab === 'tax'
+    activeTab === 'integrations' || activeTab === 'crons' || activeTab === 'users' || activeTab === 'drone' || activeTab === 'tax' || activeTab === 'analytics'
       ? 'menu'
       : TAB_TO_GROUP[activeTab];
 
@@ -1667,6 +1675,7 @@ function AdminMenuDrawer({
   onGoUsers,
   onGoDrone,
   onGoTax,
+  onGoAnalytics,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -1677,6 +1686,7 @@ function AdminMenuDrawer({
   onGoUsers: () => void;
   onGoDrone: () => void;
   onGoTax: () => void;
+  onGoAnalytics: () => void;
 }) {
   const { t, lang, setLang } = useAdminLang();
   return (
@@ -1720,6 +1730,9 @@ function AdminMenuDrawer({
             <MenuLink href="/gallery" icon={FaImage} label={t.nav.gallery} newTab />
             <MenuLink href="/journal" icon={FaBookOpen} label={t.nav.journal} newTab />
             <MenuLink href="/portal" icon={FaExternalLinkAlt} label={t.menuDrawer.clientPortal} newTab />
+
+            <MenuSectionLabel>{t.menuDrawer.numbers}</MenuSectionLabel>
+            <MenuButton icon={FaChartBar} label={t.nav.analytics} onClick={onGoAnalytics} />
 
             {/* Both levels. Out of the tab bar on purpose: it is a checklist
                 worked through over a few weeks, not a daily surface. */}

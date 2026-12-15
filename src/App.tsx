@@ -51,7 +51,7 @@ import SEO from './components/SEO';
 import ExitIntentPopup from './components/ExitIntentPopup';
 import ChunkErrorBoundary, { prefetchChunk } from './components/ChunkErrorBoundary';
 import theme from './theme';
-import { scheduleAnalytics, trackPageView } from './utils/analytics';
+import { scheduleAnalytics, trackPageView, watchInteractions } from './utils/analytics';
 
 /**
  * Scroll positions per history entry. A plain Map, not state: writing it must
@@ -356,6 +356,7 @@ function ScrollToTop() {
  */
 function AnalyticsBoot() {
   useEffect(() => scheduleAnalytics(), []);
+  useEffect(() => watchInteractions(), []);
   return null;
 }
 
