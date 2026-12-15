@@ -18,6 +18,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
+import { suspiciousConversations } from '../_suspicious.js';
 
 /**
  * What the inbox should do with each LEAD: suggest a follow-up, fold it away
@@ -268,7 +269,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ORDER BY c.last_message_at DESC NULLS LAST, c.created_at DESC
     `) as ConversationRow[];
 
-    const leads = await leadStates(sql);
+    const [leads, suspicious] = await Promise.all([leadStates(sql), suspiciousConversations(sql)]);
+    // Nobody should be reminded to write to a scammer.
+    for (const [id, lead] of leads) {
+      if (lead.state === 'follow_up' && suspicious.has(id)) leads.delete(id);
+    }
 
     /**
      * Starred threads (migration 050). Its own read and allowed to fail, for
@@ -309,6 +314,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       is_personal: r.is_personal,
         has_draft: r.has_draft,
         starred: starred.has(r.id),
+        suspicious: suspicious.get(r.id) ?? null,
         ...leadFields(leads.get(r.id)),
         // Truncate the preview so the inbox rail stays tidy. Full
         // body is fetched via messages-detail when Vero opens the

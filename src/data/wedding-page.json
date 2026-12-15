@@ -3,7 +3,7 @@
   "packages": [
     {
       "name": "Intimate Wedding",
-      "price": "from $500",
+      "price": "from $700",
       "coverage": "Up to 3 hours",
       "tagline": "Elopements, small ceremonies, and quiet celebrations.",
       "buildsOn": "",
@@ -17,7 +17,7 @@
     },
     {
       "name": "Wedding Day",
-      "price": "from $900",
+      "price": "from $1,400",
       "coverage": "Up to 6 hours",
       "tagline": "The main chapters, from getting ready into the reception.",
       "buildsOn": "Everything in Intimate Wedding, plus",
@@ -30,7 +30,7 @@
     },
     {
       "name": "Full Wedding Day",
-      "price": "from $1,200",
+      "price": "from $1,800",
       "coverage": "Up to 8 hours",
       "tagline": "The whole story, from the quiet morning to the dance floor.",
       "buildsOn": "Everything in Wedding Day, plus",
@@ -45,11 +45,11 @@
   "addOns": [
     {
       "name": "More hours",
-      "detail": "Any package extends at $150 per hour, so a timeline that runs long is never a problem."
+      "detail": "Any package extends at $200 per hour, so a timeline that runs long is never a problem."
     },
     {
       "name": "Second photographer",
-      "detail": "Add a second photographer to Wedding Day for $400 or to Full Wedding Day for $500, bringing them to $1,300 and $1,700 total. Two sets of eyes means more angles, more of your guests, and the moments one camera can't be everywhere for."
+      "detail": "Add a second photographer to Wedding Day for $400 or to Full Wedding Day for $500, bringing them to $1,800 and $2,300 total. Two sets of eyes means more angles, more of your guests, and the moments one camera can't be everywhere for."
     }
   ],
   "travel": "Travel within about two hours of the Scranton and Poconos area is included in every package. Weddings across Pennsylvania, New Jersey, New York, and beyond are welcome. Longer distances are quoted individually up front, and destination weddings get a custom quote.",
@@ -62,7 +62,7 @@
     },
     {
       "q": "How much does wedding photography cost?",
-      "a": "Coverage starts at $500 for an intimate wedding and $1,200 for a full day. Every package can be tailored, trimmed down for a small ceremony or extended with more hours and a second photographer. Your final price depends on your guest count, locations, and travel, and it is confirmed before you book. Prices are before 6% Pennsylvania sales tax, which is added for weddings in Pennsylvania."
+      "a": "Coverage starts at $700 for an intimate wedding and $1,800 for a full day. Every package can be tailored, trimmed down for a small ceremony or extended with more hours and a second photographer. Your final price depends on your guest count, locations, and travel, and it is confirmed before you book. Prices are before 6% Pennsylvania sales tax, which is added for weddings in Pennsylvania."
     },
     {
       "q": "Do you require a deposit?",

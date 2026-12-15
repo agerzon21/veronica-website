@@ -74,6 +74,7 @@ import { readWeddingPackage } from '../data/formMessage';
 import { findPhonesInText, formatPhone, formatWaId, type FoundPhone } from '../utils/phoneFromText';
 import { loadDraft, saveDraft, clearDraft } from './draftStore';
 import { looksLikeAssistantInstruction } from '../data/assistant-instruction';
+import { suspiciousMessage, type SuspicionReason } from '../data/suspicious-message';
 import { translationTargetFor, type ContentLang } from './translationDirection';
 
 /**
@@ -329,6 +330,8 @@ export interface ConversationSummary {
   closed_reason?: 'date_passed' | 'no_reply' | 'closed' | null;
   /** Starred by Vero to work on (migration 050). */
   starred?: boolean;
+  /** Why a message in here looks like a scam, or null (src/data/suspicious-message.ts). */
+  suspicious?: SuspicionReason | null;
   last_message_preview: string | null;
 }
 
@@ -1990,6 +1993,23 @@ function ConversationListRow({
               : t.messages.noMessagesYet}
           </Text>
           <HStack spacing={2} wrap="wrap" mt={0.5}>
+            {/* First, and before the thread is opened: it is the one badge
+                that is about not doing something. */}
+            {conv.suspicious && (
+              <Badge
+                bg="red.100"
+                color="red.700"
+                fontSize={{ base: 'xs', md: '2xs' }}
+                fontWeight="500"
+                letterSpacing="0.08em"
+                textTransform="uppercase"
+                px={1.5}
+                py={0}
+                borderRadius="sm"
+              >
+                {t.messages.scamBadge}
+              </Badge>
+            )}
             {/* The field was already on the type and already returned by
                 _messages-list; nothing rendered it, so a waiting draft was
                 invisible from the inbox and you had to open each thread to
@@ -2741,6 +2761,25 @@ function ConversationView({
     }
     return out;
   }, [detail]);
+
+  /**
+   * Messages in this thread that look like a scam. Worked out here from the
+   * bodies already loaded, so it is right the moment the thread opens; the
+   * list's own badge comes from the server, which reads the same rules.
+   */
+  const suspicions = useMemo(() => {
+    const found = new Map<string, SuspicionReason>();
+    for (const m of messages) {
+      if (m.direction !== 'inbound') continue;
+      const reason = suspiciousMessage(m.body, {
+        name: summary.contact_name,
+        address: summary.platform === 'email' ? summary.external_user_id : null,
+      });
+      if (reason) found.set(m.id, reason);
+    }
+    return found;
+  }, [messages, summary.contact_name, summary.platform, summary.external_user_id]);
+  const threadSuspicion = suspicions.size > 0;
 
   /**
    * Every number the client typed into this thread, oldest first, minus any
@@ -4088,6 +4127,33 @@ function ConversationView({
         </ModalContent>
       </Modal>
 
+      {/* Possible scam. Outside the scroll area so it stays in view however
+          far down the link is, and not dismissible: it is about the thread,
+          not about having been read. */}
+      {threadSuspicion && (
+        <Flex
+          role="alert"
+          bg="red.50"
+          borderBottom="1px solid"
+          borderColor="red.200"
+          px={{ base: 3, md: 4 }}
+          py={3}
+          gap={2.5}
+          align="flex-start"
+          flexShrink={0}
+        >
+          <Icon as={FaExclamationTriangle} color="red.500" boxSize={4} mt="2px" flexShrink={0} />
+          <Box minW={0}>
+            <Text fontSize="sm" color="red.800" fontWeight="600">
+              {t.messages.scamTitle}
+            </Text>
+            <Text fontSize="sm" color="red.800" lineHeight="1.5">
+              {t.messages.scamWhatToDo}
+            </Text>
+          </Box>
+        </Flex>
+      )}
+
       {/* Not-in-AI notice, one-line dismissible banner. Auto-opens
           for any conversation with AI disabled; Vero can close it
           for the current session (state resets on remount when she
@@ -4334,6 +4400,7 @@ function ConversationView({
               <MessageBubble
                 key={m.id}
                 msg={m}
+                suspicion={suspicions.get(m.id) ?? null}
                 adminPassword={adminPassword}
                 onRetry={handleRetrySend}
                 retrying={sending}
@@ -4543,11 +4610,14 @@ function ConversationView({
 
 function MessageBubble({
   msg,
+  suspicion,
   adminPassword,
   onRetry,
   retrying,
 }: {
   msg: Message;
+  /** Why this message looks like a scam, said on the message itself. */
+  suspicion: SuspicionReason | null;
   adminPassword: string;
   onRetry?: (text: string) => void;
   retrying?: boolean;
@@ -4616,7 +4686,7 @@ function MessageBubble({
           bg={bg}
           color={color}
           border={isInbound ? '1px solid' : 'none'}
-          borderColor="gray.200"
+          borderColor={suspicion ? 'red.300' : 'gray.200'}
           borderRadius="lg"
           px={{ base: 3.5, md: 4 }}
           py={{ base: 2.5, md: 3 }}
@@ -4627,6 +4697,14 @@ function MessageBubble({
         >
           {msg.body}
         </Box>
+        {suspicion && (
+          <Flex mt={1.5} gap={1.5} align="flex-start" color="red.700">
+            <Icon as={FaExclamationTriangle} boxSize={3} mt="3px" flexShrink={0} />
+            <Text fontSize="xs" fontWeight="500" lineHeight="1.5">
+              {t.messages.scamReason[suspicion]}
+            </Text>
+          </Flex>
+        )}
 
         {/* Translation panel, only shown once Vero clicks Translate */}
         {(translation || translateError) && (

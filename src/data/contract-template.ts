@@ -850,7 +850,7 @@ export const WEDDING_TEMPLATE_FIELDS: ContractTemplateField[] = [
   {
     key: 'overtime_rate',
     label: 'Overtime Rate',
-    placeholder: 'e.g. $150 per hour',
+    placeholder: 'e.g. $200 per hour',
     /**
      * ON BY DEFAULT, and it used to be off.
      *
@@ -871,8 +871,8 @@ export const WEDDING_TEMPLATE_FIELDS: ContractTemplateField[] = [
      * safe direction is on. Of the wedding contracts on file, exactly one has
      * a rate on it.
      *
-     * $150 per hour because that is the rate the weddings page already
-     * publishes to the client: "Any package extends at $150 per hour" in
+     * $200 per hour because that is the rate the weddings page already
+     * publishes to the client: "Any package extends at $200 per hour" in
      * src/data/wedding-page.json. A contract quoting a different number than
      * the page they booked from is the one version of this worth avoiding.
      *
@@ -881,7 +881,7 @@ export const WEDDING_TEMPLATE_FIELDS: ContractTemplateField[] = [
      * survives a contract-type change; only an untouched field takes a
      * default (AdminNewClient.tsx, the prevDefaults comparison).
      */
-    defaultValue: '$150 per hour',
+    defaultValue: '$200 per hour',
     helpText:
       'Covers extra time the client causes, plus out-of-pocket costs such as parking. Clear it to drop the clause entirely.',
   },

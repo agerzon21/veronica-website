@@ -109,6 +109,20 @@ export function businessFactsForCustomerReplies(): string {
     sections.push(`ADD-ONS\n${addOns.join('\n')}`);
   }
 
+  /*
+   * Wedding prices went up on 2026-12-15, for NEW quotes only (Alex and Vero).
+   * These facts outrank everything else the model reads, so without this a
+   * couple quoted $900 in November would be told $1,400 in the next draft.
+   */
+  sections.push(
+    [
+      'WEDDING PRICES CHANGED ON DECEMBER 15, 2026',
+      '- The wedding prices above are for new enquiries. Before that date the packages were Intimate Wedding from $500, Wedding Day from $900 and Full Wedding Day from $1,200, with extra hours at $150.',
+      '- If this conversation already gave the customer a wedding price before that date, in a message or on their enquiry form, keep that price for them. Do not quote them the new one, and do not say the price went up.',
+      '- If no price was given yet, use only the new prices. Never mention the old ones or the change to a customer.',
+    ].join('\n'),
+  );
+
   if (data.booking) {
     sections.push(`BOOKING\n- ${trim(data.booking)}`);
   }
@@ -388,7 +402,7 @@ export function borrowedPrices(text: string, knowledge: readonly string[]): Forb
       hits.push({
         what: `A price for a ${type.name} session, which nothing prices`,
         found: frag.length > 160 ? `${frag.slice(0, 160)}…` : frag,
-        instead: `There is no ${type.name} price to give, and borrowing another session's figure (a wedding's $500, a family session's 1.5 hours) invents one. Say Vero will quote it from the location, the date and how long they would like, and ask for whichever of those is still missing. Give no dollar figure in that sentence.`,
+        instead: `There is no ${type.name} price to give, and borrowing another session's figure (a wedding package's price, a family session's 1.5 hours) invents one. Say Vero will quote it from the location, the date and how long they would like, and ask for whichever of those is still missing. Give no dollar figure in that sentence.`,
       });
     }
   }

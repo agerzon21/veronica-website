@@ -64,6 +64,7 @@ import {
 import OpenAI from 'openai';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
+import { conversationSuspicion } from '../_suspicious.js';
 import { deliverReply } from '../_reply-delivery.js';
 import { portalContextBlock } from '../_ai-reply.js';
 import { stripSubjectHeader, scrubSubjectLines } from '../_subject-strip.js';
@@ -1999,7 +2000,15 @@ async function executeToolCall(
       console.warn('[assistant] summary unavailable for read_thread:', err);
     }
 
+    const suspicion = await conversationSuspicion(sql, conversationId);
+
     return {
+      ...(suspicion
+        ? {
+            scam_warning:
+              'A message in this thread looks like a scam. Say so first. Tell Vero not to open its links, type a password, share a code or reply, and to check with Alex. Do not draft or send a reply to it.',
+          }
+        : {}),
       channel: convo.platform,
       name: convo.contact_name ?? convo.contact_handle ?? convo.external_user_id,
       ai_enabled: convo.ai_enabled,

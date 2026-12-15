@@ -657,6 +657,47 @@ const dict = {
     // Same colon reasoning as above.
     aiStripYourCall: { en: 'your call:', ru: 'за тобой:' },
     followUpBadge: { en: 'Follow up', ru: 'Напомнить' },
+    // ── Possible scam (src/data/suspicious-message.ts) ────────────────
+    scamBadge: { en: 'Possible scam', ru: 'Похоже на обман' },
+    scamTitle: { en: 'This looks like a scam', ru: 'Похоже на мошенников' },
+    scamWhatToDo: {
+      en: 'Don\'t open any links, don\'t type a password or code, and don\'t reply. Check with Alex first.',
+      ru: 'Не открывай ссылки, не вводи пароли и коды и не отвечай. Сначала спроси Алекса.',
+    },
+    scamReason: {
+      your_address: {
+        en: 'The link has your email address built into it. That is how fake login pages are set up.',
+        ru: 'В ссылку вшит твой адрес почты. Так делают поддельные страницы входа.',
+      },
+      fake_document: {
+        en: 'It says it is a shared document, but the link goes somewhere else.',
+        ru: 'Написано, что это общий документ, но ссылка ведёт в другое место.',
+      },
+      account_threat: {
+        en: 'It warns about your account, but the link does not belong to that company.',
+        ru: 'Пугает проблемой с аккаунтом, но ссылка не принадлежит этой компании.',
+      },
+      impersonation: {
+        en: 'The sender uses a company name, but the email address is not from that company.',
+        ru: 'Отправитель назвался компанией, но адрес почты не её.',
+      },
+      disguised_link: {
+        en: 'The link is made to look like something it is not.',
+        ru: 'Ссылка притворяется не тем, чем является.',
+      },
+      program_download: {
+        en: 'The link downloads a program onto your device.',
+        ru: 'Ссылка скачивает программу на устройство.',
+      },
+      code_request: {
+        en: 'It asks for a login code. Never give a code to anyone.',
+        ru: 'Просят код для входа. Никому не давай такие коды.',
+      },
+      overpayment: {
+        en: 'It offers a check and asks you to pass money on. The check bounces later.',
+        ru: 'Предлагают чек и просят переслать часть денег. Потом такой чек не проходит.',
+      },
+    },
     // ── Follow up, stars and closed leads (migration 050) ─────────────
     filterAll: { en: 'All', ru: 'Все' },
     filterStarred: {

@@ -40,6 +40,7 @@
 
 import OpenAI from 'openai';
 import { stripSubjectHeader } from './_subject-strip.js';
+import { conversationSuspicion } from './_suspicious.js';
 import { applyHouseStyle, WRITING_RULES_CATEGORY } from './_house-style.js';
 import { paymentFactsForCustomerReplies } from '../src/data/payment-handles.js';
 import { bookingOwedTotal, salesTaxModeOf } from '../src/data/sales-tax.js';
@@ -209,6 +210,8 @@ export interface ReplyResult {
     | 'skipped-global-kill'
     | 'skipped-convo-disabled'
     | 'skipped-personal'
+    // A message in the thread looks like a scam (src/data/suspicious-message.ts).
+    | 'skipped-suspicious'
     | 'skipped-already-replied'
     | 'skipped-rate-limit'
     | 'skipped-casual-message'
@@ -322,6 +325,13 @@ export async function processInboundMessage(args: {
     // prospective client is the failure this prevents.
     if (convo.is_personal) {
       return { action: 'skipped-personal', reason: 'is_personal=true' };
+    }
+
+    // Never write to a scammer: an answer tells them someone is reading. On
+    // 2026-10-01 the Assistant drafted one a friendly follow-up and it went out.
+    const suspicion = await conversationSuspicion(sql, convo.id);
+    if (suspicion) {
+      return { action: 'skipped-suspicious', reason: suspicion };
     }
 
     if (!convo.ai_enabled) {
@@ -1151,6 +1161,13 @@ export async function draftOnDemand(
   `) as Array<{ id: string }>;
   if (pending.length > 0) {
     return { ok: false, error: 'A draft is already waiting on this conversation' };
+  }
+
+  if (await conversationSuspicion(sql, conversationId)) {
+    return {
+      ok: false,
+      error: 'This conversation looks like a scam, so no reply was written. Do not open its links.',
+    };
   }
 
   const historyRows = (await sql`
