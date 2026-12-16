@@ -825,7 +825,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
         <Text
           fontFamily="heading"
           fontWeight="300"
-          fontSize={{ base: '1.35rem', md: '1.7rem' }}
+          fontSize="statementSmall"
           letterSpacing="0.08em"
           color="gray.800"
           transition="color 0.3s ease"

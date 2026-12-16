@@ -1364,7 +1364,7 @@ const Portal = () => {
                   justifyContent="center"
                   gap={2}
                 >
-                  <Text fontSize="xs" color="gray.700" fontWeight="300">
+                  <Text textStyle="portalNote" color="gray.700">
                     Not a client? No problem,
                   </Text>
                   {/* Sentence case and underlined, not uppercase with 0.2em
@@ -1930,16 +1930,12 @@ function PortalDoor({
 }
 
 const FieldLabel = ({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) => (
-  <Text
+  <Text textStyle="portalLabelSmall"
     as="label"
     htmlFor={htmlFor}
     display="block"
     w="100%"
-    fontSize="2xs"
-    fontWeight="500"
     color="brand.accentText"
-    letterSpacing="0.2em"
-    textTransform="uppercase"
     mb={-2}
   >
     {children}
@@ -2045,7 +2041,7 @@ function PortalPasswordInput({
 }
 
 const ErrorText = ({ children }: { children: React.ReactNode }) => (
-  <Text fontSize="sm" color="red.300" fontWeight="300" textAlign="center">
+  <Text textStyle="portalBody" color="red.300" textAlign="center">
     {children}
   </Text>
 );

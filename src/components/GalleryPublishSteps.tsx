@@ -61,16 +61,16 @@ export default function GalleryPublishSteps({
       bg="white"
       border="1px solid"
       borderColor="brand.accentBorder"
-      borderRadius="md"
+      borderRadius="sm"
       p={{ base: 4, md: 5 }}
       data-testid="publish-steps"
     >
-      <Text fontSize="2xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.2em" color="brand.accentText" mb={3}>
+      <Text textStyle="fieldLabel" color="brand.accentText" mb={3}>
         {s.heading}
       </Text>
       <VStack align="stretch" spacing={0}>
         <Step n={1} title={s.addTitle} last={false}>
-          <Text fontSize="sm" color="gray.600" fontWeight="300">{s.addBody}</Text>
+          <Text fontSize="sm" color="gray.600" fontWeight="400">{s.addBody}</Text>
           {driveFolderId && (
             <Box mt={2}>
               <CTAButton
@@ -86,7 +86,7 @@ export default function GalleryPublishSteps({
         </Step>
 
         <Step n={2} title={s.syncTitle} last={false}>
-          <Text fontSize="sm" color="gray.600" fontWeight="300">{syncSummary ?? s.syncBody}</Text>
+          <Text fontSize="sm" color="gray.600" fontWeight="400">{syncSummary ?? s.syncBody}</Text>
           <Box mt={2} data-testid="step-sync">
             <CTAButton
               onClick={onSync}
@@ -108,7 +108,7 @@ export default function GalleryPublishSteps({
           </Text>
           {draftCount > 0 && (
             <>
-              <Text fontSize="xs" color="gray.500" fontWeight="300" mt={0.5}>{s.reviewBody}</Text>
+              <Text fontSize="xs" color="gray.500" fontWeight="400" mt={0.5}>{s.reviewBody}</Text>
               <Box mt={2}>
                 <CTAButton onClick={onReviewDrafts} variant="solid" size="sm">
                   {t.gallery.draftsWaitingAction}
@@ -129,7 +129,7 @@ export default function GalleryPublishSteps({
           )}
           {!siteDone && !building && (
             <>
-              <Text fontSize="xs" color="gray.500" fontWeight="300" mt={0.5}>{s.siteBody}</Text>
+              <Text fontSize="xs" color="gray.500" fontWeight="400" mt={0.5}>{s.siteBody}</Text>
               <Box mt={2} data-testid="step-update">
                 <CTAButton
                   onClick={site.run}

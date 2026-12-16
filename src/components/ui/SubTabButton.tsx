@@ -48,21 +48,18 @@ export default function SubTabButton({
       bg="transparent"
       border="none"
       borderBottom="2px solid"
-      borderColor={active ? 'brand.accent' : 'transparent'}
+      borderColor={active ? 'brand.chosen' : 'transparent'}
       cursor={disabled ? 'default' : 'pointer'}
       opacity={disabled ? 0.45 : 1}
       transition="all 0.15s"
       sx={{ WebkitTapHighlightColor: 'transparent' }}
-      _hover={disabled ? undefined : { borderColor: active ? 'brand.accent' : 'gray.300' }}
-      _active={disabled ? undefined : { bg: 'rgba(201, 169, 110, 0.06)' }}
+      _hover={disabled ? undefined : { borderColor: active ? 'brand.chosen' : 'gray.300' }}
+      _active={disabled ? undefined : { bg: 'gray.50' }}
     >
       <HStack spacing={2} justify="center">
         <Icon as={icon} boxSize={{ base: 3.5, md: 3 }} color={active ? 'brand.accent' : 'gray.500'} />
         <Text
-          fontSize="xs"
-          fontWeight="500"
-          letterSpacing="0.14em"
-          textTransform="uppercase"
+          textStyle="tabLabel"
           color={active ? 'gray.800' : 'gray.500'}
           noOfLines={1}
         >

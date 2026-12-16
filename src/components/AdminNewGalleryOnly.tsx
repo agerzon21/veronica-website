@@ -6,10 +6,10 @@ import { useMemo, useState } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaCopy from '../icons/fa/FaCopy';
 import CTAButton from './ui/CTAButton';
-import AdminBackButton from './ui/AdminBackButton';
 import SessionTypePicker from './SessionTypePicker';
 import { useAdminLang } from '../i18n/admin';
 import { buildShareMessage, galleryDirectUrl } from './galleryShare';
+import AdminPageHeader from './ui/AdminPageHeader';
 
 interface Props {
   adminPassword: string;
@@ -211,36 +211,18 @@ const AdminNewGalleryOnly = ({ adminPassword, onCancel, onCreated, prefill }: Pr
   // ─── Form ──────────────────────────────────────────────────────────
   return (
     <Box maxW="640px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Back sits WITH the heading, not alone above it.
-          AdminBackButton paints nothing (transparent background and border),
-          so a Flex whose only child is one meant a small grey chevron hanging
-          in white space with 32px of nothing under it. These three screens
-          also render no tab strip and no bottom bar, so that chevron was the
-          only navigation on the whole page. Same band as the client screen. */}
-      <Flex align="flex-start" gap={{ base: 2, md: 3 }} mb={6} pt={1}>
-        {/* The button pulls itself 8px left to optically align its chevron;
-            the band supplies the padding for that to cancel against. */}
-        <Box pl={2} flexShrink={0}>
-          <AdminBackButton onClick={onCancel} label={t.common.back} />
-        </Box>
-        <Box flex="1" minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.newGallery.kicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0} mt={0.5}>
-            {t.newGallery.heading}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300" mt={1}>
-            {t.newGallery.intro}
-          </Text>
-        </Box>
-      </Flex>
+      <AdminPageHeader
+        title={t.newGallery.heading}
+        sub={t.newGallery.intro}
+        onBack={onCancel}
+        backLabel={t.common.back}
+      />
 
       <Box
         as="form"
         onSubmit={handleSubmit}
         bg="white"
-        borderRadius="md"
+        borderRadius="sm"
         border="1px solid"
         borderColor="gray.200"
         px={{ base: 5, md: 8 }}
@@ -363,10 +345,10 @@ const AdminNewGalleryOnly = ({ adminPassword, onCancel, onCreated, prefill }: Pr
           </Field>
 
           <Box pt={3} borderTop="1px solid" borderColor="gray.100">
-            <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.newGallery.bookkeepingKicker}
             </Text>
-            <Text fontSize="xs" color="gray.500" mb={4} fontWeight="300">
+            <Text fontSize="xs" color="gray.500" mb={4} fontWeight="400">
               {t.newGallery.bookkeepingHint}
             </Text>
             <VStack align="stretch" spacing={4}>
@@ -379,7 +361,7 @@ const AdminNewGalleryOnly = ({ adminPassword, onCancel, onCreated, prefill }: Pr
                 >
                   <Text fontSize="sm" color="gray.700">{t.newGallery.complimentaryLabel}</Text>
                 </Checkbox>
-                <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1} pl={6}>
+                <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1} pl={6}>
                   {t.clientDetail.complimentaryOn}
                 </Text>
               </Box>
@@ -423,7 +405,7 @@ const AdminNewGalleryOnly = ({ adminPassword, onCancel, onCreated, prefill }: Pr
                   ))}
                 </Select>
               </Field>
-              <Text fontSize="xs" color="gray.500" fontWeight="300">
+              <Text fontSize="xs" color="gray.500" fontWeight="400">
                 {t.newGallery.paymentsNote}
               </Text>
               </>
@@ -487,13 +469,13 @@ function SuccessScreen({ state, onDone }: { state: SuccessState; onDone: () => v
   return (
     <Box maxW="640px" mx="auto">
       <VStack align="flex-start" spacing={1} mb={6}>
-        <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
+        <Text textStyle="fieldLabel" color="brand.accentText">
           {t.newGallery.doneKicker}
         </Text>
-        <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
+        <Text as="h1" textStyle="adminTitle" m={0}>
           {t.newGallery.createdHeading}
         </Text>
-        <Text fontSize="sm" color="gray.500" fontWeight="300" mt={1}>
+        <Text fontSize="sm" color="gray.500" fontWeight="400" mt={1}>
           {t.newGallery.createdSubtitle(state.displayName)}
         </Text>
       </VStack>
@@ -503,8 +485,8 @@ function SuccessScreen({ state, onDone }: { state: SuccessState; onDone: () => v
           gives Vero an instant copy-or-click target to verify the link
           works before she pastes the long message elsewhere. */}
       {state.driveDelivered && (
-        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" px={{ base: 5, md: 7 }} py={{ base: 4, md: 5 }} mb={4}>
-          <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500" mb={2}>
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" px={{ base: 5, md: 7 }} py={{ base: 4, md: 5 }} mb={4}>
+          <Text textStyle="fieldLabel" color="gray.500" mb={2}>
             {t.newGallery.oneClickLinkLabel}
           </Text>
           <Flex gap={2} align="center" direction={{ base: 'column', sm: 'row' }}>
@@ -546,28 +528,28 @@ function SuccessScreen({ state, onDone }: { state: SuccessState; onDone: () => v
               </CTAButton>
             </Flex>
           </Flex>
-          <Text fontSize="xs" color="gray.500" mt={2} fontWeight="300">
+          <Text fontSize="xs" color="gray.500" mt={2} fontWeight="400">
             {t.newGallery.oneClickLinkHint}
           </Text>
         </Box>
       )}
 
-      <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
+      <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
         <Flex justify="space-between" align="center" mb={4} wrap="wrap" gap={3}>
           <Box>
-            <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500">
+            <Text textStyle="fieldLabel" color="gray.500">
               {state.driveDelivered ? t.newGallery.shareWithClient : t.newGallery.statusLabel}
             </Text>
             {state.emailWasSent ? (
-              <Text fontSize="sm" color="gray.600" fontWeight="300" mt={1}>
+              <Text fontSize="sm" color="gray.600" fontWeight="400" mt={1}>
                 {t.newGallery.emailWasSentBody}
               </Text>
             ) : state.driveDelivered ? (
-              <Text fontSize="sm" color="gray.600" fontWeight="300" mt={1}>
+              <Text fontSize="sm" color="gray.600" fontWeight="400" mt={1}>
                 {t.newGallery.noEmailBody}
               </Text>
             ) : (
-              <Text fontSize="sm" color="gray.600" fontWeight="300" mt={1}>
+              <Text fontSize="sm" color="gray.600" fontWeight="400" mt={1}>
                 {t.newGallery.notDeliveredBody}
               </Text>
             )}
@@ -614,7 +596,7 @@ function SuccessScreen({ state, onDone }: { state: SuccessState; onDone: () => v
               >
                 {t.newGallery.passwordPrefix} <Text as="span" fontFamily="monospace">{state.galleryPassword}</Text>
               </Text>
-              <Text fontSize="sm" color="gray.500" fontWeight="300">
+              <Text fontSize="sm" color="gray.500" fontWeight="400">
                 {t.newGallery.passwordSaveHint}
               </Text>
             </VStack>
@@ -653,11 +635,7 @@ const Field = ({
       display="inline-flex"
       alignItems="center"
       gap={1.5}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      color="brand.accent"
-      letterSpacing={{ base: '0.15em', md: '0.2em' }}
-      textTransform="uppercase"
+      textStyle="fieldLabel"
       mb={2}
     >
       {label}
@@ -665,7 +643,7 @@ const Field = ({
     </Text>
     {children}
     {helpText && (
-      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300" lineHeight="1.5">
+      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400" lineHeight="1.5">
         {helpText}
       </Text>
     )}
@@ -685,7 +663,7 @@ const FormInput = (props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'siz
     fontSize={{ base: 'md', md: 'sm' }}
     borderRadius="sm"
     _hover={{ borderColor: 'gray.400' }}
-    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+   
   />
 );
 

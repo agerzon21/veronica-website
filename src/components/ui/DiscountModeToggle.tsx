@@ -3,8 +3,8 @@
  * the single-session discount, so both read and behave the same.
  */
 
-import { Box, HStack } from '@chakra-ui/react';
 import type { DiscountMode } from '../../data/package';
+import Segmented from './Segmented';
 
 export default function DiscountModeToggle({
   mode,
@@ -16,24 +16,13 @@ export default function DiscountModeToggle({
   testIdPrefix?: string;
 }) {
   return (
-    <HStack spacing={0} border="1px solid" borderColor="gray.300" borderRadius="md" overflow="hidden">
-      {(['usd', 'pct'] as const).map((m) => (
-        <Box
-          key={m}
-          as="button"
-          type="button"
-          onClick={() => onChange(m)}
-          aria-pressed={mode === m}
-          data-testid={`${testIdPrefix}-${m}`}
-          px={4}
-          h="40px"
-          bg={mode === m ? 'brand.accentText' : 'white'}
-          color={mode === m ? 'white' : 'gray.600'}
-          fontSize="sm"
-        >
-          {m === 'usd' ? '$' : '%'}
-        </Box>
-      ))}
-    </HStack>
+    <Segmented
+      value={mode}
+      onChange={onChange}
+      options={[
+        { value: 'usd', label: '$', testId: `${testIdPrefix}-usd` },
+        { value: 'pct', label: '%', testId: `${testIdPrefix}-pct` },
+      ]}
+    />
   );
 }

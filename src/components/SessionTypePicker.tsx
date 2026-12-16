@@ -86,7 +86,6 @@ function Chip({ label, selected, onClick }: { label: string; selected: boolean; 
       borderRadius="sm"
       fontSize="xs"
       fontWeight="500"
-      letterSpacing="0.05em"
       cursor="pointer"
       transition="all 0.15s"
       _hover={{

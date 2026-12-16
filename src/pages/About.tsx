@@ -140,7 +140,7 @@ const HeroFacts = () => {
               <Flex align="center" gap={{ base: 1.5, md: 2 }}>
                 <Icon as={stat.icon} boxSize={3} color="brand.accent" flex="none" />
                 <Text
-                  fontSize={{ base: '0.625rem', md: '0.6875rem' }}
+                  fontSize="micro"
                   fontWeight="400"
                   letterSpacing={{ base: '0.14em', md: '0.18em' }}
                   textTransform="uppercase"
@@ -445,7 +445,7 @@ const About = () => {
                   <Text
                     fontFamily="heading"
                     fontWeight="300"
-                    fontSize={{ base: '1.5rem', md: '2rem' }}
+                    fontSize="statement"
                     lineHeight="1.4"
                     color="gray.800"
                   >
@@ -526,7 +526,7 @@ const About = () => {
                     fontFamily="heading"
                     fontStyle="italic"
                     fontWeight="300"
-                    fontSize={{ base: '1.3rem', md: '1.6rem' }}
+                    fontSize="statementSmall"
                     lineHeight="1.5"
                     color="gray.800"
                   >
@@ -590,7 +590,7 @@ const About = () => {
                   <Text
                     fontFamily="heading"
                     fontWeight="300"
-                    fontSize={{ base: '1.5rem', md: '1.95rem' }}
+                    fontSize="statement"
                     lineHeight="1.45"
                     color="gray.800"
                   >
@@ -663,7 +663,7 @@ const About = () => {
                     fontFamily="heading"
                     fontWeight="300"
                     fontStyle="italic"
-                    fontSize={{ base: '1.3rem', md: '1.6rem' }}
+                    fontSize="statementSmall"
                     lineHeight="1.5"
                     color="gray.800"
                   >

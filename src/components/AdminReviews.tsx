@@ -1,6 +1,5 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, IconButton,
-  Switch, Input, Textarea, Select, Stack, InputGroup, InputRightElement,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, Switch, Input, Textarea, Select, Stack, InputGroup, InputRightElement,
 } from '@chakra-ui/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FaCamera from '../icons/fa/FaCamera';
@@ -14,7 +13,6 @@ import FaImage from '../icons/fa/FaImage';
 import FaInstagram from '../icons/fa/FaInstagram';
 import FaPlus from '../icons/fa/FaPlus';
 import FaStar from '../icons/fa/FaStar';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTimes from '../icons/fa/FaTimes';
 import FaTrash from '../icons/fa/FaTrash';
 import FaUser from '../icons/fa/FaUser';
@@ -25,6 +23,9 @@ import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang } from '../i18n/admin';
 import { toDirectImageUrl, isDriveUrl, driveFileId } from '../utils/driveImage';
 import { isGooglePhotoCdnUrl, isHttpsUrl, verifyLabel } from '../utils/reviewSource';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * "Reviews" tab in /admin, manage the testimonials that show up on the
@@ -113,10 +114,6 @@ const inputStyles = {
   borderColor: 'gray.300',
   fontSize: { base: 'md', md: 'sm' },
   _hover: { borderColor: 'gray.400' },
-  _focus: {
-    borderColor: 'brand.accent',
-    boxShadow: '0 0 0 1px #c9a96e',
-  },
 } as const;
 
 const AdminReviews = ({ adminPassword, adminLevel }: Props) => {
@@ -245,43 +242,14 @@ const AdminReviews = ({ adminPassword, adminLevel }: Props) => {
   };
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header, same layout as AdminJournal so Studio-group tabs feel
-          uniform: gold kicker, thin H1, count subtitle, icon-only Refresh
-          + primary "+ New" CTA. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.reviews.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {items ? t.reviews.reviewCount(items.length) : t.reviews.subtitleEmpty}
-          </Text>
-        </VStack>
-
-        <HStack spacing={2} flexShrink={0}>
-          <IconButton
-            aria-label={t.reviews.refreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={loadItems}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-          <CTAButton
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.reviews.tabTitle}
+        sub={items ? t.reviews.reviewCount(items.length) : t.reviews.subtitleEmpty}
+        onRefresh={loadItems}
+        refreshLabel={t.reviews.refreshAria}
+      >
+        <CTAButton
             onClick={() => setEditor({ mode: 'create' })}
             icon={FaPlus}
             variant="solid"
@@ -290,13 +258,10 @@ const AdminReviews = ({ adminPassword, adminLevel }: Props) => {
             <Box as="span" display={{ base: 'none', sm: 'inline' }}>{t.reviews.newReview}</Box>
             <Box as="span" display={{ base: 'inline', sm: 'none' }}>{t.reviews.newReviewShort}</Box>
           </CTAButton>
-        </HStack>
-      </Flex>
+      </AdminPageHeader>
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {/* Google Aggregate card, the "5.0 · 15 reviews" badge on the
@@ -516,16 +481,12 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
           <Icon as={FaGoogle} boxSize={4} color="brand.accentText" />
         </Flex>
         <VStack align="flex-start" spacing={1} flex={1} minW={0}>
-          <Text
-            fontSize={{ base: 'xs', md: '2xs' }}
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing={{ base: '0.15em', md: '0.22em' }}
+          <Text textStyle="fieldLabel"
             color="brand.accentText"
           >
             {t.reviews.aggregateTitle}
           </Text>
-          <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5">
+          <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5">
             {t.reviews.aggregateSubtitle}
           </Text>
         </VStack>
@@ -552,11 +513,7 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
 
           <Stack direction={{ base: 'column', sm: 'row' }} spacing={3} align="flex-end">
             <Box flex={1} w="100%">
-              <Text
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                textTransform="uppercase"
-                letterSpacing={{ base: '0.15em', md: '0.22em' }}
+              <Text textStyle="fieldLabel"
                 color="gray.600"
                 mb={1.5}
               >
@@ -575,11 +532,7 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
               />
             </Box>
             <Box flex={1} w="100%">
-              <Text
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                textTransform="uppercase"
-                letterSpacing={{ base: '0.15em', md: '0.22em' }}
+              <Text textStyle="fieldLabel"
                 color="gray.600"
                 mb={1.5}
               >
@@ -606,7 +559,7 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
             </CTAButton>
           </Stack>
 
-          <Text fontSize="xs" color="gray.400" fontWeight="300" mt={3}>
+          <Text fontSize="xs" color="gray.500" fontWeight="400" mt={3}>
             {updatedLabel}
           </Text>
         </>
@@ -657,14 +610,14 @@ function ReviewCard({
           <HStack spacing={3} align="center" wrap="wrap">
             <StarRow rating={row.rating} />
             {row.publish_date && (
-              <Text fontSize="xs" color="gray.500" fontWeight="300">
+              <Text fontSize="xs" color="gray.500" fontWeight="400">
                 {formatDate(row.publish_date)}
               </Text>
             )}
             {(row.photo_urls?.length ?? 0) > 0 && (
               <HStack spacing={1} color="gray.500">
                 <Icon as={FaCamera} boxSize={3} />
-                <Text fontSize="xs" fontWeight="300">
+                <Text fontSize="xs" fontWeight="400">
                   {t.reviews.photoCount(row.photo_urls.length)}
                 </Text>
               </HStack>
@@ -672,7 +625,7 @@ function ReviewCard({
             {row.review_url ? (
               <HStack spacing={1} color="gray.500">
                 <Icon as={FaExternalLinkAlt} boxSize={2.5} />
-                <Text fontSize="xs" fontWeight="300">
+                <Text fontSize="xs" fontWeight="400">
                   {t.reviews.linked}
                 </Text>
               </HStack>
@@ -690,7 +643,7 @@ function ReviewCard({
             <Text
               fontSize="sm"
               color="gray.700"
-              fontWeight="300"
+              fontWeight="400"
               noOfLines={2}
               w="100%"
               lineHeight="1.6"
@@ -706,7 +659,6 @@ function ReviewCard({
               <Switch
                 isChecked={row.visible}
                 onChange={(e) => onToggle('visible', e.target.checked)}
-                colorScheme="yellow"
                 size="sm"
                 aria-label={t.reviews.visible}
               />
@@ -718,7 +670,6 @@ function ReviewCard({
               <Switch
                 isChecked={row.featured}
                 onChange={(e) => onToggle('featured', e.target.checked)}
-                colorScheme="yellow"
                 size="sm"
                 aria-label={t.reviews.featured}
               />
@@ -737,17 +688,8 @@ function ReviewCard({
             <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.common.edit}</Box>
           </CTAButton>
           {adminLevel === 'super' && (
-            <IconButton
-              aria-label={t.reviews.deleteAria}
-              icon={<Icon as={FaTrash} boxSize={3.5} />}
+            <AdminIconButton icon={FaTrash} label={t.reviews.deleteAria} iconSize={3.5} danger
               onClick={onDelete}
-              variant="ghost"
-              size="md"
-              minW="44px"
-              minH="44px"
-              color="red.500"
-              _hover={{ bg: 'red.50', color: 'red.600' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
             />
           )}
         </HStack>
@@ -1091,17 +1033,13 @@ function ReviewEditorModal({
             borderColor="red.200"
             borderRadius="sm"
           >
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.22em' }}
+            <Text textStyle="fieldLabel"
               color="red.700"
               mb={2}
             >
               {t.reviewsEditor.dangerZone}
             </Text>
-            <Text fontSize="xs" color="gray.700" fontWeight="300" mb={4} lineHeight="1.6">
+            <Text fontSize="xs" color="gray.700" fontWeight="400" mb={4} lineHeight="1.6">
               {t.reviewsEditor.dangerZoneBody}
             </Text>
             <CTAButton
@@ -1271,17 +1209,8 @@ function PhotoUrlRow({
           aria-label={t.reviewsEditor.photoAria(index + 1)}
           {...inputStyles}
         />
-        <IconButton
-          aria-label={t.reviewsEditor.removePhotoAria(index + 1)}
-          icon={<Icon as={FaTimes} boxSize={3.5} />}
+        <AdminIconButton icon={FaTimes} label={t.reviewsEditor.removePhotoAria(index + 1)} iconSize={3.5}
           onClick={onRemove}
-          variant="ghost"
-          flex="none"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ bg: 'red.50', color: 'red.600' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
         />
       </Flex>
       {hint && (
@@ -1352,11 +1281,7 @@ function Field({
     <Box flex={flex} w="100%">
       <Flex align="baseline" gap={2} mb={1.5}>
         <Text
-          fontSize={{ base: 'xs', md: '2xs' }}
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing={{ base: '0.15em', md: '0.22em' }}
-          color="brand.accent"
+          textStyle="fieldLabel"
         >
           {label}
           {required && (
@@ -1366,7 +1291,7 @@ function Field({
       </Flex>
       {children}
       {help && (
-        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1.5} lineHeight="1.5">
+        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1.5} lineHeight="1.5">
           {help}
         </Text>
       )}
@@ -1393,7 +1318,6 @@ function ToggleRow({
         id={id}
         isChecked={isChecked}
         onChange={(e) => onChange(e.target.checked)}
-        colorScheme="yellow"
         size="md"
       />
       <Box>
@@ -1418,26 +1342,8 @@ function ToggleRow({
 
 // ── Presentational helpers ─────────────────────────────────────────
 function Chip({ label, tone }: { label: string; tone: 'gold' | 'gray' }) {
-  const config = {
-        // accentText, not accentStrong: accentStrong (#b8964f) is a FILL colour and
-    // measures 2.66:1 as text on this cream surface. accentText is 4.58:1 here.
-    gold: { bg: 'brand.surface', color: 'brand.accentText', borderColor: 'brand.accentBorder' },
-    gray: { bg: 'gray.100', color: 'gray.600', borderColor: 'transparent' },
-  }[tone];
   return (
-    <Badge
-      bg={config.bg}
-      color={config.color}
-      border="1px solid"
-      borderColor={config.borderColor}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      letterSpacing={{ base: '0.15em', md: '0.1em' }}
-      textTransform="uppercase"
-      px={2}
-      py={0.5}
-      borderRadius="sm"
-    >
+    <Badge colorScheme={tone === 'gold' ? 'yellow' : 'gray'}>
       {label}
     </Badge>
   );
@@ -1458,11 +1364,7 @@ function SourceBadge({ source }: { source: Source }) {
   return (
     <HStack spacing={1.5} align="center">
       <Icon as={config.icon} boxSize={3} color={config.color} />
-      <Text
-        fontSize="2xs"
-        fontWeight="500"
-        letterSpacing="0.1em"
-        textTransform="uppercase"
+      <Text textStyle="fieldLabel"
         color="gray.500"
       >
         {config.label}
@@ -1510,7 +1412,7 @@ function AuthorAvatar({ review }: { review: ReviewRow }) {
       justify="center"
       flexShrink={0}
     >
-      <Text fontSize="xs" fontWeight="500" color="brand.accentText" letterSpacing="0.05em">
+      <Text fontSize="xs" fontWeight="500" color="brand.accentText">
         {initials}
       </Text>
     </Flex>
@@ -1547,7 +1449,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       <Text fontSize="md" fontWeight="500" color="gray.800" mb={2}>
         {t.reviews.emptyTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
         {t.reviews.emptyDescription}
       </Text>
       <CTAButton onClick={onNew} icon={FaPlus} variant="solid" size="sm">

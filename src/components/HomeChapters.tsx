@@ -199,7 +199,7 @@ export function HomeChapters() {
                   <Text
                     fontFamily="heading"
                     fontWeight="300"
-                    fontSize={{ base: '1.35rem', md: '1.5rem' }}
+                    fontSize="statementSmall"
                     color="white"
                     textShadow="0 1px 10px rgba(0,0,0,0.5)"
                   >
@@ -258,7 +258,7 @@ export function HomeChapters() {
                 position="absolute"
                 top={4}
                 left={4}
-                fontSize="9px"
+                fontSize="micro"
                 fontWeight="500"
                 letterSpacing="0.16em"
                 textTransform="uppercase"
@@ -276,7 +276,7 @@ export function HomeChapters() {
               <Text
                 fontFamily="heading"
                 fontWeight="300"
-                fontSize={{ base: '1.5rem', md: '1.7rem' }}
+                fontSize="statementSmall"
                 lineHeight="1.2"
                 color="white"
                 mt={2}
@@ -336,7 +336,7 @@ export function HomeChapters() {
               <Text
                 fontFamily="heading"
                 fontWeight="300"
-                fontSize={{ base: '1.5rem', md: '1.7rem' }}
+                fontSize="statementSmall"
                 lineHeight="1.2"
                 color="white"
                 mt={2}

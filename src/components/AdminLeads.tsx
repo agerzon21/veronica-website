@@ -1,6 +1,5 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, IconButton,
-  Textarea, Select, Stack,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Textarea, Select, Stack,
 } from '@chakra-ui/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import FaDownload from '../icons/fa/FaDownload';
@@ -10,7 +9,6 @@ import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaEnvelope from '../icons/fa/FaEnvelope';
 import FaMapMarkerAlt from '../icons/fa/FaMapMarkerAlt';
 import FaReply from '../icons/fa/FaReply';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTrash from '../icons/fa/FaTrash';
 import FaUser from '../icons/fa/FaUser';
 import CTAButton from './ui/CTAButton';
@@ -18,6 +16,9 @@ import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang, type AdminLang } from '../i18n/admin';
 import { fmtAdminDate, adminLocale } from '../utils/adminDate';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * "Leads" tab in /admin, every submission from the public contact form.
@@ -117,10 +118,6 @@ const inputStyles = {
   borderColor: 'gray.300',
   fontSize: { base: 'md', md: 'sm' },
   _hover: { borderColor: 'gray.400' },
-  _focus: {
-    borderColor: 'brand.accent',
-    boxShadow: '0 0 0 1px #c9a96e',
-  },
 } as const;
 
 const AdminLeads = ({ adminPassword, adminLevel }: Props) => {
@@ -219,72 +216,26 @@ const AdminLeads = ({ adminPassword, adminLevel }: Props) => {
   const newCount = items ? items.filter((r) => r.status === 'new').length : 0;
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header, same shape as AdminReviews (kicker + H1 + subtitle +
-          refresh IconButton). No "+ New" CTA because leads only arrive
-          via the public form. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.leads.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {items === null
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.leads.tabTitle}
+        sub={items === null
               ? t.leads.subtitleEmpty
               : items.length === 0
                 ? t.leads.subtitleEmpty
                 : newCount > 0
                   ? t.leads.subtitleWithNew(items.length, newCount)
                   : t.leads.leadCount(items.length)}
-          </Text>
-        </VStack>
-
-        <HStack spacing={2} flexShrink={0}>
-          {/* The page is super-only now; export is the reason the data is
-              kept at all. Client-side on purpose, the rows are already
-              loaded, and a CSV needs no thirteenth serverless function. */}
-          <IconButton
-            aria-label={t.leads.exportAria}
-            title={t.leads.exportAria}
-            icon={<Icon as={FaDownload} boxSize={4} />}
+        onRefresh={loadItems}
+        refreshLabel={t.leads.refreshAria}
+      >
+        <AdminIconButton icon={FaDownload} label={t.leads.exportAria}
             onClick={() => exportCsv(items ?? [])}
-            isDisabled={!items || items.length === 0}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-          <IconButton
-            aria-label={t.leads.refreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={loadItems}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-        </HStack>
-      </Flex>
+            isDisabled={!items || items.length === 0} />
+      </AdminPageHeader>
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading ? (
@@ -382,7 +333,7 @@ function LeadCard({
           justify="center"
           flexShrink={0}
         >
-          <Text fontSize="xs" fontWeight="500" color="brand.accentText" letterSpacing="0.05em">
+          <Text fontSize="xs" fontWeight="500" color="brand.accentText">
             {initials}
           </Text>
         </Flex>
@@ -395,7 +346,7 @@ function LeadCard({
             <StatusBadge status={row.status} />
           </HStack>
 
-          <HStack spacing={2} wrap="wrap" fontSize="xs" color="gray.500" fontWeight="300">
+          <HStack spacing={2} wrap="wrap" fontSize="xs" color="gray.500" fontWeight="400">
             <Text>{row.email}</Text>
             {row.shoot_type && (
               <>
@@ -423,7 +374,7 @@ function LeadCard({
             <Text
               fontSize="sm"
               color="gray.700"
-              fontWeight="300"
+              fontWeight="400"
               noOfLines={2}
               w="100%"
               lineHeight="1.6"
@@ -432,7 +383,7 @@ function LeadCard({
             </Text>
           )}
 
-          <Text fontSize="xs" color="gray.400" fontWeight="300" pt={0.5}>
+          <Text fontSize="xs" color="gray.500" fontWeight="400" pt={0.5}>
             {formatRelative(row.created_at)}
           </Text>
         </VStack>
@@ -626,7 +577,7 @@ function LeadEditorModal({
                 </Text>
                 <StatusBadge status={lead.status} />
               </HStack>
-              <Text fontSize="xs" color="gray.600" fontWeight="300">
+              <Text fontSize="xs" color="gray.600" fontWeight="400">
                 {formatDateTime(lead.created_at)}
               </Text>
             </VStack>
@@ -635,28 +586,9 @@ function LeadEditorModal({
           {/* Quick contact / mailto shortcut. mailto: opens Vero's default
               mail client with the lead's address pre-filled + a subject
               line that matches the auto-reply for Gmail threading. */}
-          <Box
-            as="a"
-            href={mailtoHref}
-            display="inline-flex"
-            alignItems="center"
-            gap={2}
-            px={3}
-            py={2}
-            bg="white"
-            border="1px solid"
-            borderColor="brand.accent"
-            color="#8f7239"
-            fontSize="xs"
-            fontWeight="500"
-            borderRadius="sm"
-            textDecoration="none"
-            _hover={{ bg: 'brand.accent', color: 'white' }}
-            transition="all 0.15s"
-          >
-            <Icon as={FaReply} boxSize={3} />
+          <CTAButton href={mailtoHref} newTab={false} icon={FaReply} variant="outline" size="sm">
             {t.leadsEditor.replyViaEmail}
-          </Box>
+          </CTAButton>
         </Box>
 
         {/* Immutable submitter fields. Rendered as a small definition
@@ -774,17 +706,13 @@ function LeadEditorModal({
             borderColor="red.200"
             borderRadius="sm"
           >
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.22em' }}
+            <Text textStyle="fieldLabel"
               color="red.700"
               mb={2}
             >
               {t.leadsEditor.dangerZone}
             </Text>
-            <Text fontSize="xs" color="gray.700" fontWeight="300" mb={4} lineHeight="1.6">
+            <Text fontSize="xs" color="gray.700" fontWeight="400" mb={4} lineHeight="1.6">
               {t.leadsEditor.dangerZoneBody}
             </Text>
             <CTAButton
@@ -824,11 +752,7 @@ function DetailRow({
       _last={{ borderBottom: 'none' }}
     >
       <Icon as={icon} boxSize={3.5} color="gray.400" flexShrink={0} />
-      <Text
-        fontSize="xs"
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing="0.1em"
+      <Text textStyle="fieldLabel"
         color="gray.500"
         w={{ base: '90px', md: '110px' }}
         flexShrink={0}
@@ -844,29 +768,17 @@ function DetailRow({
 
 function StatusBadge({ status }: { status: LeadStatus }) {
   const { t } = useAdminLang();
-  const config: Record<LeadStatus, { bg: string; color: string; borderColor: string }> = {
-    new:       { bg: 'brand.surface',  color: '#8f7239',  borderColor: 'brand.accentBorder' },
-    contacted: { bg: '#eef4fb',  color: '#3067b0',  borderColor: '#c2d8ef' },
-    replied:   { bg: '#eef4fb',  color: '#3067b0',  borderColor: '#c2d8ef' },
-    booked:    { bg: '#e6f4ea',  color: '#1e7a3c',  borderColor: '#a8d8b6' },
-    ghosted:   { bg: 'gray.100', color: 'gray.600', borderColor: 'transparent' },
-    spam:      { bg: 'red.50',   color: 'red.700',  borderColor: 'red.200' },
+  const config: Record<LeadStatus, string> = {
+    new:       'yellow',
+    contacted: 'blue',
+    replied:   'blue',
+    booked:    'green',
+    ghosted:   'gray',
+    spam:      'red',
   };
   const c = config[status];
   return (
-    <Badge
-      bg={c.bg}
-      color={c.color}
-      border="1px solid"
-      borderColor={c.borderColor}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      letterSpacing={{ base: '0.15em', md: '0.1em' }}
-      textTransform="uppercase"
-      px={2}
-      py={0.5}
-      borderRadius="sm"
-    >
+    <Badge colorScheme={c}>
       {t.leadsEditor.statusOption[status]}
     </Badge>
   );
@@ -886,18 +798,14 @@ function Field({
   return (
     <Box flex={flex} w="100%">
       <Text
-        fontSize={{ base: 'xs', md: '2xs' }}
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing={{ base: '0.15em', md: '0.22em' }}
-        color="brand.accent"
+        textStyle="fieldLabel"
         mb={1.5}
       >
         {label}
       </Text>
       {children}
       {help && (
-        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1.5} lineHeight="1.5">
+        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1.5} lineHeight="1.5">
           {help}
         </Text>
       )}
@@ -935,7 +843,7 @@ function EmptyState() {
       <Text fontSize="md" fontWeight="500" color="gray.800" mb={2}>
         {t.leads.emptyTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" mx="auto" lineHeight="1.7">
         {t.leads.emptyDescription}
       </Text>
     </Box>

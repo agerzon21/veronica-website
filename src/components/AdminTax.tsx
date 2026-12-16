@@ -14,15 +14,16 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Box, Flex, Icon, IconButton, ListItem, Spinner, Text, UnorderedList, VStack } from '@chakra-ui/react';
+import { Badge, Box, Flex, Icon, ListItem, Spinner, Text, UnorderedList, VStack } from '@chakra-ui/react';
 import CTAButton from './ui/CTAButton';
 import { useAdminLang } from '../i18n/admin';
 import FaCheck from '../icons/fa/FaCheck';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import { SalesTaxLicenseCard, SalesTaxReportCard } from './AdminTaxCards';
 import { TAX_DEADLINES, daysBetween, deadlineIsDone, easternToday, type TaxDeadline } from '../data/tax-calendar';
 import { TAX_GUIDE } from '../data/tax-guide';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 type DoneMap = Record<string, { at: string; by: string }>;
 
@@ -121,41 +122,20 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
 
   return (
     <Box maxW="860px" mx="auto">
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.tax.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {t.tax.subtitle}
-          </Text>
-        </VStack>
-        <IconButton
-          aria-label={t.tax.refreshAria}
-          icon={<Icon as={FaSyncAlt} boxSize={4} />}
-          onClick={() => void load()}
-          variant="ghost"
-          size="md"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          flexShrink={0}
-        />
-      </Flex>
+      <AdminPageHeader
+        title={t.tax.tabTitle}
+        sub={t.tax.subtitle}
+        onRefresh={() => void load()}
+        refreshLabel={t.tax.refreshAria}
+      />
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {/* ── Coming up ───────────────────────────────────────────────── */}
       <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 5, md: 7 }} mb={6}>
-        <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" m={0} mb={1}>
+        <Text as="h2" textStyle="adminSection" m={0} mb={1}>
           {t.tax.comingUp}
         </Text>
         <Text fontSize="sm" color="gray.500" mb={4}>
@@ -193,7 +173,7 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
         )}
         {finished.length > 0 && (
           <Box mt={5} pt={4} borderTop="1px solid" borderColor="gray.100">
-            <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.tax.doneHeading}
             </Text>
             <VStack align="stretch" spacing={1}>
@@ -221,7 +201,7 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
 
       {/* ── The 2026 return ─────────────────────────────────────────── */}
       <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 5, md: 7 }} mt={6}>
-        <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" m={0} mb={1}>
+        <Text as="h2" textStyle="adminSection" m={0} mb={1}>
           {pick(TAX_GUIDE.title)}
         </Text>
         <Text fontSize="sm" color="gray.500" mb={5}>
@@ -230,7 +210,7 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
         <VStack align="stretch" spacing={6}>
           {TAX_GUIDE.sections.map((sec) => (
             <Box key={sec.title.en}>
-              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={2}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={2}>
                 {pick(sec.title)}
               </Text>
               <UnorderedList spacing={1.5} ml={5} fontSize="sm" color="gray.700" lineHeight="1.6">

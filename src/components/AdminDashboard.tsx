@@ -10,7 +10,6 @@ import {
   InputGroup,
   InputLeftElement,
   SimpleGrid,
-  IconButton,
   useDisclosure,
 } from '@chakra-ui/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,7 +20,6 @@ import FaPlus from '../icons/fa/FaPlus';
 import FaCheck from '../icons/fa/FaCheck';
 import FaPaperPlane from '../icons/fa/FaPaperPlane';
 import FaSearch from '../icons/fa/FaSearch';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTable from '../icons/fa/FaTable';
 import CTAButton from './ui/CTAButton';
 import PillButton from './ui/PillButton';
@@ -49,6 +47,8 @@ import {
   type ClientSort,
   type ClientSortKey,
 } from './adminClients';
+import AdminPageHeader from './ui/AdminPageHeader';
+import Segmented from './ui/Segmented';
 
 // The booking shape moved into adminClients.ts, where the arithmetic that
 // reads it lives. Re-exported from here because this is where every caller
@@ -225,75 +225,29 @@ const AdminDashboard = ({
   };
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header row, title kicker + h1 + count on the left, refresh
-          icon-button + primary CTA (+ New) on the right, ALL on the same
-          row on every breakpoint. Desktop adds the Table/Calendar
-          view toggle (mobile uses the bottom-nav sub-strip instead). */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 4, md: 5 }} gap={2}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.clients.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {t.clients.portalCountFiltered(portals.length - coldTotal, visible.length)}
-          </Text>
-        </VStack>
-        <HStack spacing={2} flexShrink={0}>
-          {/* Desktop-only view toggle (Table / Calendar). Mobile uses
-              the bottom-nav sub-strip instead, no reason to show both. */}
-          <HStack
-            spacing={0}
-            border="1px solid"
-            borderColor="gray.200"
-            borderRadius="sm"
-            overflow="hidden"
-            display={{ base: 'none', md: 'inline-flex' }}
-          >
-            <ViewToggleButton
-              active={viewMode === 'table'}
-              icon={FaTable}
-              label={t.nav.table}
-              onClick={() => setViewMode('table')}
-            />
-            <ViewToggleButton
-              active={viewMode === 'calendar'}
-              icon={FaCalendarAlt}
-              label={t.nav.calendar}
-              onClick={() => setViewMode('calendar')}
-            />
-          </HStack>
-          {/* Refresh is icon-only across every admin tab now (Messages,
-              Journal, Clients) so the label pattern is consistent. */}
-          <IconButton
-            aria-label={t.common.refresh}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={onRefresh}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-          {/* + New, the flow creates either a full client portal OR a
-              gallery-only portal (chooser decides), so "New Client" was
-              misleading. Just "+ New". */}
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.clients.tabTitle}
+        sub={t.clients.portalCountFiltered(portals.length - coldTotal, visible.length)}
+        onRefresh={onRefresh}
+        refreshLabel={t.common.refresh}
+      >
+        <Segmented
+          display={{ base: 'none', md: 'inline-flex' }}
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { value: 'table', label: t.nav.table, icon: FaTable },
+            { value: 'calendar', label: t.nav.calendar, icon: FaCalendarAlt },
+          ]}
+        />
+          
+          
+          
           <CTAButton onClick={onNewClient} icon={FaPlus} variant="solid" size="sm">
             {t.clients.newClient}
           </CTAButton>
-        </HStack>
-      </Flex>
+      </AdminPageHeader>
 
       {/* The strip governs BOTH views, so it sits above the branch. Hidden
           on an account with no bookings at all, where filtering nothing by
@@ -380,7 +334,7 @@ function ColdGroup({
           <Text fontSize="sm" fontWeight="500" color="gray.700">
             {t.clients.coldTitle(cold.length)}
           </Text>
-          <Text fontSize="xs" color="gray.500" fontWeight="300" mt={0.5}>
+          <Text fontSize="xs" color="gray.500" fontWeight="400" mt={0.5}>
             {t.clients.coldBody}
           </Text>
         </Box>
@@ -388,7 +342,7 @@ function ColdGroup({
       </Flex>
       {open && (
         <Box mt={3} opacity={0.75}>
-          <Box display={{ base: 'none', md: 'block' }} bg="white" borderRadius="md" border="1px solid" borderColor="gray.200" overflow="hidden">
+          <Box display={{ base: 'none', md: 'block' }} bg="white" borderRadius="sm" border="1px solid" borderColor="gray.200" overflow="hidden">
             {cold.map((p) => (
               <PortalRow key={p.id} portal={p} onClick={() => onOpenPortal(p.id)} />
             ))}
@@ -400,48 +354,6 @@ function ColdGroup({
           </VStack>
         </Box>
       )}
-    </Box>
-  );
-}
-
-function ViewToggleButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: React.ElementType;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Box
-      as="button"
-      type="button"
-      onClick={onClick}
-      bg={active ? 'brand.accent' : 'white'}
-      color={active ? 'white' : 'gray.600'}
-      border="none"
-      px={3}
-      py={2}
-      cursor="pointer"
-      display="inline-flex"
-      alignItems="center"
-      justifyContent="center"
-      gap={2}
-      // Touch target: 44px on mobile so the segmented toggle is tap-friendly;
-      // slightly larger label text on mobile improves legibility.
-      minH={{ base: '44px', md: 'auto' }}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      letterSpacing="0.2em"
-      textTransform="uppercase"
-      _hover={{ bg: active ? '#b89858' : 'gray.50' }}
-      sx={{ WebkitTapHighlightColor: 'transparent' }}
-    >
-      <Icon as={icon} boxSize={3} />
-      {label}
     </Box>
   );
 }
@@ -480,16 +392,10 @@ function ListControls({
 
   return (
     <Box mb={{ base: 4, md: 5 }}>
-      {/* flex-start, not center, because the Russian labels ("Без подписи",
-          "Отдать галерею") wrap the chips onto a second row at any realistic
-          width. Centred, the search field then floats half a chip lower than
-          the row it belongs to. Each block instead centres its own contents
-          inside a 44px band, so all three line up on the FIRST row whether
-          there is one row of chips or two. */}
-      <Flex direction={{ base: 'column', md: 'row' }} align={{ base: 'stretch', md: 'flex-start' }} gap={3}>
+      <Flex wrap="wrap" align="center" justify="space-between" gap={3}>
         {/* Search and the sort control share one line on a phone. Sort on its
             own row cost a full 44px band for the control she touches least. */}
-        <Flex gap={2} align="center" minH="44px" flexShrink={0} w={{ base: '100%', md: '280px' }}>
+        <Flex gap={2} align="center" minH="44px" flexShrink={0} w={{ base: '100%', md: '340px' }}>
           <InputGroup flex="1" minW={0}>
             <InputLeftElement pointerEvents="none" h="44px" w="40px">
               <Icon as={FaSearch} boxSize={3.5} color="gray.400" />
@@ -505,10 +411,10 @@ function ListControls({
               pl="40px"
               fontSize="sm"
               borderColor="gray.200"
-              _focusVisible={{ borderColor: 'brand.accent', boxShadow: 'none' }}
+              
             />
           </InputGroup>
-          <Box display={{ base: 'block', md: 'none' }} flexShrink={0}>
+          <Box display={{ base: 'block', lg: 'none' }} flexShrink={0}>
             <PillButton
               label={t.clients.sortBy[sort.key]}
               ariaLabel={`${t.clients.sortLabel}: ${t.clients.sortBy[sort.key]}, ${t.clients.sortDir[sort.key][sort.dir]}`}
@@ -525,9 +431,8 @@ function ListControls({
             last chip is visibly cut off, which is what tells you to swipe. */}
         <Flex
           gap={2}
-          flex="1"
-          minW={0}
-          minH={{ md: '44px' }}
+          order={1}
+          w={{ base: 'calc(100% + 32px)', md: '100%' }}
           align="center"
           alignContent="center"
           flexWrap={{ base: 'nowrap', md: 'wrap' }}
@@ -552,30 +457,19 @@ function ListControls({
           ))}
         </Flex>
 
-        {/* Desktop: the same hairline segmented shell the Table/Calendar
-            toggle uses. Mobile: one pill that opens an action sheet, because
-            three more chips in that row would push the filters off screen. */}
-        <HStack
-          spacing={0}
-          border="1px solid"
-          borderColor="gray.200"
-          borderRadius="sm"
-          overflow="hidden"
+        {/* Picking the order it is already in flips it. */}
+        <Segmented
+          label={t.clients.sortLabel}
           flexShrink={0}
-          alignSelf={{ md: 'center' }}
-          mt={{ md: '5px' }}
-          display={{ base: 'none', md: 'inline-flex' }}
-        >
-          {SORT_KEYS.map((k) => (
-            <ViewToggleButton
-              key={k}
-              active={sort.key === k}
-              icon={sort.key === k && sort.dir === 'desc' ? FaChevronDown : FaChevronUp}
-              label={t.clients.sortBy[k]}
-              onClick={() => onSort({ key: k, dir: sort.key === k ? (sort.dir === 'asc' ? 'desc' : 'asc') : k === 'money' ? 'desc' : 'asc' })}
-            />
-          ))}
-        </HStack>
+          display={{ base: 'none', lg: 'inline-flex' }}
+          value={sort.key}
+          onChange={(k) => onSort({ key: k, dir: sort.key === k ? (sort.dir === 'asc' ? 'desc' : 'asc') : k === 'money' ? 'desc' : 'asc' })}
+          options={SORT_KEYS.map((k) => ({
+            value: k,
+            label: t.clients.sortBy[k],
+            icon: sort.key !== k ? undefined : sort.dir === 'desc' ? FaChevronDown : FaChevronUp,
+          }))}
+        />
       </Flex>
 
       <MobileSheetModal
@@ -643,8 +537,8 @@ function TableView({
     <>
       {/* Empty state */}
       {portals.length === 0 && (
-        <Box bg="white" borderRadius="md" border="1px solid" borderColor="gray.200" py={20} textAlign="center">
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
+        <Box bg="white" borderRadius="sm" border="1px solid" borderColor="gray.200" py={20} textAlign="center">
+          <Text fontSize="sm" color="gray.500" fontWeight="400">
             {t.clients.emptyState}
           </Text>
         </Box>
@@ -654,9 +548,9 @@ function TableView({
           clients, and it needs the way out on the screen, not a guess at
           which chip is doing it. */}
       {portals.length > 0 && visible.length === 0 && (
-        <Box bg="white" borderRadius="md" border="1px solid" borderColor="gray.200" py={16} textAlign="center">
+        <Box bg="white" borderRadius="sm" border="1px solid" borderColor="gray.200" py={16} textAlign="center">
           <VStack spacing={4}>
-            <Text fontSize="sm" color="gray.500" fontWeight="300">
+            <Text fontSize="sm" color="gray.500" fontWeight="400">
               {t.clients.noMatches}
             </Text>
             <CTAButton onClick={onClearFilters} variant="ghost" size="sm">
@@ -668,7 +562,7 @@ function TableView({
 
       {/* Table, desktop */}
       {visible.length > 0 && (
-        <Box display={{ base: 'none', md: 'block' }} bg="white" borderRadius="md" border="1px solid" borderColor="gray.200" overflow="hidden">
+        <Box display={{ base: 'none', md: 'block' }} bg="white" borderRadius="sm" border="1px solid" borderColor="gray.200" overflow="hidden">
           {/* Header */}
           <Flex
             px={6}
@@ -678,8 +572,6 @@ function TableView({
             borderColor="gray.200"
             fontSize="2xs"
             fontWeight="500"
-            letterSpacing="0.2em"
-            textTransform="uppercase"
             color="gray.500"
             gap={4}
             align="center"
@@ -782,7 +674,7 @@ function SubLine({ children, tone = 'muted' }: { children: React.ReactNode; tone
   return (
     <Text
       fontSize="2xs"
-      color={tone === 'warn' ? 'orange.600' : 'gray.400'}
+      color={tone === 'warn' ? 'orange.600' : 'gray.500'}
       fontWeight={tone === 'warn' ? '500' : '400'}
       mt={0.5}
       noOfLines={1}
@@ -825,17 +717,17 @@ function PortalRow({ portal, onClick }: { portal: AdminPortalSummary; onClick: (
           {portal.session_type && (
             // session_type is a DB enum value ('portrait', 'wedding', ...)
             // that also travels over the wire, leaving it English + capitalized.
-            <Text fontSize="2xs" color="gray.400" textTransform="capitalize">
+            <Text fontSize="2xs" color="gray.500" textTransform="capitalize">
               {portal.session_type}
             </Text>
           )}
           {portal.pending_invite && (
-            <Badge fontSize="2xs" colorScheme="orange" variant="subtle">
+            <Badge colorScheme="orange">
               {t.clients.status.pendingInvite}
             </Badge>
           )}
           {portal.mode === 'simple' && (
-            <Badge fontSize="2xs" colorScheme="gray" variant="subtle">
+            <Badge colorScheme="gray">
               {t.clients.status.galleryOnly}
             </Badge>
           )}
@@ -930,17 +822,17 @@ function PortalCard({ portal, onClick }: { portal: AdminPortalSummary; onClick: 
               </Text>
             )}
             {relativeDay(portal.event_date, t.clients.when) && (
-              <Text fontSize="xs" color="gray.400">
+              <Text fontSize="xs" color="gray.500">
                 {relativeDay(portal.event_date, t.clients.when)}
               </Text>
             )}
             {portal.pending_invite && (
-              <Badge fontSize="2xs" colorScheme="orange" variant="subtle">
+              <Badge colorScheme="orange">
                 {t.clients.status.pendingInvite}
               </Badge>
             )}
             {portal.mode === 'simple' && (
-              <Badge fontSize="2xs" colorScheme="gray" variant="subtle">
+              <Badge colorScheme="gray">
                 {t.clients.status.galleryOnly}
               </Badge>
             )}
@@ -952,16 +844,16 @@ function PortalCard({ portal, onClick }: { portal: AdminPortalSummary; onClick: 
             she can act on first, then the figure. */}
         <SimpleGrid columns={2} spacing={{ base: 2, md: 4 }} fontSize="xs">
           <VStack align="flex-start" spacing={0.5} minW={0}>
-            <Text color="gray.400" textTransform="uppercase" letterSpacing="0.1em">{t.clients.tableHeaders.contract}</Text>
+            <Text textStyle="fieldLabel" color="gray.500">{t.clients.tableHeaders.contract}</Text>
             <ContractStatusBadge status={portal.contract_status} depositPending={depositPending(portal)} />
             <SubLine>{contractSubLine(portal, t)}</SubLine>
           </VStack>
           <VStack align="flex-start" spacing={0.5} minW={0}>
-            <Text color="gray.400" textTransform="uppercase" letterSpacing="0.1em">{t.clients.tableHeaders.deposit}</Text>
+            <Text textStyle="fieldLabel" color="gray.500">{t.clients.tableHeaders.deposit}</Text>
             <DepositCell portal={portal} />
           </VStack>
           <VStack align="flex-start" spacing={0.5} minW={0}>
-            <Text color="gray.400" textTransform="uppercase" letterSpacing="0.1em">{t.clients.tableHeaders.gallery}</Text>
+            <Text textStyle="fieldLabel" color="gray.500">{t.clients.tableHeaders.gallery}</Text>
             <GalleryStatusBadge portal={portal} />
             <SubLine tone={daysLeft !== null && daysLeft >= 0 && daysLeft < 7 ? 'warn' : 'muted'}>
               {gallerySubLine(portal, t)}
@@ -974,7 +866,7 @@ function PortalCard({ portal, onClick }: { portal: AdminPortalSummary; onClick: 
                 three lines on a card that is already the tallest thing in a
                 list of nine, and the label is the least of the three. */}
             <Flex align="baseline" justify="space-between" gap={3}>
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.1em" flexShrink={0}>
+              <Text textStyle="fieldLabel" color="gray.500" flexShrink={0}>
                 {t.clients.tableHeaders.balance}
               </Text>
               <MoneyCell portal={portal} align="right" hideBar />
@@ -1077,14 +969,14 @@ function FollowUpsCard({
       borderColor="gray.200"
       borderLeft="4px solid"
       borderLeftColor={allDone ? 'brand.success' : 'brand.caution'}
-      borderRadius="md"
+      borderRadius="sm"
       px={{ base: 4, md: 6 }}
       py={{ base: 4, md: 5 }}
       mb={5}
       data-testid="follow-ups"
     >
       <Flex align="center" justify="space-between" gap={3} mb={3} wrap="wrap">
-        <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color={allDone ? 'brand.success' : 'brand.caution'}>
+        <Text textStyle="fieldLabel" color={allDone ? 'brand.success' : 'brand.caution'}>
           {allDone ? t.clients.followUps.allDone : t.clients.followUps.title}
         </Text>
         <Text fontSize="sm" color="gray.500" data-testid="follow-ups-progress">
@@ -1203,7 +1095,7 @@ function DepositCell({ portal }: { portal: AdminPortalSummary }) {
   }[d.state];
   return (
     <Box data-testid="deposit-cell" data-state={d.state}>
-      <Badge colorScheme={cfg.color} variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+      <Badge colorScheme={cfg.color}>
         {cfg.label}
       </Badge>
       {d.amount > 0 && <SubLine tone={d.state === 'received' ? 'muted' : 'warn'}>{formatMoney(d.amount)}</SubLine>}
@@ -1225,7 +1117,7 @@ function ContractStatusBadge({ status, depositPending: noDeposit = false }: { st
   } as const;
   const cfg = map[status];
   return (
-    <Badge colorScheme={cfg.color} variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+    <Badge colorScheme={cfg.color}>
       {cfg.label}
     </Badge>
   );
@@ -1265,7 +1157,7 @@ function MoneyCell({
   if (portal.complimentary) {
     return (
       <Box textAlign={align} minW={0}>
-        <Badge colorScheme="purple" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+        <Badge colorScheme="purple">
           {t.clients.complimentary}
         </Badge>
       </Box>
@@ -1291,7 +1183,7 @@ function MoneyCell({
   if (remaining === 0 && owed > 0) {
     return (
       <Box textAlign={align} minW={0}>
-        <Badge colorScheme="green" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+        <Badge colorScheme="green">
           {t.clients.balancePaid(formatMoney(owed))}
         </Badge>
         {bar}
@@ -1303,7 +1195,7 @@ function MoneyCell({
     <Box textAlign={align} minW={0}>
       <Text fontSize="sm" color="gray.700" noOfLines={1}>
         <Text as="span" fontWeight="500">{formatMoney(paid)}</Text>
-        <Text as="span" color="gray.400">{t.clients.owedOfSuffix(formatMoney(owed))}</Text>
+        <Text as="span" color="gray.500">{t.clients.owedOfSuffix(formatMoney(owed))}</Text>
       </Text>
       {bar}
     </Box>
@@ -1352,7 +1244,7 @@ function GalleryStatusBadge({ portal }: { portal: AdminPortalSummary }) {
   if (portal.gallery_delivered_at) {
     if (portal.gallery_expires_at && new Date(portal.gallery_expires_at).getTime() < Date.now()) {
       return (
-        <Badge colorScheme="gray" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+        <Badge colorScheme="gray">
           {t.clients.status.gallery.expired}
         </Badge>
       );
@@ -1361,20 +1253,20 @@ function GalleryStatusBadge({ portal }: { portal: AdminPortalSummary }) {
     // second line of the cell now, which is where every other column keeps
     // its detail, so the five of them line up.
     return (
-      <Badge colorScheme="green" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+      <Badge colorScheme="green">
         {t.clients.status.gallery.delivered}
       </Badge>
     );
   }
   if (portal.drive_url) {
     return (
-      <Badge colorScheme="blue" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+      <Badge colorScheme="blue">
         {t.clients.status.gallery.ready}
       </Badge>
     );
   }
   return (
-    <Badge colorScheme="gray" variant="subtle" fontSize={{ base: 'xs', md: '2xs' }}>
+    <Badge colorScheme="gray">
       {t.clients.status.gallery.notStarted}
     </Badge>
   );

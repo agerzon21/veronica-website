@@ -105,7 +105,7 @@ const AuthorBadge = ({ review }: { review: Review }) => {
             <Text
               fontFamily="heading"
               fontWeight="300"
-              fontSize={{ base: '1.5rem', md: '1.75rem' }}
+              fontSize="statementSmall"
               letterSpacing="0.06em"
               color="whiteAlpha.900"
             >

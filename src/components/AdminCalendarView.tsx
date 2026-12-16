@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import FaChevronLeft from '../icons/fa/FaChevronLeft';
 import FaChevronRight from '../icons/fa/FaChevronRight';
 import { balanceOf, eventDayUtc, todayDayUtc, type AdminPortalSummary } from './adminClients';
+import Segmented from './ui/Segmented';
+import CTAButton from './ui/CTAButton';
 
 interface Props {
   portals: AdminPortalSummary[];
@@ -173,66 +175,23 @@ const AdminCalendarView = ({ portals, onOpenPortal, matchIds }: Props) => {
             <Icon as={FaChevronRight} boxSize={{ base: 4, md: 3 }} />
           </NavButton>
         </HStack>
-        <Box
-          as="button"
-          type="button"
-          onClick={goToday}
-          fontSize={{ base: 'xs', md: 'xs' }}
-          letterSpacing={{ base: '0.15em', md: '0.2em' }}
-          textTransform="uppercase"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          _active={{ color: 'brand.accent', bg: 'rgba(201, 169, 110, 0.06)' }}
-          cursor="pointer"
-          bg="transparent"
-          border={{ base: '1px solid', md: 'none' }}
-          borderColor={{ base: 'gray.200', md: 'transparent' }}
-          borderRadius={{ base: 'sm', md: 'none' }}
-          px={{ base: 3, md: 0 }}
-          py={{ base: 2, md: 0 }}
-          minH={{ base: '40px', md: 'auto' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        >
+        <CTAButton variant="outline" size="sm" onClick={goToday}>
           Today
-        </Box>
+        </CTAButton>
 
         {/* Month/Agenda. Desktop only, it sits up here in the control row
             rather than down by the legend, where it read as part of the key.
             Mobile renders its own copy next to the legend, since this row is
             tight on a phone. */}
-        <HStack
-          spacing={0}
-          border="1px solid"
-          borderColor="gray.200"
-          borderRadius="sm"
-          overflow="hidden"
+        <Segmented
           display={{ base: 'none', md: 'inline-flex' }}
-          ml={2}
-        >
-          {(['month', 'agenda'] as const).map((v) => (
-            <Box
-              key={v}
-              as="button"
-              type="button"
-              onClick={() => setView(v)}
-              aria-pressed={effectiveView === v}
-              px={3}
-              py={1.5}
-              minH="32px"
-              fontSize="2xs"
-              letterSpacing="0.12em"
-              textTransform="uppercase"
-              cursor="pointer"
-              bg={effectiveView === v ? 'brand.accent' : 'white'}
-              color={effectiveView === v ? 'white' : 'gray.500'}
-              _hover={effectiveView === v ? {} : { color: 'brand.accentText', bg: 'gray.50' }}
-              transition="all 0.15s"
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              {v === 'month' ? 'Month' : 'Agenda'}
-            </Box>
-          ))}
-        </HStack>
+          value={effectiveView}
+          onChange={setView}
+          options={[
+            { value: 'month', label: 'Month' },
+            { value: 'agenda', label: 'Agenda' },
+          ]}
+        />
       </Flex>
 
       {/* Agenda list, only days with events. Default on mobile, available on
@@ -269,24 +228,20 @@ const AdminCalendarView = ({ portals, onOpenPortal, matchIds }: Props) => {
                   <HStack spacing={3} align="baseline" mb={2}>
                     <Text
                       fontSize="2xl"
-                      fontWeight="300"
+                      fontWeight="400"
                       color={isToday ? 'brand.accent' : 'gray.800'}
                       lineHeight="1"
                     >
                       {date.getDate()}
                     </Text>
                     <VStack spacing={0} align="flex-start">
-                      <Text
-                        fontSize="xs"
-                        fontWeight="500"
-                        letterSpacing="0.12em"
-                        textTransform="uppercase"
+                      <Text textStyle="fieldLabel"
                         color={isToday ? 'brand.accent' : 'gray.500'}
                       >
                         {date.toLocaleDateString('en-US', { weekday: 'long' })}
                         {isToday && ' · Today'}
                       </Text>
-                      <Text fontSize="2xs" color="gray.400">
+                      <Text fontSize="2xs" color="gray.500">
                         {events.length} session{events.length === 1 ? '' : 's'}
                       </Text>
                     </VStack>
@@ -338,7 +293,7 @@ const AdminCalendarView = ({ portals, onOpenPortal, matchIds }: Props) => {
         <SimpleGrid columns={7} spacing={0} mb={1}>
           {DAY_LABELS.map((d) => (
             <Box key={d} px={2} py={2} textAlign="center">
-              <Text fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.400">
+              <Text fontSize="2xs" fontWeight="500" color="gray.500">
                 {d}
               </Text>
             </Box>
@@ -346,7 +301,7 @@ const AdminCalendarView = ({ portals, onOpenPortal, matchIds }: Props) => {
         </SimpleGrid>
 
         {/* Day cells */}
-        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" overflow="hidden">
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" overflow="hidden">
           <SimpleGrid columns={7} spacing={0}>
             {cells.map(({ date, inMonth }, i) => {
               const key = sameYmd(date);
@@ -386,40 +341,15 @@ const AdminCalendarView = ({ portals, onOpenPortal, matchIds }: Props) => {
           <LegendDot color="orange.400" label="Pending" />
         </HStack>
 
-        <HStack
-          spacing={0}
-          borderRadius="sm"
-          overflow="hidden"
-          border="1px solid"
-          borderColor="gray.200"
-          // Desktop shows this beside Table/Calendar in the dashboard header
-          // instead, down here next to the legend it read as part of the key.
+        <Segmented
           display={{ base: 'inline-flex', md: 'none' }}
-        >
-          {(['month', 'agenda'] as const).map((v) => (
-            <Box
-              key={v}
-              as="button"
-              type="button"
-              onClick={() => setView(v)}
-              aria-pressed={effectiveView === v}
-              px={3}
-              py={1.5}
-              minH="32px"
-              fontSize="2xs"
-              letterSpacing="0.12em"
-              textTransform="uppercase"
-              cursor="pointer"
-              bg={effectiveView === v ? 'brand.accent' : 'white'}
-              color={effectiveView === v ? 'white' : 'gray.500'}
-              _hover={effectiveView === v ? {} : { color: 'brand.accentText', bg: 'gray.50' }}
-              transition="all 0.15s"
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              {v === 'month' ? 'Month' : 'Agenda'}
-            </Box>
-          ))}
-        </HStack>
+          value={effectiveView}
+          onChange={setView}
+          options={[
+            { value: 'month', label: 'Month' },
+            { value: 'agenda', label: 'Agenda' },
+          ]}
+        />
       </Flex>
     </Box>
   );
@@ -467,7 +397,7 @@ function DayCell({
             w="22px"
             h="22px"
             borderRadius="full"
-            bg="brand.accent"
+            bg="brand.chosen"
             color="white"
             fontSize="xs"
             fontWeight="500"
@@ -519,7 +449,7 @@ function DayCell({
               +{events.length - 3} more
             </Box>
           ) : (
-            <Text fontSize="2xs" color="gray.400" px={1}>
+            <Text fontSize="2xs" color="gray.500" px={1}>
               +{events.length - 3} more
             </Text>
           ))}

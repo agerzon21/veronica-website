@@ -22,7 +22,6 @@
 import { Box, Flex, HStack, Input, Text, VStack } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
 import CTAButton from './ui/CTAButton';
-import AdminBackButton from './ui/AdminBackButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import DiscountModeToggle from './ui/DiscountModeToggle';
 import AdminNewClient, { type PackageEntry, type SameClientSeed } from './AdminNewClient';
@@ -32,6 +31,7 @@ import { splitPackage, type DiscountMode } from '../data/package';
 import { suggestedRetainer } from '../data/retainer';
 import { DEFAULT_DISCOUNT_LABEL } from '../data/discount';
 import { fmtAdminDate } from '../utils/adminDate';
+import AdminPageHeader from './ui/AdminPageHeader';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const cap = (s: string) => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -220,17 +220,11 @@ export default function AdminNewPackage({
     <Box>
       {isPackage && (
         <Box maxW="760px" mx="auto" mb={6}>
-          <Flex align="flex-start" gap={4} mb={5}>
-            <AdminBackButton onClick={() => setLeaveOpen(true)} label={t.common.back} />
-            <Box>
-              <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentText">
-                {t.newPackage.kicker}
-              </Text>
-              <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0} mt={0.5}>
-                {t.newPackage.headline}
-              </Text>
-            </Box>
-          </Flex>
+          <AdminPageHeader
+        title={t.newPackage.headline}
+        onBack={() => setLeaveOpen(true)}
+        backLabel={t.common.back}
+      />
           <Text fontSize="sm" color="gray.600" mb={4}>{t.newPackage.intro}</Text>
           <Flex gap={2} wrap="wrap" align="center" data-testid="package-tabs">
             {forms.map((id, i) => (
@@ -274,7 +268,7 @@ export default function AdminNewPackage({
       {isPackage && (
         <VStack align="stretch" spacing={5} maxW="760px" mx="auto" mt={6} data-testid="package-screen">
           <Box bg="#fbf6ec" border="1px solid" borderColor="brand.accentBorder" borderRadius="md" p={{ base: 4, md: 5 }} data-testid="package-box">
-            <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentText" mb={3}>
+            <Text textStyle="fieldLabel" color="brand.accentText" mb={3}>
               {t.newPackage.discountLabel}
             </Text>
             <HStack spacing={2} mb={4} align="stretch">
@@ -295,7 +289,7 @@ export default function AdminNewPackage({
                 <thead>
                   <tr>
                     {[t.newPackage.colSession, t.newPackage.colRegular, t.newPackage.colPackage, t.newPackage.colRetainer].map((h) => (
-                      <Box as="th" key={h} fontSize="2xs" fontWeight="500" letterSpacing="0.14em" textTransform="uppercase" color="gray.500">{h}</Box>
+                      <Box as="th" key={h} fontSize="2xs" fontWeight="500" color="gray.500">{h}</Box>
                     ))}
                   </tr>
                 </thead>
@@ -320,7 +314,7 @@ export default function AdminNewPackage({
                             <td>{money(Number(suggestedRetainer(priceOf(id)) || 0))}</td>
                           </>
                         ) : (
-                          <Box as="td" colSpan={3} color="gray.400">{t.newPackage.notSaved}</Box>
+                          <Box as="td" colSpan={3} color="gray.500">{t.newPackage.notSaved}</Box>
                         )}
                       </tr>
                     );

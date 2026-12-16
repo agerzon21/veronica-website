@@ -24,7 +24,6 @@ import { useEffect, useRef, useState } from 'react';
 import FaComments from '../icons/fa/FaComments';
 import { useEmailDelivery } from '../hooks/useEmailDelivery';
 import CTAButton from './ui/CTAButton';
-import AdminBackButton from './ui/AdminBackButton';
 import {
   CONTRACT_TEMPLATES,
   CONTRACT_TYPE_ORDER,
@@ -87,6 +86,8 @@ import { retainerProblem, suggestedRetainer } from '../data/retainer';
 import { discountOff } from '../data/discount';
 import type { DiscountMode } from '../data/package';
 import DiscountModeToggle from './ui/DiscountModeToggle';
+import AdminPageHeader from './ui/AdminPageHeader';
+import PillButton from './ui/PillButton';
 
 interface Props {
   adminPassword: string;
@@ -437,7 +438,7 @@ const InfoDot = ({ label, children }: { label: string; children: React.ReactNode
         i
       </Box>
     </PopoverTrigger>
-    <PopoverContent fontSize="xs" color="gray.600" fontWeight="300" lineHeight="1.6" maxW="320px">
+    <PopoverContent fontSize="xs" color="gray.600" fontWeight="400" lineHeight="1.6" maxW="320px">
       <PopoverArrow />
       <PopoverBody>{children}</PopoverBody>
     </PopoverContent>
@@ -481,9 +482,7 @@ const TravelLeg = ({
     <Flex align="center" gap={2} wrap="wrap">
       {origin}
       <Button
-        size="sm" variant="outline" fontWeight="400" h="38px" flexShrink={0}
-        borderColor="brand.accentBorder" color="brand.accentText"
-        _hover={{ borderColor: 'brand.accent' }}
+        size="sm" variant="outline" h="38px" flexShrink={0}
         isLoading={lookupBusy}
         onClick={onLookup}
       >
@@ -504,7 +503,7 @@ const TravelLeg = ({
           inputMode="decimal"
           h="38px" pr="2.6rem" bg="white" border="1px solid" borderColor="gray.300"
           fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm"
-          _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+         
         />
         <InputRightElement h="38px" w="2.6rem" pointerEvents="none">
           <Text fontSize="xs" color="gray.500" fontWeight="500">
@@ -520,7 +519,7 @@ const TravelLeg = ({
           aria-label={copy.minutesLabel}
           h="38px" pr="2.9rem" bg="white" border="1px solid" borderColor="gray.300"
           fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm"
-          _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+         
         />
         <InputRightElement h="38px" w="2.9rem" pointerEvents="none">
           <Text fontSize="xs" color="gray.500" fontWeight="500">
@@ -1841,28 +1840,11 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
           only navigation on the whole page. Same band as the client screen. */}
       {/* Inside the package screen, which has its own heading and Back. */}
       {!packageMode && (
-      <Flex align="flex-start" gap={{ base: 2, md: 3 }} mb={6} pt={1}>
-        {/* The button pulls itself 8px left to optically align its chevron;
-            the band supplies the padding for that to cancel against. */}
-        <Box pl={2} flexShrink={0}>
-          <AdminBackButton
-            // Leaving unmounts the form and loses everything typed. Harmless
-            // when she walked in from the Clients tab and has entered nothing;
-            // costly when she got here from a thread and has been filling in a
-            // contract, so only that case asks.
-            onClick={() => (prefill && !createdPortalId ? setConfirmLeaveOpen(true) : onCancel())}
-            label={t.common.back}
-          />
-        </Box>
-        <Box flex="1" minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.newClient.kicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0} mt={0.5}>
-            {t.newClient.headline}
-          </Text>
-        </Box>
-      </Flex>
+      <AdminPageHeader
+        title={t.newClient.headline}
+        onBack={() => (prefill && !createdPortalId ? setConfirmLeaveOpen(true) : onCancel())}
+        backLabel={t.common.back}
+      />
       )}
 
       {sameClient && !packageMode && (
@@ -1910,7 +1892,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
               {foundRows.map((r) => (
                 <Box key={r.label}>
                   <Flex gap={2} align="baseline">
-                    <Text fontSize="2xs" color="gray.500" textTransform="uppercase" letterSpacing="0.06em" flexShrink={0}>
+                    <Text textStyle="fieldLabel" color="gray.500" flexShrink={0}>
                       {r.label}
                     </Text>
                     <Text fontSize="sm" color="gray.800" lineHeight="1.4">
@@ -1933,7 +1915,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
 
           {stillToFill.length > 0 && (
             <Box borderTop="1px solid" borderColor="brand.accentBorder" pt={3} mb={3}>
-              <Text fontSize="2xs" color="gray.600" textTransform="uppercase" letterSpacing="0.06em" fontWeight="600" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.600" mb={1}>
                 {t.newClient.stillToFill}
               </Text>
               <Text fontSize="sm" color="gray.800" lineHeight="1.5">
@@ -1973,7 +1955,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
         id={formId}
         onSubmit={handleSubmit}
         bg="white"
-        borderRadius="md"
+        borderRadius="sm"
         border="1px solid"
         borderColor="gray.200"
         px={{ base: 5, md: 8 }}
@@ -2081,14 +2063,13 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
               <Checkbox
                 isChecked={responsiblePartyEnabled}
                 onChange={(e) => setResponsiblePartyEnabled(e.target.checked)}
-                colorScheme="yellow"
               >
                 <Text fontSize="sm" color="gray.700" fontWeight="400">
                   {t.newClient.responsiblePartyToggle}
                 </Text>
               </Checkbox>
             </Flex>
-            <Text fontSize="xs" color="gray.500" mt={1} ml={6} fontWeight="300" lineHeight="1.5">
+            <Text fontSize="xs" color="gray.500" mt={1} ml={6} fontWeight="400" lineHeight="1.5">
               {t.newClient.responsiblePartyToggleHelp}
             </Text>
             {responsiblePartyEnabled && (
@@ -2160,28 +2141,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
           >
             <SimpleGrid columns={{ base: 2, md: coverageOptions.length }} spacing={2}>
               {coverageOptions.map((opt) => (
-                <Box
-                  key={opt.key}
-                  as="button"
-                  type="button"
-                  onClick={() => setCoverage(opt.key)}
-                  px={3}
-                  py={{ base: 3, md: 1.5 }}
-                  minH={{ base: '44px', md: 'auto' }}
-                  bg={coverage === opt.key ? 'brand.accent' : 'white'}
-                  color={coverage === opt.key ? 'white' : 'gray.700'}
-                  border="1px solid"
-                  borderColor={coverage === opt.key ? 'brand.accent' : 'gray.300'}
-                  borderRadius="sm"
-                  fontSize="xs"
-                  fontWeight="500"
-                  letterSpacing="0.05em"
-                  cursor="pointer"
-                  _hover={{ borderColor: 'brand.accent' }}
-                  sx={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  {opt.label}
-                </Box>
+                <PillButton key={opt.key} label={opt.label} isActive={coverage === opt.key} onClick={() => setCoverage(opt.key)} />
               ))}
             </SimpleGrid>
           </Field>
@@ -2227,7 +2187,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
 
           {(coverage === 'half-day' || coverage === 'full-day') && (
             <Box bg="gray.50" border="1px dashed" borderColor="gray.200" borderRadius="sm" px={3} py={3}>
-              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.newClient.contractTimeSlot}
               </Text>
               {/* Preview bodies below are the exact English strings
@@ -2238,7 +2198,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
                   ? 'Half-day coverage (approximately 4 hours, exact times to be confirmed)'
                   : 'Full-day coverage (exact schedule to be confirmed)'}
               </Text>
-              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.newClient.contractAdditionalNotesSlot}
               </Text>
               <Text fontSize="xs" color="gray.700" fontStyle="italic" lineHeight="1.6">
@@ -2247,7 +2207,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
                   : 'At the time of signing, the exact event schedule is still being finalized. This is a full-day coverage booking, the Photographer will be present for the major moments of the Client’s day from start to finish, with the specific schedule to be confirmed by the Client in writing (email or text) prior to the event date.'}
               </Text>
               <Box mt={3} pt={3} borderTop="1px solid" borderColor="gray.200">
-                <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                   {t.newClient.noteForYou}
                 </Text>
                 <Text fontSize="xs" color="gray.500" fontStyle="italic">
@@ -2449,7 +2409,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
               {f.key === 'event_location' &&
                 (variables.event_location ?? '').trim() &&
                 !looksLikeStreetAddress(variables.event_location ?? '') && (
-                  <Text fontSize="xs" color="orange.600" fontWeight="300" mt={2} lineHeight="1.5">
+                  <Text fontSize="xs" color="orange.600" fontWeight="400" mt={2} lineHeight="1.5">
                     {t.newClient.addressLooksIncomplete}
                   </Text>
                 )}
@@ -2526,7 +2486,6 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
                 <Checkbox
                   isChecked={overtimeOn}
                   onChange={(e) => setOvertime(e.target.checked, overtimeRate)}
-                  colorScheme="yellow"
                 >
                   <Text fontSize="sm" color="gray.700">{t.newClient.overtimeOn}</Text>
                 </Checkbox>
@@ -2540,7 +2499,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
                     aria-label={t.newClient.overtimeRateAria}
                     h="44px" w="110px" bg="white" border="1px solid" borderColor="gray.300"
                     fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm"
-                    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+                   
                   />
                   <Text fontSize="sm" color="gray.600">{t.newClient.overtimePerHour}</Text>
                 </Flex>
@@ -2551,7 +2510,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
           {offeredClauses.length > 0 && (
             <>
               <SectionHeading>{t.newClient.sectionOptionalClauses}</SectionHeading>
-              <Text fontSize="xs" color="gray.500" mt={-3} mb={-1} fontWeight="300" lineHeight="1.5">
+              <Text fontSize="xs" color="gray.500" mt={-3} mb={-1} fontWeight="400" lineHeight="1.5">
                 {t.newClient.optionalClausesIntro}
               </Text>
 
@@ -2566,21 +2525,20 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
                         if (key === PRICE_REVIEW_KEY) priceReviewTouched.current = true;
                         setClauseFlags((prev) => ({ ...prev, [key]: e.target.checked }));
                       }}
-                      colorScheme="yellow"
                       alignItems="flex-start"
                     >
                       <Box>
                         <Text fontSize="sm" color="gray.700" fontWeight="500">
                           {copy.label}
                         </Text>
-                        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1} lineHeight="1.5">
+                        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1} lineHeight="1.5">
                           {copy.help}
                         </Text>
                         {key === PRICE_REVIEW_KEY && (
                           <Text
                             fontSize="xs"
                             color={priceReviewApplies ? 'green.600' : 'gray.400'}
-                            fontWeight="300"
+                            fontWeight="400"
                             mt={1}
                           >
                             {priceReviewDaysOut === null
@@ -2755,11 +2713,11 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
           minW="48px"
           px={{ base: 0, md: 4 }}
           borderRadius="full"
-          bg="brand.accent"
+          bg="brand.chosen"
           color="white"
           boxShadow="0 4px 16px rgba(0,0,0,0.22)"
-          _hover={{ bg: 'brand.accentText' }}
-          _active={{ bg: 'brand.accentText' }}
+          _hover={{ bg: 'brand.chosenHover' }}
+          _active={{ bg: 'brand.chosenHover' }}
           aria-label={t.newClient.viewConversation}
         >
           <Icon as={FaComments} boxSize={4} />
@@ -2907,12 +2865,12 @@ function TravelSummary({
             {copy.roundTrip(formatMiles(quote.roundTripMiles))}
           </Text>
           {totalMinutes !== null && (
-            <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1}>
+            <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
               {copy.driveTime(formatDriveTime(totalMinutes), formatDriveTime(totalMinutes * 2))}
             </Text>
           )}
           {!quote.triggered && (
-            <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1}>
+            <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
               {copy.withinRadius(included)}
             </Text>
           )}
@@ -2929,7 +2887,7 @@ function TravelSummary({
           <Text fontSize="sm" fontWeight="500" color="red.800" mb={1}>
             {copy.implausibleHeading}
           </Text>
-          <Text fontSize="xs" color="red.900" fontWeight="300" lineHeight="1.6">
+          <Text fontSize="xs" color="red.900" fontWeight="400" lineHeight="1.6">
             {/* Names the speed rather than describing the shape of the error.
                 "past anything you would drive in a day" reads as a complaint
                 about the DISTANCE, and it was read that way: 74 miles is an
@@ -2956,7 +2914,7 @@ function TravelSummary({
           <Text fontSize="sm" fontWeight="500" color="yellow.800" mb={1}>
             {copy.longHaulHeading}
           </Text>
-          <Text fontSize="xs" color="yellow.900" fontWeight="300" lineHeight="1.6">
+          <Text fontSize="xs" color="yellow.900" fontWeight="400" lineHeight="1.6">
             {copy.longHaulBody(feeText)}
           </Text>
         </Box>
@@ -2971,7 +2929,7 @@ function TravelSummary({
               she is typing over it. It is the explanation of that number, and
               rewriting its last word to whatever is in the box would turn a
               true sentence into a false one. */}
-          <Text fontSize="xs" color="gray.600" fontWeight="300" lineHeight="1.6">
+          <Text fontSize="xs" color="gray.600" fontWeight="400" lineHeight="1.6">
             {copy.offerMath(
               formatMiles(quote.roundTripMiles),
               formatMiles(quote.billableMiles),
@@ -3031,7 +2989,7 @@ function TravelSummary({
               {/* Which figure she is replacing, stated once and flatly. It is
                   not a warning and it is not repeated anywhere she has not
                   opened this box herself. */}
-              <Text fontSize="xs" color="gray.500" fontWeight="300" mt={2}>
+              <Text fontSize="xs" color="gray.500" fontWeight="400" mt={2}>
                 {copy.customComputedWas(computedFeeText)}
               </Text>
               {typed === null && customInput.trim() !== '' && (
@@ -3069,7 +3027,7 @@ function TravelSummary({
                   read differently, so the screen that produced them has to say
                   which one this booking is getting rather than leaving it to be
                   discovered in the PDF. */}
-              <Text fontSize="xs" color="green.900" fontWeight="300" mt={1} lineHeight="1.6">
+              <Text fontSize="xs" color="green.900" fontWeight="400" mt={1} lineHeight="1.6">
                 {application.lineItem.custom
                   ? copy.acceptedCustomLine(application.lineItem.amount, application.lineItem.roundTripMiles)
                   : copy.acceptedLine(application.lineItem.amount, application.lineItem.roundTripMiles)}
@@ -3077,7 +3035,7 @@ function TravelSummary({
               {/* What she gave up, or took on top. One muted line, stated once,
                   with no colour and no verb telling her to reconsider. */}
               {application.lineItem.custom && (
-                <Text fontSize="xs" color="gray.600" fontWeight="300" mt={1}>
+                <Text fontSize="xs" color="gray.600" fontWeight="400" mt={1}>
                   {copy.acceptedCustomComputed(computedFeeText)}
                 </Text>
               )}
@@ -3113,7 +3071,7 @@ function TravelSummary({
           back, so the form never asks the same question twice. */}
       {quote?.autofillable && status === 'declined' && (
         <Flex mt={3} align="center" gap={3} wrap="wrap">
-          <Text fontSize="xs" color="gray.500" fontWeight="300">
+          <Text fontSize="xs" color="gray.500" fontWeight="400">
             {copy.declinedLine}
           </Text>
           <Box
@@ -3121,7 +3079,7 @@ function TravelSummary({
             type="button"
             onClick={onReopen}
             fontSize="xs"
-            color="brand.accent"
+            color="brand.accentText"
             bg="transparent"
             border="none"
             p={0}
@@ -3160,7 +3118,7 @@ function TravelCustomLink({
       onClick={onClick}
       mt={mt}
       fontSize="xs"
-      color="brand.accent"
+      color="brand.accentText"
       bg="transparent"
       border="none"
       p={0}
@@ -3244,10 +3202,6 @@ function PlacesBlock({
         mt={3}
         size="sm"
         variant="outline"
-        fontWeight="400"
-        borderColor="gray.300"
-        color="gray.600"
-        _hover={{ borderColor: 'brand.accent', color: 'brand.accent' }}
         onClick={onAdd}
       >
         {t.newClient.addPlaceButton}
@@ -3258,10 +3212,10 @@ function PlacesBlock({
 
   return (
     <Box mt={4} p={{ base: 3, md: 4 }} bg="gray.50" border="1px solid" borderColor="gray.200" borderRadius="sm">
-      <Text fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500" mb={1}>
+      <Text textStyle="fieldLabel" color="gray.500" mb={1}>
         {t.newClient.placesTitle}
       </Text>
-      <Text fontSize="xs" color="gray.500" fontWeight="300" mb={4} lineHeight="1.6">
+      <Text fontSize="xs" color="gray.500" fontWeight="400" mb={4} lineHeight="1.6">
         {t.newClient.placesIntro}
       </Text>
 
@@ -3271,15 +3225,15 @@ function PlacesBlock({
           align="flex-start" gap={3} bg="white" border="1px solid" borderColor="gray.200"
           borderRadius="sm" px={3} py={2.5}
         >
-          <Text fontSize="sm" fontWeight="500" color="gray.400" w="18px" flexShrink={0} lineHeight="1.6">1</Text>
+          <Text fontSize="sm" fontWeight="500" color="gray.500" w="18px" flexShrink={0} lineHeight="1.6">1</Text>
           <Box minW={0} flex="1">
-            <Text fontSize="2xs" textTransform="uppercase" letterSpacing="0.15em" color="gray.400" mb={0.5}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={0.5}>
               {t.newClient.placeFirstIs}
             </Text>
             <Text fontSize="sm" color={firstAddress ? 'gray.800' : 'gray.400'} fontWeight="400" wordBreak="break-word">
               {firstAddress || t.newClient.placeAddressPlaceholder}
             </Text>
-            <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1} lineHeight="1.5">
+            <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1} lineHeight="1.5">
               {t.newClient.placeFirstNote}
             </Text>
           </Box>
@@ -3293,19 +3247,19 @@ function PlacesBlock({
                 question: where else does the day go. The times the contract
                 needs are the session's own, above. */}
             <Flex align="center" gap={2}>
-              <Text fontSize="sm" fontWeight="500" color="gray.400" w="18px" flexShrink={0}>{i + 2}</Text>
+              <Text fontSize="sm" fontWeight="500" color="gray.500" w="18px" flexShrink={0}>{i + 2}</Text>
               <Input
                 value={row.address}
                 onChange={(e) => onSet(i, 'address', e.target.value)}
                 placeholder={t.newClient.placeAddressPlaceholder}
                 h="44px" bg="white" border="1px solid" borderColor="gray.300"
                 fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm" flex="1" minW={0}
-                _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+               
               />
               {/* Real buttons, so the order can be changed from a keyboard */}
-              <Button size="xs" variant="ghost" color="gray.500" aria-label={t.newClient.placeUpAria}
+              <Button size="xs" variant="ghost" aria-label={t.newClient.placeUpAria}
                 isDisabled={i === 0} onClick={() => onMove(i, -1)}>&uarr;</Button>
-              <Button size="xs" variant="ghost" color="gray.500" aria-label={t.newClient.placeDownAria}
+              <Button size="xs" variant="ghost" aria-label={t.newClient.placeDownAria}
                 isDisabled={i === places.length - 1} onClick={() => onMove(i, 1)}>&darr;</Button>
               <Button size="xs" variant="ghost" color="red.400" aria-label={t.newClient.placeRemoveAria}
                 onClick={() => onRemove(i)}>&times;</Button>
@@ -3315,7 +3269,7 @@ function PlacesBlock({
                 The cost of the mistake lands in the car on the morning of the
                 shoot, when the Directions button has nowhere to go. */}
             {row.address.trim() && !looksLikeStreetAddress(row.address) && (
-              <Text fontSize="xs" color="orange.600" fontWeight="300" mt={2} ml="26px" lineHeight="1.5">
+              <Text fontSize="xs" color="orange.600" fontWeight="400" mt={2} ml="26px" lineHeight="1.5">
                 {t.newClient.addressLooksIncomplete}
               </Text>
             )}
@@ -3337,7 +3291,7 @@ function PlacesBlock({
                     h="38px" bg="white" border="1px solid" borderColor="gray.300" w="auto"
                     fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm"
                     aria-label={t.newClient.placeFromLabel}
-                    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+                   
                   >
                     <option value="previous">{t.newClient.placeFromPrevious}</option>
                     <option value="home">{t.newClient.placeFromHome}</option>
@@ -3351,21 +3305,20 @@ function PlacesBlock({
 
       {!atMax ? (
         <Button
-          mt={3} size="sm" variant="outline" fontWeight="400" borderColor="gray.300" color="gray.600"
-          _hover={{ borderColor: 'brand.accent', color: 'brand.accent' }}
+          mt={3} size="sm" variant="outline"
           onClick={onAdd}
         >
           {t.newClient.addPlaceButton}
         </Button>
       ) : (
-        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={3}>
+        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={3}>
           {t.newClient.placeMaxReached(MAX_LOCATIONS)}
         </Text>
       )}
 
       {/* Exactly what the contract will say, before it is written */}
       <Box mt={5} pt={4} borderTop="1px solid" borderColor="gray.200">
-        <Text fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accent" mb={2}>
+        <Text textStyle="fieldLabel" color="brand.accentText" mb={2}>
           {t.newClient.schedulePreviewLabel}
         </Text>
         <Textarea
@@ -3385,10 +3338,10 @@ function PlacesBlock({
           resize="none"
           bg="white" border="1px solid" borderColor="gray.300" color="gray.800"
           fontSize={{ base: 'md', md: 'sm' }} borderRadius="sm"
-          _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+         
         />
         <Flex align="center" justify="space-between" gap={3} mt={1.5} wrap="wrap">
-          <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5">
+          <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5">
             {t.newClient.schedulePreviewHelp}
           </Text>
           {edited && schedule !== derivedSchedule && (
@@ -3482,11 +3435,8 @@ const Field = ({
       display="inline-flex"
       alignItems="center"
       gap={1.5}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      color={hasError ? 'red.500' : 'brand.accent'}
-      letterSpacing={{ base: '0.15em', md: '0.2em' }}
-      textTransform="uppercase"
+      textStyle="fieldLabel"
+      color={hasError ? 'red.600' : undefined}
       mb={2}
     >
       {label}
@@ -3520,7 +3470,7 @@ const Field = ({
         fontSize="xs"
         color={hasError ? 'red.500' : 'gray.500'}
         mt={1.5}
-        fontWeight="300"
+        fontWeight="400"
         lineHeight="1.5"
       >
         {helpText}
@@ -3530,8 +3480,8 @@ const Field = ({
 );
 
 const SectionHeading = ({ children }: { children: React.ReactNode }) => (
-  <Box pt={3} pb={1} borderTop="1px solid" borderColor="gray.100">
-    <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500">
+  <Box pt={5} pb={1} borderTop="1px solid" borderColor="gray.200" _first={{ borderTop: 'none', pt: 0 }}>
+    <Text as="h2" textStyle="adminSection">
       {children}
     </Text>
   </Box>
@@ -3553,7 +3503,7 @@ const FormInput = (props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'siz
     fontSize={{ base: 'md', md: 'sm' }}
     borderRadius="sm"
     _hover={{ borderColor: 'gray.400' }}
-    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+   
   />
 );
 

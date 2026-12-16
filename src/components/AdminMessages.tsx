@@ -76,6 +76,9 @@ import { loadDraft, saveDraft, clearDraft } from './draftStore';
 import { looksLikeAssistantInstruction } from '../data/assistant-instruction';
 import { suspiciousMessage, type SuspicionReason } from '../data/suspicious-message';
 import { translationTargetFor, type ContentLang } from './translationDirection';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * The language a piece of text IS.
@@ -232,15 +235,11 @@ function TranslateChip({
       gap={1.5}
       fontSize="xs"
       fontWeight="500"
-      color={translating ? 'gray.400' : 'brand.accentText'}
-      bg={translating ? 'gray.50' : 'rgba(201, 169, 110, 0.12)'}
+      color={translating ? 'gray.400' : 'gray.700'}
+      bg="white"
       border="1px solid"
-      borderColor={translating ? 'gray.200' : 'rgba(201, 169, 110, 0.4)'}
-      _hover={translating ? undefined : {
-        bg: 'rgba(201, 169, 110, 0.22)',
-        borderColor: 'brand.accent',
-        color: '#6b5424',
-      }}
+      borderColor={translating ? 'gray.200' : 'gray.300'}
+      _hover={translating ? undefined : { bg: 'gray.50', borderColor: 'gray.400' }}
       cursor={translating ? 'default' : 'pointer'}
       // Mobile: taller + roomier so it actually clears the
       // 40px tap-target floor without ballooning on desktop.
@@ -992,75 +991,31 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
   const showThreadOnMobile = Boolean(selected);
 
   return (
-    <Box maxW="1400px" mx="auto" px={{ base: 0, md: 0 }}>
+    <Box maxW="admin" mx="auto">
       {/* Tab header, hidden on mobile when a conversation is open so
           the drill-down feels like a real screen switch, not a
           scrolling chase. Desktop always shows it.
           All actions live on the SAME row as the title (AI toggle pill
           + refresh icon) so nothing wraps to a second line. */}
       <Box display={{ base: showThreadOnMobile ? 'none' : 'block', lg: 'block' }}>
-        <Flex align="flex-end" justify="space-between" mb={{ base: 4, md: 6 }} gap={2}>
-          <VStack align="flex-start" spacing={1} minW={0}>
-            <Text
-              fontSize="xs"
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing="0.25em"
-              color="brand.accent"
-            >
-              {t.common.adminKicker}
-            </Text>
-            <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-              {t.messages.tabTitle}
-            </Text>
-            <Text fontSize={{ base: 'sm', md: 'sm' }} color="gray.500" fontWeight="300">
-              {conversations
+        <AdminPageHeader
+        title={t.messages.tabTitle}
+        sub={conversations
                 ? t.messages.conversationCount(conversations.length)
                 : t.messages.subtitle}
-            </Text>
-          </VStack>
-
-          {/* Actions row, AI toggle pill (the pill IS the toggle now,
-              not a status label + separate button) + refresh icon.
-              For non-super admins the pill is a read-only status
-              indicator that opens no confirm dialog on tap. */}
-          <HStack spacing={2} flexShrink={0}>
-            <GlobalAiTogglePill
+        onRefresh={loadList}
+        refreshLabel={t.common.refresh}
+      >
+        <GlobalAiTogglePill
               state={globalAiState}
               onClick={adminLevel === 'super' ? handleToggleGlobal : undefined}
             />
-            <IconButton
-              aria-label={t.messages.signatureEdit}
-              title={t.messages.signatureEdit}
-              icon={<Icon as={FaPenNib} boxSize={3.5} />}
-              onClick={() => setSignatureOpen(true)}
-              variant="ghost"
-              size="md"
-              minW="44px"
-              minH="44px"
-              color="gray.500"
-              _hover={{ color: 'brand.accent' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            />
-            <IconButton
-              aria-label={t.common.refresh}
-              icon={<Icon as={FaSync} boxSize={4} />}
-              onClick={loadList}
-              variant="ghost"
-              size="md"
-              minW="44px"
-              minH="44px"
-              color="gray.500"
-              _hover={{ color: 'brand.accent' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            />
-          </HStack>
-        </Flex>
+            <AdminIconButton icon={FaPenNib} label={t.messages.signatureEdit} iconSize={3.5}
+              onClick={() => setSignatureOpen(true)} />
+      </AdminPageHeader>
 
         {error && (
-          <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-            <Text fontSize="sm" color="red.700">{error}</Text>
-          </Box>
+          <AdminNotice>{error}</AdminNotice>
         )}
       </Box>
 
@@ -1157,7 +1112,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                     borderColor="gray.300"
                     borderRadius="sm"
                     fontSize={{ base: 'md', md: 'sm' }}
-                    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+                   
                   />
                   {searchQuery && (
                     <IconButton
@@ -1213,9 +1168,12 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
           <Box
             flex="1"
             bg="white"
-            border={{ base: 'none', lg: '1px solid' }}
+            // Longhand: a responsive `border` shorthand lands after borderColor
+            // and puts the colour back to the text's own, which drew it black.
+            borderStyle="solid"
+            borderWidth={{ base: 0, lg: '1px' }}
             borderColor="gray.200"
-            borderRadius={{ base: 0, lg: 'sm' }}
+            borderRadius={{ base: 0, lg: 'lg' }}
             display={{
               base: showThreadOnMobile ? 'flex' : 'none',
               lg: 'flex',
@@ -1313,11 +1271,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                     the top of the thread, so it went. */}
                 <HStack spacing={2} minW={0} flex={1}>
                   <Icon as={FaRobot} boxSize={3.5} color="brand.accentText" />
-                  <Text
-                    fontSize="2xs"
-                    fontWeight="600"
-                    letterSpacing="0.14em"
-                    textTransform="uppercase"
+                  <Text textStyle="fieldLabel"
                     color="brand.accentText"
                     noOfLines={1}
                   >
@@ -1435,8 +1389,8 @@ function GlobalAiTogglePill({
   const interactive = Boolean(onClick);
   const config =
     state === 'on'
-      ? { bg: 'green.100', color: 'green.700', dot: 'green.500', label: t.messages.aiOn, title: t.messages.tapToPause }
-      : { bg: 'orange.100', color: 'orange.700', dot: 'orange.500', label: t.messages.aiPaused, title: t.messages.tapToResume };
+      ? { bg: '#e3f0e7', color: '#1d6139', dot: 'green.500', label: t.messages.aiOn, title: t.messages.tapToPause }
+      : { bg: '#fbecdc', color: '#8f430e', dot: 'orange.500', label: t.messages.aiPaused, title: t.messages.tapToResume };
   // The dynamic `as` swaps between a real <button> and a <div> based
   // on whether we have an onClick, regular admins get a read-only
   // pill, super gets a clickable toggle. Chakra's polymorphic `as`
@@ -1451,32 +1405,19 @@ function GlobalAiTogglePill({
       display="inline-flex"
       alignItems="center"
       gap={2}
-      px={{ base: 3, md: 3 }}
-      py={{ base: 2, md: 1.5 }}
-      minH={{ base: '40px', md: 'auto' }}
+      px={3.5}
+      minH={{ base: '44px', md: '38px' }}
       bg={config.bg}
       color={config.color}
-      // Interactive pill gets a visible border + shadow so it reads
-      // unambiguously as a BUTTON (Alex flagged that the flat pill
-      // looked like just a label). Non-interactive stays flat.
-      border={interactive ? '1px solid' : 'none'}
-      borderColor={
-        interactive
-          ? state === 'on'
-            ? 'green.300'
-            : 'orange.300'
-          : 'transparent'
-      }
+      // A visible edge when it can be pressed: flat, it read as a label.
+      border="1px solid"
+      borderColor={!interactive ? 'transparent' : state === 'on' ? '#b9d9c4' : '#efcda6'}
       borderRadius="full"
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="600"
-      letterSpacing="0.1em"
-      textTransform="uppercase"
+      fontSize="sm"
+      fontWeight="500"
       cursor={interactive ? 'pointer' : 'default'}
       transition="all 0.15s"
-      _hover={interactive ? { filter: 'brightness(0.95)', transform: 'translateY(-1px)' } : {}}
-      _active={interactive ? { transform: 'scale(0.96)' } : {}}
-      boxShadow={interactive ? '0 1px 3px -1px rgba(0, 0, 0, 0.15)' : 'none'}
+      _hover={interactive ? { filter: 'brightness(0.97)' } : {}}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
       <Box
@@ -1575,7 +1516,7 @@ function SearchResultsList({
               >
                 {t.messages.searchWhere[m.where] ?? m.where}
               </Text>
-              <Text fontSize="xs" color="gray.600" fontWeight="300" noOfLines={2} lineHeight="1.5">
+              <Text fontSize="xs" color="gray.600" fontWeight="400" noOfLines={2} lineHeight="1.5">
                 {m.snippet}
               </Text>
             </Flex>
@@ -1976,7 +1917,7 @@ function ConversationListRow({
               <Icon as={FaStar} boxSize={3} color="brand.accent" flexShrink={0} aria-label={t.messages.starredLabel} />
             )}
             {conv.last_message_at && (
-              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" fontWeight="300" flexShrink={0}>
+              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" fontWeight="400" flexShrink={0}>
                 {formatRelative(conv.last_message_at, t)}
               </Text>
             )}
@@ -1996,17 +1937,7 @@ function ConversationListRow({
             {/* First, and before the thread is opened: it is the one badge
                 that is about not doing something. */}
             {conv.suspicious && (
-              <Badge
-                bg="red.100"
-                color="red.700"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="red">
                 {t.messages.scamBadge}
               </Badge>
             )}
@@ -2015,17 +1946,7 @@ function ConversationListRow({
                 invisible from the inbox and you had to open each thread to
                 find one. */}
             {conv.has_draft && (
-              <Badge
-                bg="brand.accent"
-                color="white"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge bg="brand.accent" color="white">
                 {t.messages.aiDraftWaiting}
               </Badge>
             )}
@@ -2033,32 +1954,12 @@ function ConversationListRow({
                 draft IS the next action then, and two badges shouting about
                 the same thread is noise. */}
             {conv.closed_lead && conv.closed_reason && (
-              <Badge
-                bg="gray.100"
-                color="gray.600"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="gray">
                 {t.messages.closedReason[conv.closed_reason]}
               </Badge>
             )}
             {conv.needs_follow_up && !conv.has_draft && (
-              <Badge
-                bg="blue.50"
-                color="blue.700"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="blue">
                 {t.messages.followUpBadge}
               </Badge>
             )}
@@ -2074,45 +1975,17 @@ function ConversationListRow({
                 draft waiting (a draft already has its own gold badge above, and
                 two badges shouting about the same thread is noise). */}
             {!conv.ai_enabled && conv.last_message_direction === 'inbound' && !conv.has_draft && (
-              <Badge
-                bg="orange.100"
-                color="orange.700"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="orange">
                 {t.messages.needsVero}
               </Badge>
             )}
             {conv.linked_client_portal_id && (
-              <Badge
-                bg="green.100"
-                color="green.700"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="green">
                 {t.messages.clientBadge}
               </Badge>
             )}
             {conv.unread_count > 0 && (
-              <Badge
-                bg="brand.accent"
-                color="white"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="600"
-                px={1.5}
-                py={0}
-                borderRadius="full"
-              >
+              <Badge bg="brand.chosen" color="white" borderRadius="full">
                 {conv.unread_count}
               </Badge>
             )}
@@ -3583,20 +3456,10 @@ function ConversationView({
         >
           {/* Mobile-only back chevron. 44×44 tap target, gold on active. */}
           {onBack && (
-            <IconButton
-              aria-label={t.messages.backToConversations}
-              icon={<Icon as={FaChevronLeft} boxSize={4} />}
+            <AdminIconButton icon={FaChevronLeft} label={t.messages.backToConversations}
               onClick={onBack}
-              variant="ghost"
-              size="md"
-              minW="44px"
-              minH="44px"
-              color="gray.500"
-              _hover={{ color: 'brand.accent' }}
               display={{ base: 'inline-flex', lg: 'none' }}
-              flexShrink={0}
-              ml={-2}
-            />
+              ml={-2} />
           )}
           <HStack spacing={3} minW={0} flex={1}>
             <PlatformAvatar
@@ -3626,7 +3489,7 @@ function ConversationView({
                     opportunistically in the webhook on every N-th
                     message. */}
               </HStack>
-              <HStack spacing={2} minW={0}>
+              <HStack spacing={2} minW={0} maxW="100%" pr={2}>
                 {/* The actual identifier, not just the channel name.
                     "Email" under a display name tells Vero nothing she
                     can act on, she needs to see WHICH address, because
@@ -3645,17 +3508,7 @@ function ConversationView({
                   {contactIdentifier ?? detail.platform}
                 </Text>
                 {detail.linked_client_display_name && (
-                  <Badge
-                    bg="green.100"
-                    color="green.700"
-                    fontSize={{ base: 'xs', md: '2xs' }}
-                    fontWeight="500"
-                    letterSpacing="0.08em"
-                    textTransform="uppercase"
-                    px={1.5}
-                    py={0}
-                    borderRadius="sm"
-                  >
+                  <Badge colorScheme="green">
                     {t.messages.clientBadge}
                   </Badge>
                 )}
@@ -3667,7 +3520,7 @@ function ConversationView({
               client" badge if already linked) + AI toggle. Everything
               lives on the top row now, the old second row was eating
               vertical space in the drill-down for a single button. */}
-          <HStack spacing={2} flexShrink={0}>
+          <HStack spacing={{ base: 0, md: 1 }} flexShrink={0}>
             {(detail.client_portal_id ?? detail.linked_client_portal_id) ? (
               <IconButton
                 // Was a plain Box: it looked like the action it implies and
@@ -3684,33 +3537,19 @@ function ConversationView({
                 }}
                 isDisabled={!onOpenClient}
                 variant="ghost"
-                size="md"
-                minW="44px"
-                minH="44px"
-                borderRadius="full"
-                bg="green.50"
+                minW="40px"
+                h="40px"
                 color="green.700"
-                _hover={{ bg: 'green.100' }}
-                _active={{ bg: 'green.100' }}
               />
             ) : (
-              // Small circular + user icon, replaces the old chunky
-              // "Create Client" pill that took up its own line in the
-              // header. Same click target size (44×44) with a subtle
-              // gold-tinted background so it reads as an action.
               <IconButton
                 aria-label={t.messages.createClientFromThread}
                 icon={<Icon as={FaUserPlus} boxSize={4} />}
                 onClick={() => onCreateFullClient?.(buildPrefill())}
+                title={t.messages.createClientFromThread}
                 variant="ghost"
-                size="md"
-                minW="44px"
-                minH="44px"
-                bg="rgba(201, 169, 110, 0.12)"
-                color="brand.accentText"
-                _hover={{ bg: 'rgba(201, 169, 110, 0.22)' }}
-                _active={{ bg: 'rgba(201, 169, 110, 0.28)' }}
-                borderRadius="full"
+                minW="40px"
+                h="40px"
                 sx={{ WebkitTapHighlightColor: 'transparent' }}
               />
             )}
@@ -3724,15 +3563,10 @@ function ConversationView({
               aria-pressed={isStarred}
               icon={<Icon as={FaStar} boxSize={3.5} />}
               onClick={handleToggleStar}
-              size="sm"
               variant="ghost"
-              color={isStarred ? 'brand.accent' : 'gray.400'}
-              bg={isStarred ? 'brand.surface' : 'transparent'}
-              _hover={{ color: 'brand.accent' }}
-              w="36px"
-              h="36px"
-              minW="36px"
-              borderRadius="full"
+              color={isStarred ? 'brand.accent' : 'gray.500'}
+              minW="40px"
+              h="40px"
               flexShrink={0}
               sx={{ WebkitTapHighlightColor: 'transparent' }}
             />
@@ -3767,17 +3601,13 @@ function ConversationView({
                 aria-label={t.messages.filingActions}
                 title={t.messages.filingActions}
                 icon={<Icon as={FaFolder} boxSize={3.5} />}
-                size="sm"
                 variant="ghost"
                 // Gold whenever either flag is set, so the header still says at
                 // a glance that this thread is filed somewhere, which the two
                 // separate buttons used to say with their own colour.
                 color={isPersonalThread || isHidden ? 'brand.accentText' : 'gray.500'}
-                bg={isPersonalThread || isHidden ? 'brand.surface' : 'transparent'}
-                w="36px"
-                h="36px"
-                minW="36px"
-                borderRadius="full"
+                minW="40px"
+                h="40px"
                 flexShrink={0}
                 sx={{ WebkitTapHighlightColor: 'transparent' }}
               />
@@ -3823,19 +3653,15 @@ function ConversationView({
                 aria-label={t.messages.dangerActions}
                 title={t.messages.dangerActions}
                 icon={<Icon as={FaTrash} boxSize={3.5} />}
-                size="sm"
                 variant="ghost"
                 // Red at rest, not on hover: this is the one control in the
                 // header that can lose data, and it should say so before it is
                 // touched.
-                color="red.500"
-                bg="red.50"
-                _hover={{ bg: 'red.100', color: 'red.600' }}
-                _active={{ bg: 'red.200' }}
-                w="36px"
-                h="36px"
-                minW="36px"
-                borderRadius="full"
+                color="red.600"
+                _hover={{ bg: 'red.50' }}
+                _active={{ bg: 'red.100' }}
+                minW="40px"
+                h="40px"
                 flexShrink={0}
                 sx={{ WebkitTapHighlightColor: 'transparent' }}
               />
@@ -3878,7 +3704,6 @@ function ConversationView({
                   isChecked={detail.ai_enabled}
                   onChange={handleToggleAi}
                   isDisabled={aiToggleLoading}
-                  colorScheme="yellow"
                   size={{ base: 'md', md: 'sm' } as any}
                 />
               </>
@@ -4297,7 +4122,7 @@ function ConversationView({
         textAlign="left"
         bg="brand.surface"
         borderTop="1px solid"
-        borderColor="#e8d9b8"
+        borderColor="brand.accentBorder"
         px={{ base: 3, md: 4 }}
         py={2.5}
         minH="44px"
@@ -4374,12 +4199,8 @@ function ConversationView({
                 py={3}
                 mb={1}
               >
-                <Text
-                  fontSize="xs"
-                  fontWeight="500"
+                <Text textStyle="fieldLabel"
                   color="gray.500"
-                  textTransform="uppercase"
-                  letterSpacing="0.08em"
                   mb={1}
                 >
                   Subject
@@ -4461,7 +4282,7 @@ function ConversationView({
             bg="white"
             borderColor="gray.300"
             _hover={{ borderColor: 'gray.400' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
             flex={1}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return;
@@ -4678,7 +4499,7 @@ function MessageBubble({
           color={senderColor}
         >
           <Icon as={senderIcon} boxSize={2.5} />
-          <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" letterSpacing="0.08em" textTransform="uppercase">
+          <Text textStyle="fieldLabel">
             {senderLabel}
           </Text>
         </Flex>
@@ -4687,7 +4508,7 @@ function MessageBubble({
           color={color}
           border={isInbound ? '1px solid' : 'none'}
           borderColor={suspicion ? 'red.300' : 'gray.200'}
-          borderRadius="lg"
+          borderRadius="sm"
           px={{ base: 3.5, md: 4 }}
           py={{ base: 2.5, md: 3 }}
           fontSize="sm"
@@ -4721,7 +4542,7 @@ function MessageBubble({
               <>
                 <HStack spacing={1.5} mb={0.5} color="brand.accentText">
                   <Icon as={FaLanguage} boxSize={2.5} />
-                  <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" letterSpacing="0.08em" textTransform="uppercase">
+                  <Text textStyle="fieldLabel">
                     {t.messages.translatedFrom(detectedLang)}
                   </Text>
                 </HStack>
@@ -4758,7 +4579,7 @@ function MessageBubble({
           )}
           <Text
             fontSize={{ base: 'xs', md: '2xs' }}
-            color="gray.400"
+            color="gray.500"
             textAlign={isInbound ? 'left' : 'right'}
           >
             {formatFullTime(msg.sent_at, lang)}
@@ -4782,9 +4603,9 @@ function MessageBubble({
 function SelectPrompt() {
   const { t } = useAdminLang();
   return (
-    <Flex flex={1} justify="center" align="center" p={8} direction="column" gap={3} color="gray.400">
+    <Flex flex={1} justify="center" align="center" p={8} direction="column" gap={3} color="gray.500">
       <Icon as={FaCommentDots} boxSize={10} />
-      <Text fontSize="sm" fontWeight="300" textAlign="center">
+      <Text fontSize="sm" fontWeight="400" textAlign="center">
         {t.messages.selectPrompt}
       </Text>
     </Flex>
@@ -4821,7 +4642,7 @@ function EmptyState() {
       <Text fontSize="md" fontWeight="500" color="gray.800" mb={2}>
         {t.messages.noConversationsYetTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" mx="auto" lineHeight="1.7">
         {t.messages.emptyStateBody}
       </Text>
     </Box>
@@ -4980,10 +4801,6 @@ function DraftPanel({
               variant="outline"
               size="sm"
               minH="40px"
-              borderColor="#e8d9b8"
-              color="brand.accentText"
-              bg="white"
-              _hover={{ bg: 'brand.surface', borderColor: 'brand.accent' }}
               onClick={onEdit}
             >
               {t.messages.draftEdit}
@@ -4999,10 +4816,6 @@ function DraftPanel({
           variant="outline"
           size="sm"
           minH="40px"
-          borderColor="#e8d9b8"
-          color="brand.accentText"
-          bg="white"
-          _hover={{ bg: 'brand.surface', borderColor: 'brand.accent' }}
           leftIcon={<Icon as={FaRobot} boxSize={3} />}
           onClick={onRefine}
         >
@@ -5012,10 +4825,6 @@ function DraftPanel({
           variant="outline"
           size="sm"
           minH="40px"
-          borderColor="gray.300"
-          color="gray.600"
-          bg="white"
-          _hover={{ bg: 'gray.50' }}
           onClick={onDiscard}
           isLoading={discarding}
         >
@@ -5279,11 +5088,7 @@ function SummaryCard({
           sx={{ WebkitTapHighlightColor: 'transparent' }}
         >
           <Icon as={FaLightbulb} boxSize={3.5} color="brand.accentText" flexShrink={0} />
-          <Text
-            fontSize={{ base: 'xs', md: '2xs' }}
-            fontWeight="600"
-            letterSpacing={{ base: '0.12em', md: '0.14em' }}
-            textTransform="uppercase"
+          <Text textStyle="fieldLabel"
             color="brand.accentText"
             flexShrink={0}
             display={inPanel ? { base: 'none', sm: 'block' } : 'block'}
@@ -5294,13 +5099,6 @@ function SummaryCard({
             <Badge
               bg={classStyle.bg}
               color={classStyle.color}
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="600"
-              letterSpacing="0.08em"
-              textTransform="uppercase"
-              px={2}
-              py={0.5}
-              borderRadius="sm"
               // Inside the panel this row is a ~390px column carrying the
               // heading, this badge and Regenerate. Held at flexShrink 0 the
               // badge ran under its neighbour. The heading is the fixed part;
@@ -5324,11 +5122,7 @@ function SummaryCard({
               closing, so its own collapse affordance would be a control that
               does nothing. */}
           <Flex align="center" gap={1} ml="auto" flexShrink={0} pl={2} display={inPanel ? 'none' : 'flex'}>
-            <Text
-              fontSize="2xs"
-              fontWeight="500"
-              letterSpacing="0.08em"
-              textTransform="uppercase"
+            <Text textStyle="fieldLabel"
               color="gray.500"
               display={{ base: 'none', md: 'block' }}
             >
@@ -5349,21 +5143,10 @@ function SummaryCard({
             global one, and the two could disagree. */}
 
         {/* Regenerate, 44×44 tap target. */}
-        <IconButton
-          aria-label={t.messages.regenerateSummary}
-          icon={<Icon as={FaSync} boxSize={3.5} />}
+        <AdminIconButton icon={FaSync} label={t.messages.regenerateSummary} iconSize={3.5}
           onClick={onRegenerate}
           isLoading={loading}
-          variant="ghost"
-          size="sm"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          isDisabled={loading}
-          flexShrink={0}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        />
+          isDisabled={loading} />
       </Flex>
 
       {/* Body, hidden when collapsed */}
@@ -5382,11 +5165,8 @@ function SummaryCard({
               py={2.5}
               mb={3}
             >
-              <Text
-                fontSize={{ base: 'xs', md: '2xs' }}
+              <Text textStyle="fieldLabel"
                 color="gray.500"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
                 mb={1}
               >
                 {t.messages.followUpHeading}
@@ -5411,9 +5191,6 @@ function SummaryCard({
                 <Button
                   size="sm"
                   minH="36px"
-                  bg="brand.accent"
-                  color="gray.900"
-                  _hover={{ bg: 'brand.accentStrong' }}
                   onClick={() => onDraftFollowUp?.()}
                   isLoading={followUpBusy === 'draft'}
                 >
@@ -5423,7 +5200,6 @@ function SummaryCard({
                   size="sm"
                   minH="36px"
                   variant="ghost"
-                  color="gray.500"
                   onClick={() => onNotInterested?.()}
                   isLoading={followUpBusy === 'close'}
                 >
@@ -5444,11 +5220,8 @@ function SummaryCard({
                   px={3}
                   py={2.5}
                 >
-                  <Text
-                    fontSize={{ base: 'xs', md: '2xs' }}
+                  <Text textStyle="fieldLabel"
                     color="gray.500"
-                    letterSpacing="0.08em"
-                    textTransform="uppercase"
                     mb={1}
                   >
                     {t.messages.phoneSuggestHeading}
@@ -5471,11 +5244,6 @@ function SummaryCard({
                     <Button
                       size="sm"
                       minH="36px"
-                      bg="brand.accent"
-                      // Ink, not white. GOLD is a FILL token; white on it is
-                      // ~2:1 and this button carries a word, not an icon.
-                      color="gray.900"
-                      _hover={{ bg: 'brand.accentStrong' }}
                       onClick={() => onAddPhone?.(found.digits)}
                     >
                       {t.messages.phoneSuggestAdd}
@@ -5484,7 +5252,6 @@ function SummaryCard({
                       size="sm"
                       minH="36px"
                       variant="ghost"
-                      color="gray.500"
                       onClick={() => onDismissPhone?.(found.digits)}
                     >
                       {t.messages.phoneSuggestDismiss}
@@ -5505,7 +5272,7 @@ function SummaryCard({
           ) : summary ? (
             <VStack align="stretch" spacing={2.5}>
               <Box>
-                <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={0.5}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={0.5}>
                   {strings.asking}
                 </Text>
                 <Text fontSize="sm" color="gray.800" lineHeight="1.5">
@@ -5515,7 +5282,7 @@ function SummaryCard({
 
               {(recordedFacts.length > 0 || phoneLines.length > 0 || survivingGathered.length > 0) && (
                 <Box>
-                  <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={1}>
+                  <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                     {strings.gathered}
                   </Text>
                   <VStack align="stretch" spacing={0.5}>
@@ -5527,7 +5294,7 @@ function SummaryCard({
                     {recordedFacts.map((f, i) => (
                       <Box key={`own-${i}`}>
                         <Flex gap={2} align="flex-start">
-                          <Text fontSize="sm" color="brand.accent" lineHeight="1.5">•</Text>
+                          <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
                           <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500">
                             {FACT_LABEL[f.field] ?? f.field.replace(/_/g, ' ')}:{' '}
                             <Text as="span" fontWeight="400">{formatPhoneNumbersInText(f.value)}</Text>
@@ -5539,7 +5306,7 @@ function SummaryCard({
                             its own is an assertion, a value next to its source
                             is checkable at a glance. */}
                         {f.quote && (
-                          <Text fontSize="xs" color="gray.400" fontStyle="italic" ml={5} noOfLines={1}>
+                          <Text fontSize="xs" color="gray.500" fontStyle="italic" ml={5} noOfLines={1}>
                             &ldquo;{f.quote}&rdquo;
                           </Text>
                         )}
@@ -5552,7 +5319,7 @@ function SummaryCard({
                     {phoneLines.map((p) => (
                       <Box key={`phone-${p.digits}`}>
                         <Flex gap={2} align="flex-start">
-                          <Text fontSize="sm" color="brand.accent" lineHeight="1.5">•</Text>
+                          <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
                           <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500">
                             {FACT_LABEL.client_phone}:{' '}
                             <Text as="span" fontWeight="400">{formatPhone(p.digits)}</Text>
@@ -5560,7 +5327,7 @@ function SummaryCard({
                           <FactSource>{t.messages.phoneFromThread}</FactSource>
                         </Flex>
                         {p.context !== p.raw && (
-                          <Text fontSize="xs" color="gray.400" fontStyle="italic" ml={5} noOfLines={1}>
+                          <Text fontSize="xs" color="gray.500" fontStyle="italic" ml={5} noOfLines={1}>
                             &ldquo;{p.context}&rdquo;
                           </Text>
                         )}
@@ -5568,7 +5335,7 @@ function SummaryCard({
                     ))}
                     {survivingGathered.map((fact, i) => (
                       <Flex key={i} gap={2} align="flex-start">
-                        <Text fontSize="sm" color="brand.accent" lineHeight="1.5">•</Text>
+                        <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
                         <Text fontSize="sm" color="gray.700" lineHeight="1.5">
                           {formatPhoneNumbersInText(fact)}
                         </Text>
@@ -5598,13 +5365,13 @@ function SummaryCard({
                 (group) =>
                   (group.items?.length ?? 0) > 0 && (
                     <Box key={group.label}>
-                      <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={1}>
+                      <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                         {group.label}
                       </Text>
                       <VStack align="stretch" spacing={0.5}>
                         {(group.items ?? []).map((item, i) => (
                           <Flex key={i} gap={2} align="flex-start">
-                            <Text fontSize="sm" color="gray.400" lineHeight="1.5">{group.marker}</Text>
+                            <Text fontSize="sm" color="gray.500" lineHeight="1.5">{group.marker}</Text>
                             <Text fontSize="sm" color="gray.600" lineHeight="1.5">
                               {item}
                             </Text>
@@ -5616,7 +5383,7 @@ function SummaryCard({
               )}
 
               <Box>
-                <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase" mb={0.5}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={0.5}>
                   {strings.nextStep}
                 </Text>
                 <Text fontSize="sm" color="gray.800" lineHeight="1.5">
@@ -5626,20 +5393,10 @@ function SummaryCard({
 
               {summary.tone && (
                 <HStack spacing={2}>
-                  <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase">
+                  <Text textStyle="fieldLabel" color="gray.500">
                     {strings.tone}
                   </Text>
-                  <Badge
-                    bg="rgba(201, 169, 110, 0.15)"
-                    color="brand.accentText"
-                    fontSize={{ base: 'xs', md: '2xs' }}
-                    fontWeight="500"
-                    letterSpacing="0.05em"
-                    textTransform="lowercase"
-                    px={2}
-                    py={0.5}
-                    borderRadius="sm"
-                  >
+                  <Badge colorScheme="yellow">
                     {summary.tone}
                   </Badge>
                 </HStack>
@@ -5669,21 +5426,19 @@ function SummaryCard({
           type="button"
           onClick={onToggleCollapsed}
           w="100%"
-          bg={collapsed ? '#c9a96e' : 'rgba(201, 169, 110, 0.12)'}
-          color={collapsed ? 'white' : 'brand.accentText'}
+          bg={collapsed ? 'brand.chosen' : 'white'}
+          color={collapsed ? 'white' : 'gray.800'}
           border="1px solid"
-          borderColor={collapsed ? '#c9a96e' : 'rgba(201, 169, 110, 0.4)'}
-          borderRadius="sm"
+          borderColor={collapsed ? 'brand.chosen' : 'gray.300'}
+          borderRadius="md"
           px={4}
           py={3}
           minH="44px"
           fontSize="xs"
           fontWeight="600"
-          letterSpacing="0.12em"
-          textTransform="uppercase"
           cursor="pointer"
           transition="all 0.15s"
-          _active={{ bg: collapsed ? '#b8964f' : 'rgba(201, 169, 110, 0.22)' }}
+          _active={{ bg: collapsed ? 'brand.chosenHover' : 'gray.100' }}
           sx={{ WebkitTapHighlightColor: 'transparent' }}
           display="inline-flex"
           alignItems="center"
@@ -5886,7 +5641,7 @@ function SignatureModal({
                 <Text fontSize="xs" fontWeight="500" color="gray.600" mb={1}>
                   {t.messages.signatureHtmlLabel}
                 </Text>
-                <Text fontSize="2xs" color="gray.400" mb={1.5}>
+                <Text fontSize="2xs" color="gray.500" mb={1.5}>
                   {t.messages.signatureHtmlHelp}
                 </Text>
                 <Textarea
@@ -5900,12 +5655,8 @@ function SignatureModal({
               </Box>
 
               <Box>
-                <Text
-                  fontSize="2xs"
-                  fontWeight="500"
+                <Text textStyle="fieldLabel"
                   color="gray.500"
-                  textTransform="uppercase"
-                  letterSpacing="0.08em"
                   mb={1.5}
                 >
                   {t.messages.signaturePreview}

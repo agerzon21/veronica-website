@@ -14,6 +14,7 @@ import FaSearch from '../icons/fa/FaSearch';
 import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
 import { useAdminLang } from '../i18n/admin';
+import AdminNotice from './ui/AdminNotice';
 
 /**
  * "Data" panel of the Assistant tab, a redesigned view of the
@@ -146,7 +147,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
             fontSize={{ base: 'md', md: 'sm' } as any}
             borderColor="gray.300"
             _hover={{ borderColor: 'gray.400' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
           />
         </InputGroup>
         <CTAButton
@@ -162,7 +163,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
 
       {/* Meta strip: total + chatbot count */}
       {entries && entries.length > 0 && (
-        <Flex mb={4} align="center" gap={3} fontSize="xs" color="gray.500" fontWeight="300">
+        <Flex mb={4} align="center" gap={3} fontSize="xs" color="gray.500" fontWeight="400">
           <Text>{t.assistantData.factsCount(entries.length)}</Text>
           {chatbotCount > 0 && (
             <>
@@ -177,9 +178,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
       )}
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading ? (
@@ -196,11 +195,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
         <VStack align="stretch" spacing={6}>
           {grouped.map(({ category, rows }) => (
             <Box key={category}>
-              <Text
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="600"
-                letterSpacing={{ base: '0.15em', md: '0.2em' }}
-                textTransform="uppercase"
+              <Text textStyle="fieldLabel"
                 color="brand.accentText"
                 mb={2}
               >
@@ -280,26 +275,13 @@ function FactCard({ entry, onEdit }: { entry: ContextEntry; onEdit: () => void }
               {entry.label}
             </Text>
             {entry.source === 'chatbot' && (
-              <Badge
-                bg="rgba(201, 169, 110, 0.15)"
-                color="brand.accentText"
-                fontSize="2xs"
-                fontWeight="600"
-                letterSpacing="0.06em"
-                textTransform="uppercase"
-                px={1.5}
-                py={0}
-                borderRadius="sm"
-                display="inline-flex"
-                alignItems="center"
-                gap={1}
-              >
+              <Badge colorScheme="yellow" display="inline-flex" alignItems="center" gap={1}>
                 <Icon as={FaMagic} boxSize={2.5} />
                 {t.assistantData.chatbotBadge}
               </Badge>
             )}
             {inactive && (
-              <Badge fontSize="2xs" colorScheme="gray" textTransform="uppercase" px={1.5}>
+              <Badge colorScheme="gray">
                 {t.assistantData.inactiveBadge}
               </Badge>
             )}
@@ -416,17 +398,7 @@ function EditModal({
         <ModalHeader fontSize="md" fontWeight="500" color="gray.800">
           {isNew ? t.assistantData.addFactModalTitle : t.assistantData.editFactModalTitle}
           {!isNew && entry?.source === 'chatbot' && (
-            <Badge
-              ml={2}
-              bg="rgba(201, 169, 110, 0.15)"
-              color="brand.accentText"
-              fontSize="2xs"
-              fontWeight="600"
-              letterSpacing="0.06em"
-              textTransform="uppercase"
-              px={1.5}
-              py={0}
-            >
+            <Badge colorScheme="yellow" ml={2}>
               <Icon as={FaMagic} boxSize={2.5} mr={1} />
               {t.assistantData.chatbotBadge}
             </Badge>
@@ -512,7 +484,6 @@ function EditModal({
               <Switch
                 isChecked={active}
                 onChange={(e) => setActive(e.target.checked)}
-                colorScheme="yellow"
                 size="sm"
               />
               <Text fontSize="2xs" color="gray.500" ml={2}>
@@ -613,33 +584,19 @@ function BuiltInBehaviorCard() {
     >
       <HStack spacing={2} mb={2.5}>
         <Icon as={FaLock} boxSize={2.5} color="brand.accentText" />
-        <Text
-          fontSize="2xs"
-          fontWeight="600"
-          letterSpacing="0.2em"
-          textTransform="uppercase"
+        <Text textStyle="fieldLabel"
           color="brand.accentText"
         >
           {t.assistantData.builtInBehaviorHeader}
         </Text>
-        <Badge
-          bg="rgba(138, 110, 53, 0.12)"
-          color="brand.accentText"
-          fontSize="2xs"
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing="0.06em"
-          px={1.5}
-          py={0}
-          borderRadius="sm"
-        >
+        <Badge colorScheme="yellow">
           {t.assistantData.notEditable}
         </Badge>
       </HStack>
       <VStack align="flex-start" spacing={1.5}>
         {facts.map((f) => (
           <HStack key={f} spacing={2} align="flex-start">
-            <Text color="brand.accent" mt="1px" fontSize="xs" flexShrink={0}>
+            <Text color="brand.accentText" mt="1px" fontSize="xs" flexShrink={0}>
               •
             </Text>
             <Text fontSize="xs" color="gray.700" lineHeight="1.6">
@@ -682,10 +639,10 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       >
         <Icon as={FaHandPaper} boxSize={7} />
       </Flex>
-      <Text as="h2" fontSize="md" fontWeight="500" color="gray.800" mb={2}>
+      <Text as="h2" textStyle="adminSection" mb={2}>
         {t.assistantData.emptyTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" mx="auto" lineHeight="1.7">
         {t.assistantData.emptyDescription}
       </Text>
       <Box pt={5}>

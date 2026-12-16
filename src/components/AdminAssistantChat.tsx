@@ -1,5 +1,5 @@
 import {
-  Box, Flex, Text, HStack, VStack, Textarea, Icon, Spinner, IconButton,
+  Box, Button, Flex, Text, HStack, VStack, Textarea, Icon, Spinner, IconButton,
   Menu, MenuButton, MenuList, MenuItem, MenuDivider,
   useToast, Stack,
 } from '@chakra-ui/react';
@@ -19,6 +19,7 @@ import { translationTargetFor } from './translationDirection';
 import VoiceInput, { useDictationInto } from './ui/VoiceInput';
 import { hasHardwareKeyboard } from '../utils/hardwareKeyboard';
 import { useAdminLang, type AdminLang } from '../i18n/admin';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * "Chat" panel of the Assistant tab.
@@ -540,7 +541,8 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
       // for a reason.
       if (!loading) initialScrollDoneRef.current = true;
     }
-    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    // Nothing to land on in an empty chat: it opens on its own first line.
+    if (messages.length > 0) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, sending, loading]);
 
   const showAchievementToast = useCallback(
@@ -598,11 +600,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
                 <Icon as={meta.icon} boxSize={3.5} />
               </Flex>
               <VStack align="flex-start" spacing={0.5} flex={1} minW={0}>
-                <Text
-                  fontSize="2xs"
-                  fontWeight="600"
-                  letterSpacing="0.14em"
-                  textTransform="uppercase"
+                <Text textStyle="fieldLabel"
                   color="brand.accentText"
                 >
                   {label}
@@ -611,7 +609,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
                   {summary}
                 </Text>
                 {!isDraft && (
-                  <Text fontSize="2xs" color="gray.500" fontWeight="300">
+                  <Text fontSize="2xs" color="gray.500" fontWeight="400">
                     {write.category} · {write.label}
                   </Text>
                 )}
@@ -833,31 +831,17 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
               flexShrink={0}
             />
           )}
-  <Menu placement="bottom-start" autoSelect={false}>
+          <Menu placement="bottom-start" autoSelect={false}>
             <MenuButton
-              as={Box}
-              role="button"
-              display="inline-flex"
-              alignItems="center"
-              gap={1.5}
-              cursor="pointer"
-              fontSize="xs"
-              fontWeight="500"
-              color="gray.600"
-              bg="white"
-              border="1px solid"
-              borderColor="gray.200"
+              as={Button}
+              variant="outline"
+              size="sm"
               borderRadius="full"
-              px={3}
-              py={1.5}
-              minH="32px"
-              whiteSpace="nowrap"
-              _hover={{ borderColor: 'brand.accent', color: 'brand.accentText' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
+              flexShrink={0}
+              leftIcon={<Icon as={FaRegLightbulb} boxSize={3.5} />}
+              rightIcon={<Icon as={FaChevronDown} boxSize={2.5} />}
             >
-              <Icon as={FaRegLightbulb} boxSize={3} />
               {t.quickActionsLabel}
-              <Icon as={FaChevronDown} boxSize={2.5} />
             </MenuButton>
             <MenuList fontSize="sm" minW="280px" zIndex={20}>
               {t.quickActions.map((a, i) => (
@@ -884,7 +868,6 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
               fontSize="xs"
               color="gray.500"
               fontWeight="400"
-              letterSpacing="0.06em"
               display={{ base: 'none', lg: 'block' }}
               noOfLines={1}
             >
@@ -893,18 +876,8 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
           )}
         </HStack>
         {messages.length > 0 && (
-          <IconButton
-            aria-label={t.newConversation}
-            title={t.newConversation}
-            icon={<Icon as={FaRedo} boxSize={3.5} />}
+          <AdminIconButton icon={FaRedo} label={t.newConversation} iconSize={3.5}
             onClick={handleReset}
-            variant="ghost"
-            size="sm"
-            minW="36px"
-            minH="36px"
-            color="gray.400"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
         )}
       </Flex>
@@ -917,7 +890,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
         bg="white"
         border="1px solid"
         borderColor="gray.200"
-        borderRadius="md"
+        borderRadius="sm"
         p={{ base: 4, md: 6 }}
       >
         {loading ? (
@@ -1029,7 +1002,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
             bg="white"
             borderColor="gray.300"
             _hover={{ borderColor: 'gray.400' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
             // Character for character the Messages composer's handler, so the
             // two fields answer the same key the same way.
             onKeyDown={(e) => {
@@ -1164,7 +1137,7 @@ function MessageBubble({
         color={isUser ? 'white' : 'gray.800'}
         border={isUser ? 'none' : '1px solid'}
         borderColor="rgba(201, 169, 110, 0.3)"
-        borderRadius="lg"
+        borderRadius="sm"
         px={{ base: 3.5, md: 4 }}
         py={{ base: 2.5, md: 3 }}
         fontSize="sm"
@@ -1274,7 +1247,7 @@ function EmptyState({
         <Text fontSize="md" fontWeight="500" color="gray.800">
           {title}
         </Text>
-        <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" lineHeight="1.7">
+        <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" lineHeight="1.7">
           {description}
         </Text>
       </VStack>

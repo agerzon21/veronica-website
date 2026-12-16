@@ -1225,7 +1225,7 @@ const dict = {
     // ─── Drafts waiting callout ───────────────────────
     // The four steps at the top of the Gallery tab (2026-12-10): how new
     // photos get from Drive onto the website. See GalleryPublishSteps.
-    viewOnSite: { en: 'View on website', ru: 'Открыть на сайте' },
+    viewOnSite: { en: 'View on website', ru: 'На сайте' },
     // One line on each photo card: where it stands (2026-12-10).
     siteState: {
       draft: { en: 'Draft, not on the website', ru: 'Черновик, не на сайте' },

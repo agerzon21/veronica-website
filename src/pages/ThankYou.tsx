@@ -251,7 +251,7 @@ const ThankYou = () => {
                 <Text
                   as="span"
                   display="block"
-                  fontSize="0.6875rem"
+                  fontSize="note"
                   fontWeight="500"
                   letterSpacing="0.32em"
                   textTransform="uppercase"
@@ -370,11 +370,11 @@ const AutoReplyStatusBlock = ({ status }: { status: AutoReplyStatus }) => {
         <Flex align="center" justify="center" flex="none" w="18px" h="18px">
           {panel.icon}
         </Flex>
-        <Text fontSize="12px" fontWeight="500" letterSpacing="0.16em" textTransform="uppercase" color="gray.800">
+        <Text fontSize="note" fontWeight="500" letterSpacing="0.16em" textTransform="uppercase" color="gray.800">
           {panel.title}
         </Text>
       </Flex>
-      <Text fontSize="15px" fontWeight="300" lineHeight="1.7" color="gray.700" m={0}>
+      <Text fontSize="detail" fontWeight="300" lineHeight="1.7" color="gray.700" m={0}>
         {panel.body}
       </Text>
     </Box>

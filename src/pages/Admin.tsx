@@ -71,6 +71,7 @@ import AdminTax from '../components/AdminTax';
 import AdminAnalytics from '../components/AdminAnalytics';
 import AdminUsers from '../components/AdminUsers';
 import { AdminI18nProvider, useAdminLang, readAdminLang, adminDict, type AdminLang } from '../i18n/admin';
+import Segmented from '../components/ui/Segmented';
 
 // Which top-level dashboard tab is active. Only relevant when
 // view.kind === 'dashboard'; deeper views (mode-chooser, new-*, detail)
@@ -978,25 +979,8 @@ const Admin = () => {
           <Reveal immediate from={{ opacity: 0, y: 20 }} duration={0.6}>
             <VStack spacing={8}>
               <VStack spacing={4}>
-                <Text
-                  fontSize="xs"
-                  fontWeight="500"
-                  textTransform="uppercase"
-                  letterSpacing="0.25em"
-                  color="brand.accent"
-                >
-                  {loginT.adminKicker}
-                </Text>
-                <Box w="40px" h="1px" bg="brand.accent" />
-                <Text
-                  as="h1"
-                  fontSize={{ base: '2xl', md: '3xl' }}
-                  fontWeight="200"
-                  color="white"
-                  textAlign="center"
-                  letterSpacing="0.02em"
-                  m={0}
-                >
+                <Text textStyle="eyebrowOnDark">{loginT.adminKicker}</Text>
+                <Text as="h1" textStyle="sectionTitle" color="white" textAlign="center" m={0}>
                   {loginT.signInTitle}
                 </Text>
               </VStack>
@@ -1011,7 +995,7 @@ const Admin = () => {
                 <VStack spacing={1} w="100%">
                   <Text
                     fontSize="sm"
-                    fontWeight="300"
+                    fontWeight="400"
                     color="whiteAlpha.800"
                     textAlign="center"
                   >
@@ -1022,7 +1006,7 @@ const Admin = () => {
                     type="button"
                     onClick={handleClearSavedEmail}
                     fontSize="xs"
-                    fontWeight="300"
+                    fontWeight="400"
                     color="whiteAlpha.500"
                     bg="transparent"
                     border="none"
@@ -1041,25 +1025,21 @@ const Admin = () => {
                 as="form"
                 onSubmit={handleLogin}
                 w="100%"
-                bg="rgba(0, 0, 0, 0.55)"
+                bg="rgba(20, 16, 12, 0.66)"
                 border="1px solid"
                 borderColor="whiteAlpha.200"
-                borderRadius="sm"
+                borderRadius="xl"
                 px={{ base: 5, md: 7 }}
                 py={{ base: 6, md: 7 }}
                 backdropFilter="blur(8px)"
               >
                 <VStack spacing={4} w="100%">
-                  <Text
+                  <Text textStyle="fieldLabel"
                     as="label"
                     htmlFor="admin-email"
                     display="block"
                     w="100%"
-                    fontSize="2xs"
-                    fontWeight="500"
-                    color="brand.accent"
-                    letterSpacing="0.2em"
-                    textTransform="uppercase"
+                    color="whiteAlpha.900"
                     mb={-2}
                   >
                     {loginT.emailLabel}
@@ -1072,17 +1052,16 @@ const Admin = () => {
                     placeholder={loginT.emailPlaceholder}
                     autoFocus
                     autoComplete="email"
-                    h="48px"
+                    h="50px"
                     bg="blackAlpha.500"
                     border="1px solid"
                     borderColor="whiteAlpha.300"
                     color="white"
                     // 16px keeps iOS Safari from zooming the whole page in
                     // when the field gets focus.
-                    fontSize={{ base: '16px', md: 'sm' }}
-                    fontWeight="300"
-                    borderRadius="sm"
-                    _placeholder={{ color: 'whiteAlpha.500', fontWeight: '300' }}
+                    fontSize="16px"
+                    fontWeight="400"
+                    _placeholder={{ color: 'whiteAlpha.600' }}
                     _hover={{ borderColor: 'whiteAlpha.500' }}
                     _focus={{
                       borderColor: 'brand.accent',
@@ -1090,16 +1069,12 @@ const Admin = () => {
                       bg: 'blackAlpha.600',
                     }}
                   />
-                  <Text
+                  <Text textStyle="fieldLabel"
                     as="label"
                     htmlFor="admin-password"
                     display="block"
                     w="100%"
-                    fontSize="2xs"
-                    fontWeight="500"
-                    color="brand.accent"
-                    letterSpacing="0.2em"
-                    textTransform="uppercase"
+                    color="whiteAlpha.900"
                     mb={-2}
                   >
                     {loginT.passwordLabel}
@@ -1117,13 +1092,12 @@ const Admin = () => {
                       border="1px solid"
                       borderColor="whiteAlpha.300"
                       color="white"
-                      fontSize={{ base: '16px', md: 'sm' }}
-                      fontWeight="300"
-                      borderRadius="sm"
+                      fontSize="16px"
+                      fontWeight="400"
                       // Room for the reveal button, so a long password does not
                       // run underneath it.
                       pr="52px"
-                      _placeholder={{ color: 'whiteAlpha.500', fontWeight: '300' }}
+                      _placeholder={{ color: 'whiteAlpha.600' }}
                       _hover={{ borderColor: 'whiteAlpha.500' }}
                       _focus={{
                         borderColor: 'brand.accent',
@@ -1152,13 +1126,14 @@ const Admin = () => {
                     </InputRightElement>
                   </InputGroup>
                   {error && (
-                    <Text fontSize="sm" color="red.300" fontWeight="300" textAlign="center">
+                    <Text fontSize="sm" color="red.300" fontWeight="400" textAlign="center">
                       {error}
                     </Text>
                   )}
                   <CTAButton
                     type="submit"
                     variant="solid"
+                    tone="dark"
                     size="lg"
                     fullWidth
                     isLoading={submitting}
@@ -1285,78 +1260,57 @@ function AdminTabStrip({
       borderBottom="1px solid"
       borderColor="blackAlpha.50"
     >
-      <Flex maxW="1200px" mx="auto" align="center" justify="space-between" gap={4}>
-        <HStack spacing={2}>
-          {tabs.map((tab) => {
-            const isActive = active === tab.id;
-            return (
-              <Box
-                key={tab.id}
-                as="button"
-                type="button"
-                onClick={() => onChange(tab.id)}
-                display="inline-flex"
-                alignItems="center"
-                gap={2}
-                px={5}
-                py={2}
-                fontSize="2xs"
-                fontWeight="500"
-                letterSpacing="0.2em"
-                textTransform="uppercase"
-                color={isActive ? 'white' : 'gray.700'}
-                bg={isActive ? 'brand.accent' : 'transparent'}
-                border="1px solid"
-                borderColor={isActive ? 'brand.accent' : 'gray.200'}
-                borderRadius="full"
-                transition="all 0.2s ease"
-                cursor="pointer"
-                _hover={
-                  isActive
-                    ? { bg: 'brand.accentStrong', borderColor: 'brand.accentStrong' }
-                    : {
-                        borderColor: 'brand.accent',
-                        color: 'brand.accent',
-                        bg: 'rgba(201, 169, 110, 0.06)',
-                      }
-                }
-                sx={{ WebkitTapHighlightColor: 'transparent' }}
-              >
-                <Icon as={tab.icon} boxSize={3} />
-                <Box as="span">{t.nav[tab.labelKey]}</Box>
-              </Box>
-            );
-          })}
+      <Flex maxW="admin" mx="auto" align="center" justify="space-between" gap={4}>
+        <HStack spacing={1} minW={0} overflowX="auto" sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
+          {tabs.map((tab) => (
+            <NavTab key={tab.id} icon={tab.icon} active={active === tab.id} onClick={() => onChange(tab.id)}>
+              {t.nav[tab.labelKey]}
+            </NavTab>
+          ))}
         </HStack>
         {/* Menu on the far right, sign out + public-site jumps. */}
-        <Box
-          as="button"
-          type="button"
-          onClick={onOpenMenu}
-          aria-label={t.nav.menu}
-          display="inline-flex"
-          alignItems="center"
-          gap={2}
-          px={4}
-          py={2}
-          fontSize="2xs"
-          fontWeight="500"
-          letterSpacing="0.2em"
-          textTransform="uppercase"
-          color="gray.500"
-          bg="transparent"
-          border="1px solid"
-          borderColor="gray.200"
-          borderRadius="full"
-          cursor="pointer"
-          transition="all 0.2s ease"
-          _hover={{ borderColor: 'brand.accent', color: 'brand.accent' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        >
-          <Icon as={FaBars} boxSize={3} />
-          <Box as="span">{t.nav.menu}</Box>
-        </Box>
+        <NavTab icon={FaBars} onClick={onOpenMenu}>
+          {t.nav.menu}
+        </NavTab>
       </Flex>
+    </Box>
+  );
+}
+
+/** One entry of the desktop strip. The open page is ink, like every other chosen thing in the admin. */
+function NavTab({
+  icon,
+  active = false,
+  onClick,
+  children,
+}: {
+  icon: React.ElementType;
+  active?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Box
+      as="button"
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      display="inline-flex"
+      alignItems="center"
+      flexShrink={0}
+      gap={2}
+      px={{ md: 3, xl: 3.5 }}
+      minH="40px"
+      textStyle="tabLabel"
+      color={active ? 'white' : 'gray.600'}
+      bg={active ? 'brand.chosen' : 'transparent'}
+      borderRadius="full"
+      transition="background 0.15s, color 0.15s"
+      _hover={active ? undefined : { color: 'brand.accentText' }}
+      sx={{ WebkitTapHighlightColor: 'transparent' }}
+    >
+      <Icon as={icon} boxSize={3.5} color={active ? 'white' : 'gray.500'} />
+      <Box as="span">{children}</Box>
     </Box>
   );
 }
@@ -1529,10 +1483,11 @@ function AdminMobileNav({
               spacing={1}
               bg="white"
               border="1px solid"
-              borderColor="rgba(201, 169, 110, 0.35)"
+              borderColor="gray.200"
               borderRadius="full"
               p="4px"
-              boxShadow="0 8px 24px -8px rgba(201, 169, 110, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.08)"
+              maxW="100%"
+              boxShadow="0 14px 34px -12px rgba(29, 26, 23, 0.4)"
               pointerEvents="auto"
             >
               {subNav.map((s) => (
@@ -1542,20 +1497,20 @@ function AdminMobileNav({
                   type="button"
                   onClick={s.onClick}
                   aria-pressed={s.isActive}
-                  px={4}
+                  // Four Studio tabs have to fit a 320px phone, in Russian too.
+                  px="clamp(6px, 2.4vw, 16px)"
+                  whiteSpace="nowrap"
                   py={2}
-                  minH="36px"
-                  fontSize="xs"
-                  fontWeight="600"
-                  letterSpacing="0.12em"
-                  textTransform="uppercase"
-                  color={s.isActive ? 'white' : 'gray.600'}
-                  bg={s.isActive ? 'brand.accent' : 'transparent'}
+                  minH="44px"
+                  fontSize={{ base: 'clamp(0.8125rem, 3.7vw, 0.9375rem)', sm: 'sm' }}
+                  fontWeight="500"
+                  color={s.isActive ? 'white' : 'gray.700'}
+                  bg={s.isActive ? 'brand.chosen' : 'transparent'}
                   borderRadius="full"
                   border="none"
                   cursor="pointer"
                   transition="all 0.15s"
-                  _active={s.isActive ? { bg: 'brand.accentStrong' } : { bg: 'rgba(201, 169, 110, 0.08)' }}
+                  _active={{ bg: s.isActive ? 'brand.chosenHover' : 'gray.100' }}
                   sx={{ WebkitTapHighlightColor: 'transparent' }}
                 >
                   {s.label}
@@ -1610,7 +1565,7 @@ function AdminMobileNav({
                 border="none"
                 borderTop="2px solid"
                 borderTopColor={isActive && g.id !== 'menu' ? 'brand.accent' : 'transparent'}
-                color={isActive && g.id !== 'menu' ? 'brand.accent' : 'gray.500'}
+                color={isActive && g.id !== 'menu' ? 'brand.chosen' : 'gray.500'}
                 cursor="pointer"
                 transition="color 0.15s, background 0.15s"
                 _active={{ bg: 'rgba(201, 169, 110, 0.08)' }}
@@ -1626,7 +1581,7 @@ function AdminMobileNav({
                     left="50%"
                     transform={`translateX(-50%) rotate(${isOpen ? 180 : 0}deg)`}
                     transition="transform 0.2s ease"
-                    color={isActive ? 'brand.accent' : 'gray.300'}
+                    color={isActive ? 'brand.accent' : 'gray.400'}
                     fontSize="8px"
                     lineHeight="1"
                     pointerEvents="none"
@@ -1636,13 +1591,8 @@ function AdminMobileNav({
                   </Box>
                 )}
                 <Icon as={g.icon} boxSize={5} mt={g.hasSubmenu ? '4px' : 0} />
-                <Text
+                <Text textStyle="fieldLabel"
                   as="span"
-                  fontSize="10px"
-                  fontWeight={isActive ? '600' : '500'}
-                  letterSpacing="0.06em"
-                  textTransform="uppercase"
-                  lineHeight="1"
                 >
                   {g.label}
                 </Text>
@@ -1695,16 +1645,7 @@ function AdminMenuDrawer({
       <DrawerContent>
         <DrawerCloseButton size="lg" top={3} right={3} />
         <Box px={6} pt={6} pb={2}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h2" fontSize="xl" fontWeight="300" color="gray.800" mt={1}>
+          <Text as="h2" textStyle="adminTitle">
             {t.menuDrawer.title}
           </Text>
         </Box>
@@ -1770,53 +1711,18 @@ function MenuLanguageToggle({
   onChange: (l: AdminLang) => void;
 }) {
   return (
-    <HStack
-      spacing={0}
-      bg="gray.100"
-      borderRadius="full"
-      p="3px"
-      w="fit-content"
-    >
-      {(['ru', 'en'] as const).map((l) => {
-        const active = value === l;
-        return (
-          <Box
-            key={l}
-            as="button"
-            type="button"
-            onClick={() => onChange(l)}
-            aria-pressed={active}
-            px={4}
-            py={2}
-            minH="36px"
-            minW="52px"
-            fontSize="xs"
-            fontWeight="600"
-            letterSpacing="0.12em"
-            color={active ? 'white' : 'gray.500'}
-            bg={active ? 'brand.accent' : 'transparent'}
-            borderRadius="full"
-            border="none"
-            cursor="pointer"
-            transition="all 0.15s"
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            {l.toUpperCase()}
-          </Box>
-        );
-      })}
-    </HStack>
+    <Segmented
+      value={value}
+      onChange={onChange}
+      options={(['ru', 'en'] as const).map((l) => ({ value: l, label: l.toUpperCase() }))}
+    />
   );
 }
 
 function MenuSectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <Text
-      fontSize="2xs"
-      fontWeight="600"
-      letterSpacing="0.2em"
-      textTransform="uppercase"
-      color="gray.400"
+    <Text textStyle="fieldLabel"
+      color="gray.500"
       px={6}
       pt={4}
       pb={2}
@@ -1852,12 +1758,12 @@ function MenuLink({
       color="gray.700"
       textDecoration="none"
       transition="background 0.15s"
-      _hover={{ bg: 'rgba(201, 169, 110, 0.06)', color: 'brand.accent' }}
-      _active={{ bg: 'rgba(201, 169, 110, 0.12)' }}
+      _hover={{ bg: 'gray.50' }}
+      _active={{ bg: 'gray.100' }}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
       <Icon as={icon} boxSize={4} color="brand.accent" />
-      <Text fontSize="sm" fontWeight="400">{label}</Text>
+      <Text fontSize="md">{label}</Text>
       {newTab && <Icon as={FaExternalLinkAlt} boxSize={2.5} color="gray.400" ml="auto" />}
     </Box>
   );
@@ -1892,12 +1798,12 @@ function MenuButton({
       border="none"
       cursor="pointer"
       transition="background 0.15s"
-      _hover={{ bg: danger ? 'red.50' : 'rgba(201, 169, 110, 0.06)' }}
-      _active={{ bg: danger ? 'red.100' : 'rgba(201, 169, 110, 0.12)' }}
+      _hover={{ bg: danger ? 'red.50' : 'gray.50' }}
+      _active={{ bg: danger ? 'red.100' : 'gray.100' }}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
       <Icon as={icon} boxSize={4} color={danger ? 'red.500' : 'brand.accent'} />
-      <Text fontSize="sm" fontWeight="400">{label}</Text>
+      <Text fontSize="md">{label}</Text>
     </Box>
   );
 }

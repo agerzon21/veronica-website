@@ -46,16 +46,15 @@ const PillButton = ({ label, isActive, onClick, icon, disabled = false, fullWidt
       alignItems="center"
       justifyContent="center"
       px={{ base: 4, md: 4 }}
-      py={{ base: 3, md: 1.5 }}
-      minH={{ base: '44px', md: 'auto' }}
+      py={{ base: 2.5, md: 1.5 }}
+      minH={{ base: '44px', md: '36px' }}
       w={fullWidth ? '100%' : 'auto'}
       fontSize={{ base: 'sm', md: 'xs' }}
       fontWeight="500"
-      letterSpacing="0.02em"
       color={isActive ? 'white' : disabled ? 'gray.400' : 'gray.700'}
-      bg={isActive ? 'brand.accent' : 'white'}
+      bg={isActive ? 'brand.chosen' : 'white'}
       border="1px solid"
-      borderColor={isActive ? 'brand.accent' : 'gray.300'}
+      borderColor={isActive ? 'brand.chosen' : 'gray.300'}
       borderRadius="full"
       cursor={disabled ? 'not-allowed' : 'pointer'}
       opacity={disabled ? 0.5 : 1}
@@ -67,14 +66,14 @@ const PillButton = ({ label, isActive, onClick, icon, disabled = false, fullWidt
         // its hover fill.
         '@media (hover: hover)': {
           _hover: isActive
-            ? { bg: 'brand.accentStrong', borderColor: 'brand.accentStrong' }
-            : { borderColor: 'brand.accent', color: 'brand.accent' },
+            ? { bg: 'brand.chosenHover', borderColor: 'brand.chosenHover' }
+            : { borderColor: 'brand.accent', color: 'brand.accentText' },
         },
       }}
       _active={
         isActive
-          ? { bg: 'brand.accentStrong', borderColor: 'brand.accentStrong' }
-          : { bg: 'rgba(201, 169, 110, 0.08)' }
+          ? { bg: 'brand.chosenHover', borderColor: 'brand.chosenHover' }
+          : { bg: 'gray.50' }
       }
     >
       <HStack spacing={2}>

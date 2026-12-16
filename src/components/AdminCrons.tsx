@@ -1,16 +1,16 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, IconButton,
-  Switch, Collapse,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Collapse,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaChevronUp from '../icons/fa/FaChevronUp';
 import FaClock from '../icons/fa/FaClock';
 import FaPlay from '../icons/fa/FaPlay';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 /**
  * "Crons" super-admin panel, the single place to see every registered
@@ -255,55 +255,20 @@ const AdminCrons = ({ adminPassword, adminLevel }: Props) => {
   };
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header matches Journal/Gallery/Reviews shape so admin-Studio
-          tabs feel uniform: gold kicker, thin H1, count subtitle,
-          icon-only refresh. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.crons.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {items ? t.crons.cronCount(items.length) : t.crons.subtitle}
-          </Text>
-        </VStack>
-
-        <HStack spacing={2} flexShrink={0}>
-          <IconButton
-            aria-label={t.crons.refreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={loadItems}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-        </HStack>
-      </Flex>
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.crons.tabTitle}
+        sub={items ? t.crons.cronCount(items.length) : t.crons.subtitle}
+        onRefresh={loadItems}
+        refreshLabel={t.crons.refreshAria}
+      />
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {migrationNotice && (
-        <Box bg="orange.50" border="1px solid" borderColor="orange.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="orange.800">{migrationNotice}</Text>
-        </Box>
+        <AdminNotice tone="warn">{migrationNotice}</AdminNotice>
       )}
 
       {loading ? (
@@ -374,7 +339,7 @@ function CronCard({
           h="40px"
           borderRadius="sm"
           bg="rgba(201, 169, 110, 0.12)"
-          color="brand.accent"
+          color="brand.accentText"
           align="center"
           justify="center"
           flexShrink={0}
@@ -388,42 +353,22 @@ function CronCard({
               {row.name}
             </Text>
             {row.enabled ? (
-              <Badge
-                bg="green.100"
-                color="green.700"
-                fontSize="2xs"
-                fontWeight="500"
-                letterSpacing="0.1em"
-                textTransform="uppercase"
-                px={2}
-                py={0.5}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="green">
                 {t.crons.enabled}
               </Badge>
             ) : (
-              <Badge
-                bg="gray.100"
-                color="gray.600"
-                fontSize="2xs"
-                fontWeight="500"
-                letterSpacing="0.1em"
-                textTransform="uppercase"
-                px={2}
-                py={0.5}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="gray">
                 {t.crons.disabled}
               </Badge>
             )}
           </HStack>
 
-          <Text fontSize="xs" color="gray.500" fontWeight="300">
+          <Text fontSize="xs" color="gray.500" fontWeight="400">
             {humanSchedule(row.schedule, t)} · {row.path}
           </Text>
 
           {row.description && (
-            <Text fontSize="sm" color="gray.700" fontWeight="300" pt={1} lineHeight="1.6">
+            <Text fontSize="sm" color="gray.700" fontWeight="400" pt={1} lineHeight="1.6">
               {row.description}
             </Text>
           )}
@@ -438,7 +383,6 @@ function CronCard({
           <Switch
             isChecked={row.enabled}
             onChange={(e) => onToggle(e.target.checked)}
-            colorScheme="yellow"
             size="md"
             aria-label={t.crons.enabledAria}
           />
@@ -484,7 +428,7 @@ function LastRunLine({ lastRun }: { lastRun: LastRun | null }) {
   const { t, lang } = useAdminLang();
   if (!lastRun) {
     return (
-      <Text fontSize="xs" color="gray.500" fontWeight="300">
+      <Text fontSize="xs" color="gray.500" fontWeight="400">
         {t.crons.lastRunNever}
       </Text>
     );
@@ -571,7 +515,7 @@ function HistoryPanel({ adminPassword, name }: { adminPassword: string; name: st
   }
   if (runs.length === 0) {
     return (
-      <Text mt={4} fontSize="xs" color="gray.500" fontWeight="300">
+      <Text mt={4} fontSize="xs" color="gray.500" fontWeight="400">
         {t.crons.historyEmpty}
       </Text>
     );
@@ -630,8 +574,6 @@ function HistoryTh({ children }: { children: React.ReactNode }) {
       textAlign="left"
       fontSize="2xs"
       fontWeight="600"
-      letterSpacing="0.1em"
-      textTransform="uppercase"
       color="gray.500"
       px={2}
       py={2}
@@ -650,25 +592,15 @@ function HistoryTd({ children }: { children: React.ReactNode }) {
 
 function StatusPill({ status }: { status: string }) {
   const { t } = useAdminLang();
-  const config: Record<string, { bg: string; color: string; label: string }> = {
-    ok: { bg: 'green.100', color: 'green.700', label: t.crons.statusOk },
-    error: { bg: 'red.100', color: 'red.700', label: t.crons.statusError },
-    skipped: { bg: 'gray.100', color: 'gray.600', label: t.crons.statusSkipped },
-    running: { bg: 'orange.100', color: 'orange.700', label: t.crons.statusRunning },
+  const config: Record<string, { tone: string; label: string }> = {
+    ok: { tone: 'green', label: t.crons.statusOk },
+    error: { tone: 'red', label: t.crons.statusError },
+    skipped: { tone: 'gray', label: t.crons.statusSkipped },
+    running: { tone: 'orange', label: t.crons.statusRunning },
   };
-  const c = config[status] ?? { bg: 'gray.100', color: 'gray.600', label: status };
+  const c = config[status] ?? { tone: 'gray', label: status };
   return (
-    <Badge
-      bg={c.bg}
-      color={c.color}
-      fontSize="2xs"
-      fontWeight="500"
-      letterSpacing="0.08em"
-      textTransform="uppercase"
-      px={1.5}
-      py={0.5}
-      borderRadius="sm"
-    >
+    <Badge colorScheme={c.tone}>
       {c.label}
     </Badge>
   );
@@ -681,12 +613,8 @@ function TriggerPill({ trigger }: { trigger: string }) {
     trigger === 'schedule' ? t.crons.triggerSchedule :
     trigger;
   return (
-    <Text
+    <Text textStyle="fieldLabel"
       as="span"
-      fontSize="2xs"
-      fontWeight="500"
-      letterSpacing="0.08em"
-      textTransform="uppercase"
       color="gray.500"
     >
       {label}
@@ -708,10 +636,10 @@ function EmptyState() {
     >
       <VStack spacing={3} maxW="480px" mx="auto">
         <Icon as={FaClock} boxSize={8} color="gray.400" />
-        <Text as="h2" fontSize="lg" fontWeight="400" color="gray.700" m={0}>
+        <Text as="h2" textStyle="adminSection" m={0}>
           {t.crons.emptyTitle}
         </Text>
-        <Text fontSize="sm" color="gray.500" fontWeight="300" lineHeight="1.6">
+        <Text fontSize="sm" color="gray.500" fontWeight="400" lineHeight="1.6">
           {t.crons.emptyDescription}
         </Text>
       </VStack>

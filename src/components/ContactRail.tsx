@@ -27,7 +27,7 @@ export const SectionHead = ({
   <Flex align="center" gap={3} mb={5}>
     <Text
       as="h2"
-      fontSize="12px"
+      fontSize="note"
       fontWeight="500"
       letterSpacing="0.18em"
       textTransform="uppercase"
@@ -162,7 +162,7 @@ const ContactRail = ({ onChannelClick }: { onChannelClick?: (label: string) => v
             <Text fontFamily="heading" fontSize="28px" lineHeight="1" color="brand.accentText" aria-hidden="true">
               {n}
             </Text>
-            <Text fontSize="15px" lineHeight="1.7" color="gray.700" m={0}>
+            <Text fontSize="detail" lineHeight="1.7" color="gray.700" m={0}>
               <Text
                 as="strong"
                 fontWeight="500"
@@ -178,14 +178,14 @@ const ContactRail = ({ onChannelClick }: { onChannelClick?: (label: string) => v
           </Grid>
         ))}
       </VStack>
-      <Text mt={4} fontSize="15px" lineHeight="1.7" color="brand.mutedText">
+      <Text mt={4} fontSize="detail" lineHeight="1.7" color="brand.mutedText">
         Once both are done, the date is yours.
       </Text>
     </GridItem>
 
     <GridItem area="reach" mt={{ base: 12, lg: 0 }} sx={railItemSx}>
       <SectionHead title="Need a faster reply?" />
-      <Text mt={-2} mb={4} fontSize="15px" lineHeight="1.7" color="brand.mutedText">
+      <Text mt={-2} mb={4} fontSize="detail" lineHeight="1.7" color="brand.mutedText">
         Reach out to me directly.
       </Text>
       <VStack as="ul" spacing={2.5} align="stretch" m={0} sx={{ listStyle: 'none' }}>
@@ -220,7 +220,7 @@ const ContactRail = ({ onChannelClick }: { onChannelClick?: (label: string) => v
                   empty air on a phone. */}
               <Flex flex={1} align="baseline" justify="space-between" gap={3.5} minW={0}>
                 <Text
-                  fontSize="11px"
+                  fontSize="note"
                   letterSpacing="0.15em"
                   textTransform="uppercase"
                   color="gray.800"
@@ -228,7 +228,7 @@ const ContactRail = ({ onChannelClick }: { onChannelClick?: (label: string) => v
                 >
                   {c.label}
                 </Text>
-                <Text fontSize="14px" color="brand.mutedText" textAlign="right" sx={{ overflowWrap: 'anywhere' }}>
+                <Text fontSize="detail" color="brand.mutedText" textAlign="right" sx={{ overflowWrap: 'anywhere' }}>
                   {c.value}
                 </Text>
               </Flex>

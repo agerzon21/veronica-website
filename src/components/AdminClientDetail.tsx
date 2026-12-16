@@ -12,7 +12,6 @@ import {
   Textarea,
   SimpleGrid,
   Stack,
-  IconButton,
   Spinner,
   Grid,
 } from '@chakra-ui/react';
@@ -91,6 +90,7 @@ import { travelCopy } from './travelCopy';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import AdminPortalPreview from './AdminPortalPreview';
 import { buildShareMessage, galleryDirectUrl } from './galleryShare';
+import AdminIconButton from './ui/AdminIconButton';
 
 interface Props {
   portalId: string;
@@ -968,7 +968,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       spacing={{ base: 3, md: 4 }}
     >
       <Box>
-        <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+        <Text textStyle="fieldLabel" color="gray.500" mb={1}>
           {t.clientDetail.complimentaryLabel}
         </Text>
         <Text fontSize="sm" color={portal.complimentary ? 'purple.600' : 'gray.500'}>
@@ -1242,7 +1242,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
   const salesTaxLocked = portal.contract_status === 'signed';
   const salesTaxRow = (
     <Box>
-      <Text as="label" htmlFor="sales-tax-mode" display="block" fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+      <Text textStyle="fieldLabel" as="label" htmlFor="sales-tax-mode" display="block" color="gray.500" mb={1}>
         {t.clientDetail.salesTaxLabel}
       </Text>
       <Select
@@ -1322,7 +1322,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
           <Text fontSize="sm" fontWeight="500" color="orange.800" mb={1}>
             {t.clientDetail.unsavedHeading}
           </Text>
-          <Text fontSize="sm" color="orange.900" fontWeight="300" mb={4}>
+          <Text fontSize="sm" color="orange.900" fontWeight="400" mb={4}>
             {t.clientDetail.unsavedBody(unsavedNames.join(', '))}
           </Text>
           {/* column-reverse on mobile keeps the destructive action off the top
@@ -1491,7 +1491,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             )}
 
             <Box>
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={2}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={2}>
                 {t.clientDetail.paymentsLogged}
               </Text>
               {payments.length > 0 ? (
@@ -1517,7 +1517,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                 printed in the client's portal with its reason and note. */}
             {charges.length > 0 && (
               <Box>
-                <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={2}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={2}>
                   {t.clientDetail.chargesHistory}
                 </Text>
                 <VStack align="stretch" spacing={2}>
@@ -1543,6 +1543,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                 onClick={() => setMoneyMoreOpen((v) => !v)}
                 variant="ghost"
                 size="sm"
+                wrapText
                 icon={moneyMoreOpen ? FaChevronUp : FaChevronDown}
               >
                 {moneyMoreOpen ? t.clientDetail.fewerMoneyOptions : t.clientDetail.moreMoneyOptions}
@@ -1576,7 +1577,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               spacing={{ base: 3, md: 4 }}
             >
               <Box>
-                <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                   {t.clientDetail.status}
                 </Text>
                 {/* There are six contract types now, and each one is worded
@@ -1664,11 +1665,10 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                 building. */}
             {(portal.contract_variables?.event_location ?? '').trim() && (
               <Box>
-                <Text fontSize="2xs" fontWeight="500" textTransform="uppercase"
-                      letterSpacing="0.18em" color="gray.500" mb={1}>
+                <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                   {t.clientDetail.contractAddressLabel}
                 </Text>
-                <Text fontSize="sm" color="gray.700" fontWeight="300">
+                <Text fontSize="sm" color="gray.700" fontWeight="400">
                   {portal.contract_variables!.event_location}
                 </Text>
                 {/* Only when it differs from where she will actually drive.
@@ -1713,13 +1713,13 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               asked to see it here rather than open the portal to check
               (2026-10-19). */}
           <Box data-testid="gallery-preview">
-            <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.clientDetail.galleryPreviewLabel}
             </Text>
             <Box
               border="1px solid"
               borderColor="gray.200"
-              borderRadius="md"
+              borderRadius="sm"
               bg="white"
               py={6}
               px={4}
@@ -1790,7 +1790,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                 <Icon as={FaExternalLinkAlt} boxSize={3} mr={2} />
                 {t.clientDetail.previewClientGallery}
               </CTAButton>
-              <Text fontSize="xs" color="gray.500" fontWeight="300">
+              <Text fontSize="xs" color="gray.500" fontWeight="400">
                 {t.clientDetail.previewClientGalleryHint}
               </Text>
             </Flex>
@@ -1815,12 +1815,12 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             spacing={{ base: 3, md: 4 }}
           >
             <Box>
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.clientDetail.deliveryStatus}
               </Text>
               {portal.gallery_delivered_at ? (
                 <HStack spacing={3}>
-                  <Badge colorScheme="green" variant="subtle" fontSize="xs">
+                  <Badge colorScheme="green">
                     {t.clientDetail.deliveredOn(formatDate(portal.gallery_delivered_at))}
                   </Badge>
                   {portal.gallery_expires_at && (
@@ -1832,7 +1832,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                   )}
                 </HStack>
               ) : (
-                <Badge colorScheme="gray" variant="subtle" fontSize="xs">
+                <Badge colorScheme="gray">
                   {t.clientDetail.notDelivered}
                 </Badge>
               )}
@@ -1945,7 +1945,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               <Text fontSize="sm" fontWeight="500" color="orange.800" mb={1}>
                 {t.clientDetail.outstandingHeading}
               </Text>
-              <Text fontSize="sm" color="orange.900" fontWeight="300" mb={4}>
+              <Text fontSize="sm" color="orange.900" fontWeight="400" mb={4}>
                 {/* The third number is what is owed in total, charges
                     included, so it matches the Remaining stat below. */}
                 {t.clientDetail.outstandingBody(
@@ -2018,7 +2018,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             spacing={{ base: 3, md: 4 }}
           >
             <Box>
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.clientDetail.access}
               </Text>
               <Text fontSize="sm" color={portal.gallery_enabled ? 'green.600' : 'gray.500'}>
@@ -2051,7 +2051,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               and the way to add one more without a second account. */}
           {portal.mode === 'full' && portal.client_email && (
             <Box data-testid="client-sessions">
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={2}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={2}>
                 {t.clientDetail.sessionsOnLoginLabel}
               </Text>
               {portal.package_id && portal.regular_amount != null && portal.contract_total_amount != null && (
@@ -2333,6 +2333,7 @@ interface TrackerStep {
  * not due yet. Each step opens the tab that deals with it.
  */
 function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: ClientTab) => void }) {
+  const { lang } = useAdminLang();
   return (
     <Flex data-testid="status-tracker" align="flex-start">
       {steps.map((s, i) => {
@@ -2351,7 +2352,7 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
             minW={0}
             position="relative"
             textAlign="center"
-            px={1}
+            px={{ base: 0.5, md: 1 }}
             pt={0}
             pb={1}
             borderRadius="md"
@@ -2390,12 +2391,11 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
                 <Text fontSize="sm" fontWeight="700" lineHeight="1">{act ? '!' : i + 1}</Text>
               )}
             </Flex>
-            <Text
+            <Text textStyle="fieldLabel"
               mt={2}
-              fontSize={{ base: '9px', md: '2xs' }}
-              fontWeight="500"
-              letterSpacing={{ base: '0.08em', md: '0.16em' }}
-              textTransform="uppercase"
+              // Five to a row on a phone, so the word gives up its spacing there.
+              fontSize={{ base: 'clamp(7.5px, 2.35vw, 10px)', md: '0.6875rem' }}
+              letterSpacing={{ base: 0, md: '0.12em' }}
               color="gray.500"
               noOfLines={1}
             >
@@ -2403,7 +2403,11 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
             </Text>
             <Text
               mt={0.5}
-              fontSize={{ base: 'xs', md: 'sm' }}
+              // Five columns on a phone: "отправлены" has to fit one, whole, and
+              // where it truly cannot, break with a hyphen.
+              fontSize={{ base: lang === 'ru' ? 'clamp(0.625rem, 2.7vw, 0.8125rem)' : 'xs', md: 'sm' }}
+              lang={lang}
+              sx={{ '@media (max-width: 359px)': { hyphens: 'auto' } }}
               fontWeight={act ? '600' : '400'}
               color={act ? 'brand.caution' : done ? 'gray.800' : 'gray.500'}
               lineHeight="1.3"
@@ -2482,27 +2486,13 @@ function ClientHeader({
           </Box>
           {(onPrev || onNext) && (
             <HStack spacing={1}>
-              <IconButton
-                aria-label={t.clientDetail.prevClient}
-                title={t.clientDetail.prevClient}
-                icon={<Icon as={FaChevronLeft} boxSize={3} />}
+              <AdminIconButton icon={FaChevronLeft} label={t.clientDetail.prevClient} iconSize={3}
                 onClick={() => onPrev?.()}
                 isDisabled={!onPrev}
-                size="sm"
-                variant="ghost"
-                color="gray.500"
-                _hover={{ bg: 'brand.surface', color: 'brand.accentText' }}
               />
-              <IconButton
-                aria-label={t.clientDetail.nextClient}
-                title={t.clientDetail.nextClient}
-                icon={<Icon as={FaChevronRight} boxSize={3} />}
+              <AdminIconButton icon={FaChevronRight} label={t.clientDetail.nextClient} iconSize={3}
                 onClick={() => onNext?.()}
                 isDisabled={!onNext}
-                size="sm"
-                variant="ghost"
-                color="gray.500"
-                _hover={{ bg: 'brand.surface', color: 'brand.accentText' }}
               />
             </HStack>
           )}
@@ -2511,7 +2501,7 @@ function ClientHeader({
         <Flex direction={{ base: 'column', lg: 'row' }} gap={{ base: 5, lg: 8 }} align={{ base: 'stretch', lg: 'flex-start' }}>
           {/* Who, when, where. */}
           <Box flex="1" minW={0}>
-            <Text as="h1" m={0} fontSize={{ base: '2xl', md: '3xl' }} fontWeight="300" color="gray.800" lineHeight="1.15" overflowWrap="anywhere">
+            <Text as="h1" textStyle="adminTitle" m={0} overflowWrap="anywhere">
               {portal.client_display_name || portal.client_email || t.clientDetail.unnamed}
             </Text>
             <Text fontSize={{ base: 'sm', md: 'md' }} color="gray.700" mt={2}>
@@ -2581,7 +2571,7 @@ function ClientHeader({
             </CTAButton>
             {onPreviewPortal && (
               <Box gridColumn="span 2">
-                <CTAButton onClick={onPreviewPortal} variant="solid" size="sm" icon={FaExternalLinkAlt} fullWidth>
+                <CTAButton onClick={onPreviewPortal} variant="solid" size="sm" icon={FaExternalLinkAlt} fullWidth wrapText>
                   {t.clientDetail.previewClientPortal}
                 </CTAButton>
               </Box>
@@ -2641,7 +2631,7 @@ function AttentionCard({ items }: { items: AttentionItem[] }) {
       borderColor="gray.200"
       borderLeft="4px solid"
       borderLeftColor={allSet ? 'brand.success' : 'brand.caution'}
-      borderRadius="md"
+      borderRadius="sm"
       px={{ base: 5, md: 7 }}
       py={{ base: 5, md: 6 }}
       mb={5}
@@ -2655,7 +2645,7 @@ function AttentionCard({ items }: { items: AttentionItem[] }) {
             <Text fontSize="sm" fontWeight="700" color="brand.caution" lineHeight="1">!</Text>
           )}
         </Flex>
-        <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color={allSet ? 'brand.success' : 'brand.caution'}>
+        <Text {...(allSet ? { fontSize: 'sm', fontWeight: '500' } : { textStyle: 'adminSection' })} color={allSet ? 'brand.success' : 'brand.caution'}>
           {allSet ? t.clientDetail.allSet : t.clientDetail.attentionTitle}
         </Text>
       </HStack>
@@ -2758,7 +2748,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
+    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
       <HStack spacing={2.5} mb={4}>
         {icon && (
           <Flex
@@ -2778,7 +2768,7 @@ function Section({
             <Icon as={icon} boxSize={3} color="brand.accentText" />
           </Flex>
         )}
-        <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500">
+        <Text textStyle="adminSection">
           {title}
         </Text>
       </HStack>
@@ -2892,8 +2882,7 @@ function SessionLocationsField({
 
   return (
     <Box>
-      <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" color="brand.accent"
-            letterSpacing={{ base: '0.15em', md: '0.2em' }} textTransform="uppercase" mb={2}>
+      <Text textStyle="fieldLabel" mb={2}>
         {many ? t.clientDetail.sessionLocationsLabel : t.clientDetail.sessionLocationLabel}
       </Text>
 
@@ -2903,19 +2892,18 @@ function SessionLocationsField({
                borderRadius={many ? 'md' : undefined} p={many ? 3 : 0}>
             {many && (
               <Flex align="center" gap={2} mb={2}>
-                <Text fontSize="2xs" fontWeight="500" letterSpacing="0.18em"
-                      textTransform="uppercase" color="gray.400" flex="1">
+                <Text textStyle="fieldLabel" color="gray.500" flex="1">
                   {t.clientDetail.placeN(i + 1)}
                 </Text>
-                <IconButton aria-label={t.clientDetail.moveUp} icon={<Icon as={FaChevronUp} boxSize={3} />}
-                  size="sm" variant="ghost" minW="36px" minH="36px" isDisabled={i === 0}
-                  onClick={() => move(i, -1)} />
-                <IconButton aria-label={t.clientDetail.moveDown} icon={<Icon as={FaChevronDown} boxSize={3} />}
-                  size="sm" variant="ghost" minW="36px" minH="36px" isDisabled={i === draft.length - 1}
-                  onClick={() => move(i, 1)} />
-                <IconButton aria-label={t.clientDetail.removePlace} icon={<Icon as={FaTimes} boxSize={3} />}
-                  size="sm" variant="ghost" color="red.500" minW="36px" minH="36px"
-                  onClick={() => remove(i)} />
+                <AdminIconButton icon={FaChevronUp} label={t.clientDetail.moveUp} iconSize={3} isDisabled={i === 0}
+                  onClick={() => move(i, -1)}
+                />
+                <AdminIconButton icon={FaChevronDown} label={t.clientDetail.moveDown} iconSize={3} isDisabled={i === draft.length - 1}
+                  onClick={() => move(i, 1)}
+                />
+                <AdminIconButton icon={FaTimes} label={t.clientDetail.removePlace} iconSize={3} danger
+                  onClick={() => remove(i)}
+                />
               </Flex>
             )}
 
@@ -2961,7 +2949,7 @@ function SessionLocationsField({
         )}
       </Flex>
 
-      <Text fontSize="xs" color="gray.500" mt={2} fontWeight="300">
+      <Text fontSize="xs" color="gray.500" mt={2} fontWeight="400">
         {t.clientDetail.sessionLocationHelp}
       </Text>
     </Box>
@@ -3072,7 +3060,7 @@ function DirectionsSheet({
             })}
           </VStack>
         )}
-        <Text fontSize="sm" color="gray.600" fontWeight="300" mb={1}>
+        <Text fontSize="sm" color="gray.600" fontWeight="400" mb={1}>
           {address}
         </Text>
         {apps.map((app) => (
@@ -3153,7 +3141,7 @@ function ShareGallery({
 
   return (
     <Box>
-      <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" color="brand.accent" letterSpacing={{ base: '0.15em', md: '0.2em' }} textTransform="uppercase" mb={2}>
+      <Text textStyle="fieldLabel" mb={2}>
         {t.clientDetail.shareHeading}
       </Text>
       <Stack direction={{ base: 'column', md: 'row' }} spacing={2}>
@@ -3285,7 +3273,7 @@ function Stat({
 }) {
   return (
     <VStack align="flex-start" spacing={0.5}>
-      <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.400" textTransform="uppercase" letterSpacing={{ base: '0.15em', md: '0.15em' }}>
+      <Text textStyle="fieldLabel" color="gray.500">
         {label}
       </Text>
       <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight={emphasize ? '500' : '300'} color={emphasize ? 'gray.800' : 'gray.700'} lineHeight="1.2">
@@ -3410,7 +3398,7 @@ function SendGallery({
   };
 
   const fieldLabel = (text: string) => (
-    <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" color="brand.accent" letterSpacing={{ base: '0.15em', md: '0.2em' }} textTransform="uppercase" mb={2}>
+    <Text textStyle="fieldLabel" mb={2}>
       {text}
     </Text>
   );
@@ -3428,9 +3416,9 @@ function SendGallery({
         borderColor={urlChanged ? 'brand.accent' : 'gray.300'}
         borderRadius="sm"
         fontSize={{ base: 'md', md: 'sm' }}
-        _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+       
       />
-      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
         {t.clientDetail.driveUrlHelp}
       </Text>
 
@@ -3449,9 +3437,9 @@ function SendGallery({
             borderColor={problem ? 'red.400' : 'gray.300'}
             borderRadius="sm"
             fontSize={{ base: 'md', md: 'sm' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
           />
-          <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+          <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
             {t.clientDetail.galleryEmailOptionalHelp}
           </Text>
         </Box>
@@ -3483,7 +3471,7 @@ function SendGallery({
         )}
       </Stack>
       {trimmedUrl && (
-        <Text fontSize="xs" color="gray.500" mt={2} fontWeight="300">
+        <Text fontSize="xs" color="gray.500" mt={2} fontWeight="400">
           {emailing ? t.clientDetail.gallerySendHelp(sendTo) : t.clientDetail.galleryDeliverHelp}
         </Text>
       )}
@@ -3636,7 +3624,7 @@ function DeliveredGalleryActions({
           {t.clientDetail.galleryUndo}
         </CTAButton>
       </Stack>
-      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
         {t.clientDetail.galleryCopyHelp}
       </Text>
       {copyFailed && (
@@ -3659,7 +3647,7 @@ function DeliveredGalleryActions({
             borderRadius="sm"
             fontSize={{ base: 'md', md: 'sm' }}
             maxW={{ md: '320px' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
           />
           <CTAButton
             onClick={async () => {
@@ -3691,14 +3679,14 @@ function ContractBadge({ status, signedAt }: { status: string; signedAt: string 
   if (status === 'signed' && signedAt) {
     return (
       <HStack>
-        <Badge colorScheme="green" variant="subtle">{t.clientDetail.contractSigned}</Badge>
+        <Badge colorScheme="green">{t.clientDetail.contractSigned}</Badge>
         <Text fontSize="sm" color="gray.600">{t.clientDetail.contractSignedOn(formatDate(signedAt))}</Text>
       </HStack>
     );
   }
-  if (status === 'pending') return <Badge colorScheme="orange" variant="subtle">{t.clientDetail.contractPending}</Badge>;
-  if (status === 'void') return <Badge colorScheme="red" variant="subtle">{t.clientDetail.contractVoid}</Badge>;
-  return <Badge colorScheme="gray" variant="subtle">{t.clientDetail.contractNA}</Badge>;
+  if (status === 'pending') return <Badge colorScheme="orange">{t.clientDetail.contractPending}</Badge>;
+  if (status === 'void') return <Badge colorScheme="red">{t.clientDetail.contractVoid}</Badge>;
+  return <Badge colorScheme="gray">{t.clientDetail.contractNA}</Badge>;
 }
 
 // Inline editable field, keeps its own draft state so saves only happen
@@ -3773,13 +3761,13 @@ function InlineField({
   if (readOnly) {
     return (
       <Box>
-        <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" color="gray.400" letterSpacing={{ base: '0.15em', md: '0.2em' }} textTransform="uppercase" mb={2}>
+        <Text textStyle="fieldLabel" color="gray.500" mb={2}>
           {label}
         </Text>
         <Text fontSize="sm" color={value ? 'gray.700' : 'gray.400'} minH="24px">
           {value || t.clientDetail.summaryNotSet}
         </Text>
-        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
           {readOnly.reason}
         </Text>
       </Box>
@@ -3788,7 +3776,7 @@ function InlineField({
 
   return (
     <Box>
-      <Text fontSize={{ base: 'xs', md: '2xs' }} fontWeight="500" color="brand.accent" letterSpacing={{ base: '0.15em', md: '0.2em' }} textTransform="uppercase" mb={2}>
+      <Text textStyle="fieldLabel" mb={2}>
         {label}
       </Text>
       <Flex gap={2} align="stretch">
@@ -3819,7 +3807,7 @@ function InlineField({
           fontSize={{ base: 'md', sm: 'sm' }}
           borderRadius="sm"
           _hover={{ borderColor: dirty ? 'brand.accent' : 'gray.400' }}
-          _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+         
         />
         {dirty && (
           <CTAButton
@@ -3897,7 +3885,7 @@ function InlineField({
         </Text>
       )}
       {helpText && !invalid && (
-        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
           {helpText}
         </Text>
       )}
@@ -4005,11 +3993,7 @@ function SessionTypeField({
 
   const label = (
     <Text
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      color="brand.accent"
-      letterSpacing={{ base: '0.15em', md: '0.2em' }}
-      textTransform="uppercase"
+      textStyle="fieldLabel"
       mb={2}
     >
       {t.clientDetail.sessionTypeLabel}
@@ -4030,7 +4014,7 @@ function SessionTypeField({
         <Text fontSize="sm" color="gray.600">
           {typeLabel(portal.contract_template_key) || t.clientDetail.typeNotSet}
         </Text>
-        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+        <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
           {t.clientDetail.contractTypeLocked}
         </Text>
         <Box mt={4}>
@@ -4123,7 +4107,7 @@ function SessionTypeField({
             fontSize={{ base: 'md', sm: 'sm' }}
             borderRadius="sm"
             _hover={{ borderColor: dirty ? 'brand.accent' : 'gray.400' }}
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
           />
         )}
         {dirty && (
@@ -4153,7 +4137,7 @@ function SessionTypeField({
           </CTAButton>
         )}
       </Flex>
-      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+      <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
         {wantsCustomLabel
           ? t.clientDetail.sessionTypeHelpCustom
           : t.clientDetail.sessionTypeHelpStandard}
@@ -4413,7 +4397,7 @@ function AddPaymentForm({
 
   return (
     <Box bg="gray.50" borderRadius="sm" border="1px solid" borderColor="gray.200" p={4}>
-      <Text fontSize="xs" color="gray.500" letterSpacing="0.15em" textTransform="uppercase" mb={3}>
+      <Text textStyle="fieldLabel" color="gray.500" mb={3}>
         {t.clientDetail.logAPayment}
       </Text>
       <VStack align="stretch" spacing={3}>
@@ -4431,7 +4415,7 @@ function AddPaymentForm({
               bg="white"
               fontSize={{ base: 'md', sm: 'sm' }}
               borderRadius="sm"
-              _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+             
             />
           </Box>
           <Box>
@@ -4444,7 +4428,7 @@ function AddPaymentForm({
               bg="white"
               fontSize={{ base: 'md', sm: 'sm' }}
               borderRadius="sm"
-              _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+             
             />
           </Box>
           <Box>
@@ -4457,7 +4441,7 @@ function AddPaymentForm({
               bg="white"
               fontSize={{ base: 'md', sm: 'sm' }}
               borderRadius="sm"
-              _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+             
             />
           </Box>
         </SimpleGrid>
@@ -4587,8 +4571,6 @@ function PaymentRow({
                 as="span"
                 fontSize="2xs"
                 fontWeight="600"
-                textTransform="uppercase"
-                letterSpacing="0.1em"
                 color="purple.600"
                 bg="purple.50"
                 border="1px solid"
@@ -4603,7 +4585,7 @@ function PaymentRow({
             {entry.method && (
               <Text fontSize="sm" color="gray.500">· {entry.method}</Text>
             )}
-            <Text fontSize="sm" color="gray.400">· {formatDate(entry.paid_at)}</Text>
+            <Text fontSize="sm" color="gray.500">· {formatDate(entry.paid_at)}</Text>
           </HStack>
           {entry.note && (
             <Text fontSize="xs" color="gray.500" mt={0.5}>{entry.note}</Text>
@@ -4670,17 +4652,8 @@ function PaymentRow({
       ) : (
         // Delete icon needs a real 44x44 tap target on mobile. A bare 12px
         // icon inside a hair-thin Box was impossible to hit reliably.
-        <IconButton
-          aria-label={t.clientDetail.deletePaymentAria}
+        <AdminIconButton icon={FaTrash} label={t.clientDetail.deletePaymentAria} iconSize={3}
           onClick={() => setConfirming(true)}
-          icon={<Icon as={FaTrash} boxSize={3} />}
-          variant="ghost"
-          size="sm"
-          minW={{ base: '44px', md: 'auto' }}
-          minH={{ base: '44px', md: 'auto' }}
-          color="gray.400"
-          _hover={{ color: 'red.500', bg: 'transparent' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
         />
       )}
       </Flex>
@@ -4774,10 +4747,10 @@ function AddChargeForm({
 
   return (
     <Box bg="gray.50" borderRadius="sm" border="1px solid" borderColor="gray.200" p={4}>
-      <Text fontSize="xs" color="gray.500" letterSpacing="0.15em" textTransform="uppercase" mb={1}>
+      <Text textStyle="fieldLabel" color="gray.500" mb={1}>
         {t.clientDetail.addACharge}
       </Text>
-      <Text fontSize="xs" color="gray.500" fontWeight="300" mb={3}>
+      <Text fontSize="xs" color="gray.500" fontWeight="400" mb={3}>
         {t.clientDetail.addAChargeHelp}
       </Text>
       <VStack align="stretch" spacing={3}>
@@ -4793,7 +4766,7 @@ function AddChargeForm({
               bg="white"
               fontSize={{ base: 'md', sm: 'sm' }}
               borderRadius="sm"
-              _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+             
             />
           </Box>
           <Box>
@@ -4823,9 +4796,9 @@ function AddChargeForm({
             bg="white"
             fontSize={{ base: 'md', sm: 'sm' }}
             borderRadius="sm"
-            _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+           
           />
-          <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="300">
+          <Text fontSize="xs" color="gray.500" mt={1.5} fontWeight="400">
             {t.clientDetail.chargeNoteHelp}
           </Text>
         </Box>
@@ -4918,7 +4891,7 @@ function ChargeRow({
               +{formatMoney(entry.amount)}
             </Text>
             <Text fontSize="sm" color="gray.500">· {reasonLabel}</Text>
-            <Text fontSize="sm" color="gray.400">· {formatDate(entry.charged_at)}</Text>
+            <Text fontSize="sm" color="gray.500">· {formatDate(entry.charged_at)}</Text>
           </HStack>
           {entry.note && (
             <Text fontSize="xs" color="gray.500" mt={0.5}>{entry.note}</Text>
@@ -4962,17 +4935,8 @@ function ChargeRow({
           </Box>
         </HStack>
       ) : (
-        <IconButton
-          aria-label={t.clientDetail.deleteChargeAria}
+        <AdminIconButton icon={FaTrash} label={t.clientDetail.deleteChargeAria} iconSize={3}
           onClick={() => setConfirming(true)}
-          icon={<Icon as={FaTrash} boxSize={3} />}
-          variant="ghost"
-          size="sm"
-          minW={{ base: '44px', md: 'auto' }}
-          minH={{ base: '44px', md: 'auto' }}
-          color="gray.400"
-          _hover={{ color: 'red.500', bg: 'transparent' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
         />
       )}
       </Flex>
@@ -5087,15 +5051,15 @@ function AccountSection({
           spacing={{ base: 3, md: 4 }}
         >
           <Box>
-            <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={1}>
               {t.clientDetail.status}
             </Text>
             {portal.client_has_password ? (
-              <Badge colorScheme="green" variant="subtle" fontSize="xs">{t.clientDetail.accountActive}</Badge>
+              <Badge colorScheme="green">{t.clientDetail.accountActive}</Badge>
             ) : portal.setup_token ? (
-              <Badge colorScheme="orange" variant="subtle" fontSize="xs">{t.clientDetail.accountInvitePending}</Badge>
+              <Badge colorScheme="orange">{t.clientDetail.accountInvitePending}</Badge>
             ) : (
-              <Badge colorScheme="gray" variant="subtle" fontSize="xs">{t.clientDetail.noAccount}</Badge>
+              <Badge colorScheme="gray">{t.clientDetail.noAccount}</Badge>
             )}
             {/* "Invite pending" alone cannot tell a client who is slow from a
                 client who never got the email. This asks Resend what actually
@@ -5141,10 +5105,10 @@ function AccountSection({
             spacing={{ base: 3, md: 4 }}
           >
             <Box>
-              <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.clientDetail.passwordLabel}
               </Text>
-              <Text fontSize="sm" color="gray.600" fontWeight="300">
+              <Text fontSize="sm" color="gray.600" fontWeight="400">
                 {t.clientDetail.accountPasswordHelp}
               </Text>
             </Box>
@@ -5169,7 +5133,7 @@ function AccountSection({
                 h={{ base: '44px', sm: '40px' }}
                 bg="white"
                 fontSize={{ base: 'md', sm: 'sm' }}
-                _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+               
               />
               <CTAButton
                 onClick={handleOverride}
@@ -5236,7 +5200,7 @@ function ClientSessionsStrip({
 
   return (
     <Box mt={4} mb={4} data-testid="client-sessions-strip">
-      <Text fontSize="xs" color="gray.500" textTransform="uppercase" letterSpacing="0.15em" mb={2}>
+      <Text textStyle="fieldLabel" color="gray.500" mb={2}>
         {t.clientDetail.clientSessionsLabel}
       </Text>
       <Flex gap={2} wrap="wrap">
@@ -5497,7 +5461,7 @@ function EditContractVariables({
   return (
     <Box mt={3} pt={3} borderTop="1px solid" borderColor="gray.100">
       <Flex justify="space-between" align="center" mb={2} wrap="wrap" gap={2}>
-        <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="0.15em">
+        <Text textStyle="fieldLabel" color="gray.500">
           {t.clientDetail.editContractTitle}
         </Text>
         {/* CTAButton, not bare text. This was a hand rolled 17px line of gold
@@ -5519,7 +5483,7 @@ function EditContractVariables({
           {open ? t.clientDetail.editContractHide : t.clientDetail.editContractEditFields}
         </CTAButton>
       </Flex>
-      <Text fontSize="xs" color="gray.500" mb={3} fontWeight="300">
+      <Text fontSize="xs" color="gray.500" mb={3} fontWeight="400">
         {t.clientDetail.editContractHint}
       </Text>
 
@@ -5545,7 +5509,7 @@ function EditContractVariables({
             const isLong = declaredLong || value.length > 80;
             return (
               <Box key={k}>
-                <Text fontSize={{ base: 'xs', md: '2xs' }} color="brand.accent" letterSpacing="0.15em" textTransform="uppercase" mb={1}>
+                <Text fontSize={{ base: 'xs', md: '2xs' }} color="brand.accentText" mb={1}>
                   {k}
                 </Text>
                 {isLong ? (
@@ -5564,7 +5528,7 @@ function EditContractVariables({
                     h={{ base: '44px', sm: '38px' }}
                     bg="white"
                     fontSize={{ base: 'md', sm: 'sm' }}
-                    _focus={{ borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' }}
+                   
                   />
                 )}
               </Box>
@@ -5573,10 +5537,10 @@ function EditContractVariables({
 
           {clauseRows.length > 0 && (
             <Box pt={2} borderTop="1px solid" borderColor="gray.100">
-              <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.400" letterSpacing="0.15em" textTransform="uppercase" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.500" mb={1}>
                 {t.clientDetail.contractClauses}
               </Text>
-              <Text fontSize="xs" color="gray.500" mb={3} fontWeight="300">
+              <Text fontSize="xs" color="gray.500" mb={3} fontWeight="400">
                 {t.clientDetail.contractClausesHint}
               </Text>
               <VStack align="stretch" spacing={3}>
@@ -5604,18 +5568,17 @@ function EditContractVariables({
                         if (kind === 'forced') return;
                         setVars((v) => ({ ...v, [key]: e.target.checked ? 'yes' : '' }));
                       }}
-                      colorScheme="yellow"
                       alignItems="flex-start"
                     >
                       <Box>
                         <Text fontSize="sm" color="gray.700" fontWeight="500">
                           {copy.label}
                         </Text>
-                        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1} lineHeight="1.5">
+                        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1} lineHeight="1.5">
                           {copy.help}
                         </Text>
                         {kind === 'forced' && (
-                          <Text fontSize="xs" color="gray.400" fontWeight="300" mt={1}>
+                          <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
                             {t.clientDetail.clauseAlwaysOn(
                               typeLabel(portal.contract_template_key),
                             )}
@@ -5631,7 +5594,7 @@ function EditContractVariables({
                                   ? 'green.600'
                                   : 'gray.400'
                             }
-                            fontWeight="300"
+                            fontWeight="400"
                             mt={1}
                             data-testid="price-review-note"
                           >
@@ -5647,7 +5610,7 @@ function EditContractVariables({
                           </Text>
                         )}
                         {kind === 'stranded' && (
-                          <Text fontSize="xs" color="orange.600" fontWeight="300" mt={1}>
+                          <Text fontSize="xs" color="orange.600" fontWeight="400" mt={1}>
                             {t.clientDetail.clauseStranded}
                           </Text>
                         )}
@@ -5690,7 +5653,7 @@ function EditContractVariables({
               <Text fontSize="sm" fontWeight="500" color="orange.800" mb={1}>
                 {t.clientDetail.contractSaveConfirmHeading}
               </Text>
-              <Text fontSize="sm" color="orange.900" fontWeight="300" mb={4}>
+              <Text fontSize="sm" color="orange.900" fontWeight="400" mb={4}>
                 {/* Every field on the form, not just the edited ones: all of
                     them are posted, and the body is rebuilt from all of
                     them. */}
@@ -5842,7 +5805,7 @@ function ArchiveSection({
   };
   return (
     <Section title={t.clientDetail.archive.title} icon={FaEyeSlash}>
-      <Text fontSize="sm" color="gray.600" fontWeight="300" mb={4}>
+      <Text fontSize="sm" color="gray.600" fontWeight="400" mb={4}>
         {archivedAt ? t.clientDetail.archive.archivedBody(longDateOf(archivedAt)) : t.clientDetail.archive.body}
       </Text>
       {archivedAt ? (
@@ -5985,15 +5948,15 @@ function DangerZone({
       bg="white"
       border="1px solid"
       borderColor="red.100"
-      borderRadius="md"
+      borderRadius="sm"
       px={{ base: 5, md: 7 }}
       py={{ base: 5, md: 6 }}
       mt={2}
     >
-      <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="red.500" mb={4}>
+      <Text textStyle="adminSection" color="red.600" mb={3}>
         {t.clientDetail.sectionDangerZone}
       </Text>
-      <Text fontSize="sm" color="gray.600" mb={4} fontWeight="300">
+      <Text fontSize="sm" color="gray.600" mb={4} fontWeight="400">
         {t.clientDetail.dangerZoneBody}
       </Text>
       {!confirming && (

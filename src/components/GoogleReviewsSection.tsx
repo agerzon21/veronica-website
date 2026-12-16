@@ -433,7 +433,7 @@ const GoogleReviewsSection = () => {
             fontFamily="heading"
             fontWeight="300"
             fontStyle="italic"
-            fontSize={{ base: '1.5rem', md: '1.85rem' }}
+            fontSize="statementSmall"
             lineHeight="1.3"
             color="white"
           >

@@ -567,7 +567,7 @@ const IndividualPhoto: React.FC = () => {
                           // moved off the cool gray. Still display-only: no
                           // hover, no link, nothing clickable.
                           color="brand.mutedText"
-                          fontSize="0.625rem"
+                          fontSize="micro"
                           letterSpacing="0.12em"
                           mr="-0.12em"
                           px={2.5}

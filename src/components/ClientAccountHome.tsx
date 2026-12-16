@@ -218,11 +218,11 @@ export default function ClientAccountHome({
       <Box pt={HEADER_CLEARANCE}>
         {/* The portal's own welcome block, same markup and buttons. */}
         <Box px={6} py={{ base: 8, md: 10 }} textAlign="center">
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent" mb={3}>
+          <Text textStyle="portalLabel" color="brand.accent" mb={3}>
             Your Portal
           </Text>
           <Box w="40px" h="1px" bg="brand.accent" mx="auto" mb={5} />
-          <Text as="h1" fontSize={{ base: '2xl', md: '3xl' }} fontWeight="200" color="gray.800" letterSpacing="0.02em" m={0}>
+          <Text textStyle="portalTitle" as="h1" color="gray.800" m={0}>
             {data.client_name ? `Welcome, ${data.client_name}` : 'Welcome'}
           </Text>
           <VStack spacing={2} mt={5} mx="auto" align="center">
@@ -244,7 +244,7 @@ export default function ClientAccountHome({
         <VStack align="stretch" spacing={8} maxW="640px" mx="auto" px={6} pb={16}>
           {glance.length > 0 && (
             <Box bg="brand.surface" border="1px solid" borderColor="brand.accentBorder" borderRadius="md" px={5} py={4} data-testid="at-a-glance">
-              <Text fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentText" mb={2.5}>
+              <Text textStyle="portalLabelSmall" color="brand.accentText" mb={2.5}>
                 At a glance
               </Text>
               <VStack align="stretch" spacing={2}>
@@ -260,7 +260,7 @@ export default function ClientAccountHome({
 
           {packages.map((p) => (
             <Box key={p.key} bg="brand.surface" border="1px solid" borderColor="brand.accentBorder" borderRadius="md" px={5} py={4} data-testid="package-box">
-              <Text fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentText" mb={2.5}>
+              <Text textStyle="portalLabelSmall" color="brand.accentText" mb={2.5}>
                 Your package: {p.names}
               </Text>
               <VStack align="stretch" spacing={1.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -285,7 +285,7 @@ export default function ClientAccountHome({
 
           {upcoming.length > 0 && (
             <VStack align="stretch" spacing={3}>
-              <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500">
+              <Text textStyle="portalLabel" color="gray.500">
                 {past.length > 0 ? 'Upcoming sessions' : 'Your sessions'}
               </Text>
               {upcoming.map(card)}
@@ -293,7 +293,7 @@ export default function ClientAccountHome({
           )}
           {past.length > 0 && (
             <VStack align="stretch" spacing={3}>
-              <Text fontSize="xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="gray.500">
+              <Text textStyle="portalLabel" color="gray.500">
                 {upcoming.length > 0 ? 'Past sessions' : 'Your sessions'}
               </Text>
               {past.map(card)}

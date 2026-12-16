@@ -14,23 +14,16 @@ import FaClock from '../icons/fa/FaClock';
 export function GalleryTitle({ heading }: { heading: string }) {
   return (
     <>
-      <Text
-        fontSize="xs"
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing="0.25em"
+      <Text textStyle="portalLabel"
         color="brand.accent"
         mb={3}
       >
         Private Gallery
       </Text>
       <Box w="40px" h="1px" bg="brand.accent" mx="auto" mb={5} />
-      <Text
+      <Text textStyle="portalTitle"
         as="h1"
-        fontSize={{ base: '2xl', md: '3xl' }}
-        fontWeight="200"
         color="gray.800"
-        letterSpacing="0.02em"
         mb={2}
         m={0}
       >

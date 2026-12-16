@@ -11,6 +11,8 @@ import FaTerminal from '../icons/fa/FaTerminal';
 import CTAButton from './ui/CTAButton';
 import RebuildSiteButton from './ui/RebuildSiteButton';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * The "Integrations" tab in /admin: Instagram, WhatsApp, rebuilds and the
@@ -40,24 +42,8 @@ const VERCEL_ENV_LINK =
 const AdminIntegrations = ({ adminPassword }: Props) => {
   const { t } = useAdminLang();
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      <VStack align="flex-start" spacing={1} mb={8}>
-        <Text
-          fontSize="xs"
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing="0.25em"
-          color="brand.accent"
-        >
-          {t.common.adminKicker}
-        </Text>
-        <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-          {t.nav.integrations}
-        </Text>
-        <Text fontSize="sm" color="gray.500" fontWeight="300">
-          {t.integrations.subtitle}
-        </Text>
-      </VStack>
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader title={t.nav.integrations} sub={t.integrations.subtitle} />
 
       {/* The sales tax cards moved to Menu, Taxes (AdminTax.tsx). One line
           here so the old place still points at the new one. */}
@@ -195,12 +181,8 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
             <Icon as={FaWhatsapp} boxSize={5} />
           </Flex>
           <VStack align="flex-start" spacing={0}>
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.2em' }}
-              color="brand.accent"
+            <Text textStyle="fieldLabel"
+              color="brand.accentText"
             >
               {t.integrations.kicker}
             </Text>
@@ -211,27 +193,23 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
         </HStack>
         <HStack spacing={2}>
           {badge && (
-            <Badge fontSize="0.65rem" textTransform="none" fontWeight="500" colorScheme={badge.tone}>
+            <Badge colorScheme={badge.tone}>
               {badge.label}
             </Badge>
           )}
-          <IconButton
-            aria-label={t.integrations.whatsappRefreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={3} />}
-            size="xs"
-            variant="ghost"
+          <AdminIconButton icon={FaSyncAlt} label={t.integrations.whatsappRefreshAria} iconSize={3}
             isLoading={loading}
             onClick={() => void load()}
           />
         </HStack>
       </Flex>
 
-      <Text fontSize="sm" color="gray.600" fontWeight="300" mb={5}>
+      <Text fontSize="sm" color="gray.600" fontWeight="400" mb={5}>
         {t.integrations.whatsappIntro}
       </Text>
 
       {loading && !status ? (
-        <Text fontSize="sm" color="gray.500" fontWeight="300">{t.integrations.whatsappChecking}</Text>
+        <Text fontSize="sm" color="gray.500" fontWeight="400">{t.integrations.whatsappChecking}</Text>
       ) : error ? (
         <Flex align="center" gap={2} bg="red.50" border="1px solid" borderColor="red.200" borderRadius="sm" px={3} py={2}>
           <Icon as={FaExclamationTriangle} color="red.500" boxSize={3.5} />
@@ -241,7 +219,7 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
         <VStack align="stretch" spacing={5}>
           {/* Credentials, split by what each half does */}
           <Box>
-            <Text fontSize="2xs" textTransform="uppercase" letterSpacing="0.15em" color="gray.500" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.integrations.whatsappEnvTitle}
             </Text>
             <Stack direction={{ base: 'column', md: 'row' }} spacing={{ base: 3, md: 8 }}>
@@ -262,7 +240,7 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
 
           {/* The URL Meta has to be pointed at */}
           <Box>
-            <Text fontSize="2xs" textTransform="uppercase" letterSpacing="0.15em" color="gray.500" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.integrations.whatsappWebhookTitle}
             </Text>
             <Flex
@@ -272,26 +250,22 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
               <Text fontSize="xs" fontFamily="mono" color="gray.700" wordBreak="break-all" flex="1" minW={0}>
                 {status.webhookUrl}
               </Text>
-              <IconButton
-                aria-label={t.integrations.whatsappCopyAria}
-                icon={<Icon as={copied ? FaCheck : FaCopy} boxSize={3} />}
-                size="xs"
-                variant="ghost"
+              <AdminIconButton icon={copied ? FaCheck : FaCopy} label={t.integrations.whatsappCopyAria} iconSize={3}
                 onClick={() => void copyWebhook()}
               />
             </Flex>
-            <Text fontSize="xs" color="gray.500" fontWeight="300" mt={2}>
+            <Text fontSize="xs" color="gray.500" fontWeight="400" mt={2}>
               {t.integrations.whatsappWebhookHelp}
             </Text>
           </Box>
 
           {/* Whether anything is actually flowing */}
           <Box>
-            <Text fontSize="2xs" textTransform="uppercase" letterSpacing="0.15em" color="gray.500" mb={2}>
+            <Text textStyle="fieldLabel" color="gray.500" mb={2}>
               {t.integrations.whatsappTrafficTitle}
             </Text>
             {status.messages === 0 ? (
-              <Text fontSize="xs" color="gray.500" fontWeight="300">
+              <Text fontSize="xs" color="gray.500" fontWeight="400">
                 {t.integrations.whatsappNothingYet}
               </Text>
             ) : (
@@ -300,13 +274,13 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
                   <Text fontSize="sm" color="gray.700" fontWeight="400">
                     {t.integrations.whatsappThreads(status.threads)}
                   </Text>
-                  <Text fontSize="sm" color="gray.400">&middot;</Text>
+                  <Text fontSize="sm" color="gray.500">&middot;</Text>
                   <Text fontSize="sm" color="gray.700" fontWeight="400">
                     {t.integrations.whatsappMessages(status.messages)}
                   </Text>
                   {status.linkedThreads > 0 && (
                     <>
-                      <Text fontSize="sm" color="gray.400">&middot;</Text>
+                      <Text fontSize="sm" color="gray.500">&middot;</Text>
                       <Text fontSize="sm" color="gray.700" fontWeight="400">
                         {t.integrations.whatsappLinked(status.linkedThreads)}
                       </Text>
@@ -314,12 +288,12 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
                   )}
                 </HStack>
                 {when(status.lastInboundAt) && (
-                  <Text fontSize="xs" color="gray.500" fontWeight="300">
+                  <Text fontSize="xs" color="gray.500" fontWeight="400">
                     {t.integrations.whatsappLastIn}: {when(status.lastInboundAt)}
                   </Text>
                 )}
                 {when(status.lastOutboundAt) && (
-                  <Text fontSize="xs" color="gray.500" fontWeight="300">
+                  <Text fontSize="xs" color="gray.500" fontWeight="400">
                     {t.integrations.whatsappLastOut}: {when(status.lastOutboundAt)}
                   </Text>
                 )}
@@ -332,7 +306,7 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
             <Text fontSize="xs" fontWeight="500" color="gray.700" mb={1}>
               {t.integrations.whatsappDecisionTitle}
             </Text>
-            <Text fontSize="xs" color="gray.600" fontWeight="300" lineHeight="1.7">
+            <Text fontSize="xs" color="gray.600" fontWeight="400" lineHeight="1.7">
               {t.integrations.whatsappDecisionBody}
             </Text>
           </Box>
@@ -360,7 +334,7 @@ function RebuildCard({ adminPassword }: { adminPassword: string }) {
       maxW="720px"
       mt={6}
     >
-      <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" mb={4} mt={0}>
+      <Text as="h2" textStyle="adminSection" mb={4} mt={0}>
         {t.rebuild.title}
       </Text>
       <RebuildSiteButton adminPassword={adminPassword} />
@@ -499,14 +473,13 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
               {t.integrations.configTitle}
             </Text>
             {environment && (
-              <Badge fontSize="0.65rem" textTransform="none" fontWeight="400" colorScheme="gray">
+              <Badge colorScheme="gray">
                 {t.integrations.configEnvLabel}: {environment}
               </Badge>
             )}
             {checks && (
               <>
                 <Badge
-                  fontSize="0.65rem" textTransform="none" fontWeight="500"
                   colorScheme={
                     broken.some((b) => b.severity === 'critical')
                       ? 'red'
@@ -520,14 +493,14 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                     : t.integrations.configBroken(broken.length)}
                 </Badge>
                 {covered.length > 0 && (
-                  <Badge fontSize="0.65rem" textTransform="none" fontWeight="400" colorScheme="gray">
+                  <Badge colorScheme="gray">
                     {t.integrations.configCovered(covered.length)}
                   </Badge>
                 )}
               </>
             )}
           </HStack>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
+          <Text fontSize="sm" color="gray.500" fontWeight="400">
             {t.integrations.configSubtitle}
           </Text>
 
@@ -584,12 +557,7 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                 <Text fontSize="xs" fontWeight="500" color="gray.700">
                   {t.integrations.webhookTitle}
                 </Text>
-                <Badge
-                  fontSize="0.65rem"
-                  textTransform="none"
-                  fontWeight="500"
-                  colorScheme={webhook.state === 'ok' ? 'green' : webhook.state === 'unknown' ? 'gray' : 'orange'}
-                >
+                <Badge colorScheme={webhook.state === 'ok' ? 'green' : webhook.state === 'unknown' ? 'gray' : 'orange'}>
                   {webhook.state === 'ok'
                     ? t.integrations.webhookOk
                     : webhook.state === 'no-endpoint'
@@ -604,12 +572,12 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                 </Badge>
               </HStack>
               {webhook.note && webhook.state !== 'ok' && (
-                <Text fontSize="xs" color="gray.700" fontWeight="300" lineHeight="1.5" mb={webhook.missing.length > 0 ? 2 : 0}>
+                <Text fontSize="xs" color="gray.700" fontWeight="400" lineHeight="1.5" mb={webhook.missing.length > 0 ? 2 : 0}>
                   {webhook.note}
                 </Text>
               )}
               {webhook.versions && (webhook.versions.account || webhook.versions.webhook) && (
-                <Text fontSize="xs" color="gray.600" fontWeight="300" mt={1.5}>
+                <Text fontSize="xs" color="gray.600" fontWeight="400" mt={1.5}>
                   {t.integrations.stripeVersions(
                     webhook.versions.account ?? '?',
                     webhook.versions.webhook ?? t.integrations.stripeVersionDefault,
@@ -626,7 +594,7 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                       </Text>
                     ))}
                   </VStack>
-                  <Text fontSize="xs" color="gray.600" fontWeight="300" lineHeight="1.5">
+                  <Text fontSize="xs" color="gray.600" fontWeight="400" lineHeight="1.5">
                     {t.integrations.webhookMissingHelp}
                   </Text>
                 </>
@@ -634,18 +602,12 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
             </Box>
           )}
         </Box>
-        <IconButton
-          aria-label={t.integrations.configRefreshAria}
-          icon={<Icon as={FaSyncAlt} boxSize={3.5} />}
+        <AdminIconButton icon={FaSyncAlt} label={t.integrations.configRefreshAria} iconSize={3.5}
           onClick={load}
-          variant="ghost" size="sm" minW="44px" minH="44px"
-          color="gray.400" _hover={{ color: 'brand.accent' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-          flexShrink={0}
         />
       </Flex>
 
-      {loading && <Text fontSize="sm" color="gray.400" fontWeight="300" mt={3}>…</Text>}
+      {loading && <Text fontSize="sm" color="gray.500" fontWeight="400" mt={3}>…</Text>}
       {error && <Text fontSize="sm" color="red.600" mt={3}>{error}</Text>}
 
       {checks && (
@@ -671,13 +633,13 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                   <Text fontSize="xs" fontFamily="mono" color="gray.800" fontWeight="500">
                     {c.key}
                   </Text>
-                  <Badge fontSize="0.6rem" textTransform="none" fontWeight="400" colorScheme={toneFor(c.severity)}>
+                  <Badge colorScheme={toneFor(c.severity)}>
                     {labelFor(c.severity)}
                   </Badge>
                   <Text
                     fontSize="xs"
                     color={c.set ? 'green.600' : c.fallback !== null ? 'gray.400' : 'gray.500'}
-                    fontWeight="300"
+                    fontWeight="400"
                   >
                     {c.set
                       ? t.integrations.configSet
@@ -686,14 +648,14 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
                         : t.integrations.configNotSet}
                   </Text>
                 </HStack>
-                <Text fontSize="xs" color="gray.600" fontWeight="300">{c.purpose}</Text>
+                <Text fontSize="xs" color="gray.600" fontWeight="400">{c.purpose}</Text>
                 {!c.set && c.fallback !== null && (
-                  <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1}>
+                  <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
                     {c.fallback}
                   </Text>
                 )}
                 {!c.set && c.fallback === null && (
-                  <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1}>
+                  <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
                     {c.ifMissing}
                   </Text>
                 )}
@@ -839,12 +801,8 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
             <Icon as={FaInstagram} boxSize={5} />
           </Flex>
           <VStack align="flex-start" spacing={0}>
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.2em' }}
-              color="brand.accent"
+            <Text textStyle="fieldLabel"
+              color="brand.accentText"
             >
               {t.integrations.kicker}
             </Text>
@@ -858,11 +816,11 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
 
       {/* Status detail row */}
       {loading ? (
-        <Text fontSize="sm" color="gray.500" fontWeight="300">{t.integrations.checkingStatus}</Text>
+        <Text fontSize="sm" color="gray.500" fontWeight="400">{t.integrations.checkingStatus}</Text>
       ) : status ? (
         <StatusDetail status={status} />
       ) : (
-        <Text fontSize="sm" color="red.500" fontWeight="300">
+        <Text fontSize="sm" color="red.500" fontWeight="400">
           {t.integrations.couldNotReadStatus}
         </Text>
       )}
@@ -892,12 +850,8 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
       <Box mt={6} pt={5} borderTop="1px solid" borderColor="gray.100">
         <Flex align="center" gap={2} mb={3}>
           <Icon as={FaTerminal} boxSize={3} color="brand.accent" />
-          <Text
-            fontSize={{ base: 'xs', md: '2xs' }}
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing={{ base: '0.15em', md: '0.2em' }}
-            color="brand.accent"
+          <Text textStyle="fieldLabel"
+            color="brand.accentText"
           >
             {t.integrations.howToRotate}
           </Text>
@@ -986,6 +940,7 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
         <CTAButton
           href={VERCEL_ENV_LINK}
           newTab
+          wrapText
           icon={FaExternalLinkAlt}
           variant="outline"
           size="sm"
@@ -997,7 +952,7 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
 
       {/* Reassurance footnote */}
       <Box mt={6} pt={5} borderTop="1px solid" borderColor="gray.100">
-        <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.7">
+        <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.7">
           <strong style={{ color: '#4a5568' }}>{t.integrations.autoReminderLabel}</strong>{t.integrations.autoReminderBody}
         </Text>
       </Box>
@@ -1007,25 +962,15 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
 
 function StatusBadge({ status }: { status: IgStatus['status'] }) {
   const { t } = useAdminLang();
-  const config: Record<IgStatus['status'], { color: string; bg: string; label: string }> = {
-    fresh:   { color: 'green.700',  bg: 'green.100',  label: t.integrations.status.fresh },
-    aging:   { color: 'orange.700', bg: 'orange.100', label: t.integrations.status.aging },
-    overdue: { color: 'red.700',    bg: 'red.100',    label: t.integrations.status.overdue },
-    unknown: { color: 'gray.600',   bg: 'gray.100',   label: t.integrations.status.unknown },
+  const config: Record<IgStatus['status'], { tone: string; label: string }> = {
+    fresh:   { tone: 'green', label: t.integrations.status.fresh },
+    aging:   { tone: 'orange', label: t.integrations.status.aging },
+    overdue: { tone: 'red', label: t.integrations.status.overdue },
+    unknown: { tone: 'gray', label: t.integrations.status.unknown },
   };
   const c = config[status];
   return (
-    <Badge
-      bg={c.bg}
-      color={c.color}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      letterSpacing={{ base: '0.08em', md: '0.1em' }}
-      textTransform="uppercase"
-      px={2.5}
-      py={1}
-      borderRadius="sm"
-    >
+    <Badge colorScheme={c.tone}>
       {c.label}
     </Badge>
   );
@@ -1087,7 +1032,7 @@ function StatusDetail({ status }: { status: IgStatus }) {
         </Text>
       )}
       {status.userId && (
-        <Text fontSize="xs" color="gray.500" fontWeight="300">
+        <Text fontSize="xs" color="gray.500" fontWeight="400">
           {t.integrations.instagramUserIdLabel}{' '}
           <Text as="span" fontFamily="'SFMono-Regular', Menlo, Consolas, monospace">
             {status.userId}

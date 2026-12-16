@@ -147,7 +147,7 @@ export function SalesTaxReportCard({ adminPassword }: { adminPassword: string })
       p={{ base: 5, md: 7 }}
       mt={6}
     >
-      <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" m={0} mb={2}>
+      <Text as="h2" textStyle="adminSection" m={0} mb={2}>
         {t.integrations.taxReportTitle}
       </Text>
       <Text fontSize="sm" color="gray.600" mb={4}>
@@ -185,19 +185,19 @@ export function SalesTaxReportCard({ adminPassword }: { adminPassword: string })
             </Flex>
             <Flex gap={{ base: 4, md: 8 }} mt={2} wrap="wrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               <Box>
-                <Text fontSize="2xs" color="gray.500" textTransform="uppercase" letterSpacing="0.1em">
+                <Text textStyle="fieldLabel" color="gray.500">
                   {t.integrations.taxReportGross}
                 </Text>
                 <Text fontSize="sm" color="gray.800">{usd(q.grossSales)}</Text>
               </Box>
               <Box>
-                <Text fontSize="2xs" color="gray.500" textTransform="uppercase" letterSpacing="0.1em">
+                <Text textStyle="fieldLabel" color="gray.500">
                   {t.integrations.taxReportTaxable}
                 </Text>
                 <Text fontSize="sm" color="gray.800">{usd(q.taxableSales)}</Text>
               </Box>
               <Box>
-                <Text fontSize="2xs" color="gray.500" textTransform="uppercase" letterSpacing="0.1em">
+                <Text textStyle="fieldLabel" color="gray.500">
                   {t.integrations.taxReportTax}
                 </Text>
                 <Text fontSize="sm" color="gray.900" fontWeight="600">{usd(q.tax)}</Text>
@@ -348,7 +348,7 @@ export function SalesTaxLicenseCard({
       data-testid="sales-tax-licence-card"
     >
       <HStack justify="space-between" mb={4}>
-        <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" m={0}>
+        <Text as="h2" textStyle="adminSection" m={0}>
           {t.integrations.licTitle}
         </Text>
         {lic && (

@@ -1,11 +1,12 @@
 import SubTabButton from './ui/SubTabButton';
-import { Box, Flex, FormControl, FormLabel, Select, Text, VStack } from '@chakra-ui/react';
+import { Box, Flex, FormControl, FormLabel, Select, Text, } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaComments from '../icons/fa/FaComments';
 import FaDatabase from '../icons/fa/FaDatabase';
 import AdminAssistantChat from './AdminAssistantChat';
 import AdminAssistantData from './AdminAssistantData';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
 
 /**
  * "Assistant" tab in /admin, two internal sub-tabs:
@@ -93,38 +94,11 @@ const AdminAssistant = ({ adminPassword }: Props) => {
     c.contact_name || c.contact_handle || c.external_user_id;
 
   return (
-    <Box maxW="1200px" mx="auto">
-      {/* Tab header, title + language toggle. Stack on mobile so
-          the toggle doesn't orphan to a second wrapped row. */}
-      <Flex
-        direction={{ base: 'row', md: 'row' }}
-        align={{ base: 'flex-start', md: 'flex-start' }}
-        justify="space-between"
-        gap={{ base: 3, md: 4 }}
-        mb={{ base: 4, md: 4 }}
-      >
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.assistant.tabTitle}
-          </Text>
-          {/* Concise subtitle that stays on one line at 375px so the
-              header doesn't eat two extra rows of vertical space on
-              mobile, every pixel matters when the chat + composer
-              need to fit above the bottom nav. */}
-          <Text fontSize={{ base: 'xs', md: 'sm' }} color="gray.500" fontWeight="300" noOfLines={1}>
-            {t.assistant.subtitle}
-          </Text>
-        </VStack>
-      </Flex>
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.assistant.tabTitle}
+        sub={t.assistant.subtitle}
+      />
 
       {/* Sub-tab strip. Full-width flex on mobile so each tab gets an
           equal (bigger) tap target and thumbs don't need to aim at a
@@ -176,7 +150,7 @@ const AdminAssistant = ({ adminPassword }: Props) => {
               <Text
                 fontSize="xs"
                 color="gray.500"
-                fontWeight="300"
+                fontWeight="400"
                 mt={1}
                 display={{ base: 'none', md: 'block' }}
               >

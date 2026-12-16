@@ -47,7 +47,7 @@ const RebuildSiteButton = ({
   const line = siteUpdateLine(t, site);
   const body = (
     <>
-      <Text fontSize="xs" color={line.color} fontWeight="300" maxW={{ base: '100%', md: '52ch' }} data-testid="site-update-line">
+      <Text fontSize="xs" color={line.color} fontWeight="400" maxW={{ base: '100%', md: '52ch' }} data-testid="site-update-line">
         {line.text}
       </Text>
       {building && <SiteUpdateBar progress={site.progress} />}
@@ -67,7 +67,7 @@ const RebuildSiteButton = ({
 
   return (
     <VStack align="stretch" spacing={3}>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="52ch">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="52ch">
         {t.rebuild.subtitle}
       </Text>
       <Box>{button}</Box>

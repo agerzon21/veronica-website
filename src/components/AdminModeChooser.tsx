@@ -1,8 +1,8 @@
-import { Box, VStack, Text, SimpleGrid, Icon, Flex } from '@chakra-ui/react';
+import { Box, VStack, Text, SimpleGrid, Icon, } from '@chakra-ui/react';
 import FaFileSignature from '../icons/fa/FaFileSignature';
 import FaImages from '../icons/fa/FaImages';
-import AdminBackButton from './ui/AdminBackButton';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
 
 interface Props {
   onPick: (mode: 'full' | 'gallery') => void;
@@ -13,27 +13,11 @@ const AdminModeChooser = ({ onPick, onCancel }: Props) => {
   const { t } = useAdminLang();
   return (
     <Box maxW="900px" mx="auto" px={{ base: 4, md: 6 }} py={{ base: 6, md: 8 }}>
-      {/* Back sits WITH the heading, not alone above it.
-          AdminBackButton paints nothing (transparent background and border),
-          so a Flex whose only child is one meant a small grey chevron hanging
-          in white space with 32px of nothing under it. These three screens
-          also render no tab strip and no bottom bar, so that chevron was the
-          only navigation on the whole page. Same band as the client screen. */}
-      <Flex align="flex-start" gap={{ base: 2, md: 3 }} mb={8} pt={1}>
-        {/* The button pulls itself 8px left to optically align its chevron;
-            the band supplies the padding for that to cancel against. */}
-        <Box pl={2} flexShrink={0}>
-          <AdminBackButton onClick={onCancel} label={t.common.back} />
-        </Box>
-        <Box flex="1" minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.modeChooser.kicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0} mt={0.5}>
-            {t.modeChooser.title}
-          </Text>
-        </Box>
-      </Flex>
+      <AdminPageHeader
+        title={t.modeChooser.title}
+        onBack={onCancel}
+        backLabel={t.common.back}
+      />
 
       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
         <Card
@@ -98,7 +82,7 @@ function Card({
         <Text fontSize="lg" fontWeight="500" color="gray.800">
           {title}
         </Text>
-        <Text fontSize="sm" color="gray.600" lineHeight="1.6" fontWeight="300">
+        <Text fontSize="sm" color="gray.600" lineHeight="1.6" fontWeight="400">
           {description}
         </Text>
       </VStack>

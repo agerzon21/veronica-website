@@ -1540,11 +1540,7 @@ const PortalHeader = ({
             lineHeight="1.15"
             sx={{ [RAIL_AT]: { display: 'none' } }}
           >
-            <Text
-              fontSize="2xs"
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing="0.18em"
+            <Text textStyle="portalLabelSmall"
               color={retainerOutstanding || progress?.overdue ? 'red.600' : 'brand.accentText'}
             >
               {retainerOutstanding ? 'Retainer' : 'Balance'}
@@ -2495,11 +2491,7 @@ function PhoneMenuPanel({
       transition={`opacity ${MENU_FADE} ease, visibility ${MENU_FADE} ease`}
       sx={{ ...STILL, [DESKTOP_AT]: { display: 'none' } }}
     >
-      <Text
-        fontSize="2xs"
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing="0.18em"
+      <Text textStyle="portalLabelSmall"
         color="gray.500"
         px={4}
         pt={3}
@@ -2645,11 +2637,7 @@ function DesktopMenuPanel({
       transition={`opacity ${MENU_FADE} ease, visibility ${MENU_FADE} ease`}
       sx={{ ...STILL, [DESKTOP_AT]: { display: 'block' } }}
     >
-      <Text
-        fontSize="2xs"
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing="0.18em"
+      <Text textStyle="portalLabelSmall"
         color="gray.500"
         px={2}
         pt={1}
@@ -3044,11 +3032,7 @@ function ProgressPanel({
       role="menu"
       aria-label="Your booking"
     >
-      <Text
-        fontSize="2xs"
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing="0.18em"
+      <Text textStyle="portalLabelSmall"
         color="gray.500"
         px={4}
         pt={3}
@@ -3107,9 +3091,7 @@ function ProgressPanel({
                   {s.label}
                 </Text>
                 {s.detail && (
-                  <Text
-                    fontSize="xs"
-                    fontWeight="300"
+                  <Text textStyle="portalNote"
                     color={s.tone === 'overdue' ? 'red.600' : 'gray.600'}
                     mt="2px"
                   >
@@ -3161,7 +3143,7 @@ function ProgressPanel({
                 sx={{ WebkitTapHighlightColor: 'transparent' }}
               >
                 <Box w="26px" flexShrink={0} />
-                <Text fontSize="sm" fontWeight="300" color="gray.700">
+                <Text textStyle="portalBody" color="gray.700">
                   {row.label}
                 </Text>
               </Flex>

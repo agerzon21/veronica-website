@@ -9,6 +9,7 @@ import CTAButton from './ui/CTAButton';
 import AdminBackButton from './ui/AdminBackButton';
 import { useAdminLang } from '../i18n/admin';
 import { partWord } from '../utils/seriesWords';
+import AdminNotice from './ui/AdminNotice';
 
 /**
  * Journal post editor, create + edit share this one form. When
@@ -383,7 +384,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
         </HStack>
       </Flex>
 
-      <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0} mb={2}>
+      <Text as="h1" textStyle="adminTitle" m={0} mb={2}>
         {postId ? t.journal.editorEditTitle : t.journal.editorNewTitle}
       </Text>
       {existingSlug && form.status === 'published' && (
@@ -397,7 +398,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
             href={`/journal/${existingSlug}`}
             target="_blank"
             rel="noopener noreferrer"
-            color="brand.accent"
+            color="brand.accentText"
             display="inline-flex"
             alignItems="center"
             gap={1}
@@ -411,9 +412,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
       )}
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       <VStack spacing={5} align="stretch">
@@ -607,32 +606,24 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
                 </Text>
               ) : seriesMarker ? (
                 <HStack spacing={2} align="baseline" flexWrap="wrap">
-                  <Text fontSize="xs" color="gray.500" fontWeight="300">
+                  <Text fontSize="xs" color="gray.500" fontWeight="400">
                     {t.journalEditor.seriesPreviewPrefix}
                   </Text>
-                  <Text
-                    fontSize={{ base: 'xs', md: '2xs' }}
-                    textTransform="uppercase"
-                    letterSpacing="0.22em"
-                    color="brand.accent"
-                    fontWeight="500"
+                  <Text textStyle="fieldLabel"
+                    color="brand.accentText"
                   >
                     {seriesMarker}
                   </Text>
                 </HStack>
               ) : (
-                <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5">
+                <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5">
                   {t.journalEditor.seriesNotYetVisible}
                 </Text>
               )}
 
               {activeSeries && activeSeries.members.length > 0 && (
                 <Box>
-                  <Text
-                    fontSize={{ base: 'xs', md: '2xs' }}
-                    fontWeight="500"
-                    textTransform="uppercase"
-                    letterSpacing={{ base: '0.15em', md: '0.22em' }}
+                  <Text textStyle="fieldLabel"
                     color="gray.500"
                     mb={2}
                   >
@@ -643,23 +634,23 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
                       <HStack key={m.id} spacing={2} align="baseline" flexWrap="wrap">
                         <Text
                           fontSize="xs"
-                          color="brand.accent"
+                          color="brand.accentText"
                           fontWeight="500"
                           minW="16px"
                           flexShrink={0}
                         >
                           {m.part != null ? m.part : '·'}
                         </Text>
-                        <Text fontSize="xs" color="gray.700" fontWeight="300">
+                        <Text fontSize="xs" color="gray.700" fontWeight="400">
                           {m.title}
                         </Text>
                         {m.id === postId && (
-                          <Text fontSize="xs" color="gray.500" fontWeight="300">
+                          <Text fontSize="xs" color="gray.500" fontWeight="400">
                             ({t.journalEditor.seriesThisPost})
                           </Text>
                         )}
                         {m.status !== 'published' && (
-                          <Text fontSize="xs" color="orange.600" fontWeight="300">
+                          <Text fontSize="xs" color="orange.600" fontWeight="400">
                             ({t.journalEditor.seriesDraftNote})
                           </Text>
                         )}
@@ -682,17 +673,13 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
             borderColor="red.200"
             borderRadius="sm"
           >
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.22em' }}
+            <Text textStyle="fieldLabel"
               color="red.700"
               mb={2}
             >
               {t.journalEditor.dangerZone}
             </Text>
-            <Text fontSize="xs" color="gray.700" fontWeight="300" mb={4} lineHeight="1.6">
+            <Text fontSize="xs" color="gray.700" fontWeight="400" mb={4} lineHeight="1.6">
               {t.journalEditor.dangerZoneBody}
             </Text>
             <CTAButton
@@ -723,10 +710,6 @@ const inputStyles = {
   borderColor: 'gray.300',
   fontSize: { base: 'md', md: 'sm' },
   _hover: { borderColor: 'gray.400' },
-  _focus: {
-    borderColor: 'brand.accent',
-    boxShadow: '0 0 0 1px #c9a96e',
-  },
 } as const;
 
 function Field({
@@ -746,11 +729,7 @@ function Field({
     <Box flex={flex}>
       <Flex align="baseline" gap={2} mb={1.5}>
         <Text
-          fontSize={{ base: 'xs', md: '2xs' }}
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing={{ base: '0.15em', md: '0.22em' }}
-          color="brand.accent"
+          textStyle="fieldLabel"
         >
           {label}
           {required && (
@@ -760,7 +739,7 @@ function Field({
       </Flex>
       {children}
       {help && (
-        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1.5} lineHeight="1.5">
+        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1.5} lineHeight="1.5">
           {help}
         </Text>
       )}

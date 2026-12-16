@@ -644,7 +644,7 @@ const Contact = () => {
   // a colour-blind visitor cannot read as an error at all.
   const errorLine = (field: FieldName) =>
     state[field] === 'error' && (
-      <Flex id={`${field}-err`} align="center" gap="6px" mt={3} fontSize="13px" color="red.600">
+      <Flex id={`${field}-err`} align="center" gap="6px" mt={3} fontSize="note" color="red.600">
         <Box as="svg" flex="none" w="14px" h="14px" viewBox="0 0 14 14" aria-hidden="true">
           <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" strokeWidth="1.2" />
           <path d="M7 3.8v4M7 9.6v.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -762,7 +762,7 @@ const Contact = () => {
                     minH="44px"
                     px={3.5}
                     color="white"
-                    fontSize="10px"
+                    fontSize="micro"
                     letterSpacing="0.16em"
                     textTransform="uppercase"
                     textShadow="0 1px 6px rgba(0,0,0,0.5)"
@@ -787,14 +787,14 @@ const Contact = () => {
                     Remove
                   </Flex>
                   <Box position="absolute" left={0} right={0} bottom={0} zIndex={1} px={5} py={4}>
-                    <Text fontSize="10px" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentSoft">
+                    <Text fontSize="micro" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentSoft">
                       Your package
                     </Text>
                     <Text fontFamily="heading" fontWeight="400" fontSize="28px" lineHeight="1.1" color="white" mt={1} textShadow="0 2px 14px rgba(0,0,0,0.45)">
                       {pkg.name}
                     </Text>
                     <Flex align="center" justify="space-between" gap={3} mt={1.5}>
-                      <Flex align="center" gap={2} minW={0} fontSize="13px" color="whiteAlpha.900">
+                      <Flex align="center" gap={2} minW={0} fontSize="note" color="whiteAlpha.900">
                         <Box as="span">{pkg.coverage}</Box>
                         {/* The same gold dot as the trust line further down,
                             rather than a typographic middot in the body colour,
@@ -814,7 +814,7 @@ const Contact = () => {
                         as="a"
                         href="/wedding-photography#packages"
                         flex="none"
-                        fontSize="10px"
+                        fontSize="micro"
                         letterSpacing="0.16em"
                         textTransform="uppercase"
                         color="white"
@@ -995,7 +995,7 @@ const Contact = () => {
                             alignItems="center"
                             minH={{ base: '44px', lg: '40px' }}
                             px={4}
-                            fontSize="12px"
+                            fontSize="note"
                             letterSpacing="0.1em"
                             textTransform="uppercase"
                             border="1px solid"
@@ -1036,7 +1036,7 @@ const Contact = () => {
                   >
                     <Box>
                       <Text as="label" htmlFor="date" sx={labelSx}>
-                        Preferred date <Text as="span" textTransform="none" letterSpacing="0.02em" fontSize="12px" color="brand.mutedText">optional</Text>
+                        Preferred date <Text as="span" textTransform="none" letterSpacing="0.02em" fontSize="note" color="brand.mutedText">optional</Text>
                       </Text>
                       {/* No tick on this one: the prototype gives the date
                           field none, and its own calendar mark already sits in
@@ -1098,7 +1098,7 @@ const Contact = () => {
                     </Box>
                     <Box>
                       <Text as="label" htmlFor="location" sx={labelSx}>
-                        Location <Text as="span" textTransform="none" letterSpacing="0.02em" fontSize="12px" color="brand.mutedText">optional</Text>
+                        Location <Text as="span" textTransform="none" letterSpacing="0.02em" fontSize="note" color="brand.mutedText">optional</Text>
                       </Text>
                       <FieldWrap state={state.location} tick>
                         <Input

@@ -134,7 +134,7 @@ export default function ConversationPeek({
                     <Text fontSize="sm" color="gray.800" lineHeight="1.55" whiteSpace="pre-wrap">
                       {m.body}
                     </Text>
-                    <Text fontSize="2xs" color="gray.400" mt={1}>
+                    <Text fontSize="2xs" color="gray.500" mt={1}>
                       {fmtAdminDateTime(m.sent_at, lang)}
                     </Text>
                   </Box>

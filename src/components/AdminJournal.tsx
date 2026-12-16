@@ -1,16 +1,16 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, IconButton,
-} from '@chakra-ui/react';
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, } from '@chakra-ui/react';
 import { useEffect, useState, type MouseEvent } from 'react';
 import FaBookOpen from '../icons/fa/FaBookOpen';
 import FaEdit from '../icons/fa/FaEdit';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaPlus from '../icons/fa/FaPlus';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import CTAButton from './ui/CTAButton';
 import RebuildSiteButton from './ui/RebuildSiteButton';
 import AdminJournalEditor from './AdminJournalEditor';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 /**
  * "Journal" tab in /admin, the entry point for creating + managing
@@ -108,44 +108,14 @@ const AdminJournal = ({ adminPassword, adminLevel }: Props) => {
   }
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header, title on the left with kicker + count, primary CTA
-          (+ New) inline to the right on every breakpoint. Refresh sits
-          as an icon-only round button next to New so both actions stay
-          reachable with a thumb. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.journal.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {posts ? t.journal.postCount(posts.length) : t.journal.subtitleEmpty}
-          </Text>
-        </VStack>
-
-        <HStack spacing={2} flexShrink={0}>
-          <IconButton
-            aria-label={t.journal.refreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={loadPosts}
-            variant="ghost"
-            size="md"
-            minW="44px"
-            minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-          <CTAButton
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.journal.tabTitle}
+        sub={posts ? t.journal.postCount(posts.length) : t.journal.subtitleEmpty}
+        onRefresh={loadPosts}
+        refreshLabel={t.journal.refreshAria}
+      >
+        <CTAButton
             onClick={() => setView({ kind: 'editor', id: null })}
             icon={FaPlus}
             variant="solid"
@@ -154,8 +124,7 @@ const AdminJournal = ({ adminPassword, adminLevel }: Props) => {
             <Box as="span" display={{ base: 'none', sm: 'inline' }}>{t.journal.newPost}</Box>
             <Box as="span" display={{ base: 'inline', sm: 'none' }}>{t.journal.newPostShort}</Box>
           </CTAButton>
-        </HStack>
-      </Flex>
+      </AdminPageHeader>
 
       {/* Rebuild sits on its own row rather than in the header group above.
           That header is `justify="space-between"` with a flexShrink={0} button
@@ -172,9 +141,7 @@ const AdminJournal = ({ adminPassword, adminLevel }: Props) => {
       </Box>
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading ? (
@@ -269,17 +236,7 @@ function PostRow({
         <HStack spacing={2} wrap="wrap">
           <StatusBadge status={post.status} />
           {post.session_type && (
-            <Badge
-              bg="gray.100"
-              color="gray.600"
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              letterSpacing={{ base: '0.15em', md: '0.1em' }}
-              textTransform="uppercase"
-              px={2}
-              py={0.5}
-              borderRadius="sm"
-            >
+            <Badge colorScheme="gray">
               {/* session_type is user-authored / DB data, not translated */}
               {post.session_type}
             </Badge>
@@ -288,19 +245,7 @@ function PostRow({
               badge here that says something about ANOTHER post, and after
               linking two entries it is the confirmation that it took. */}
           {post.series_slug && (
-            <Badge
-              bg="brand.surface"
-              color="brand.accent"
-              border="1px solid"
-              borderColor="brand.accentBorder"
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              letterSpacing={{ base: '0.15em', md: '0.1em' }}
-              textTransform="uppercase"
-              px={2}
-              py={0.5}
-              borderRadius="sm"
-            >
+            <Badge colorScheme="yellow">
               {post.series_part != null
                 ? t.journal.seriesPartBadge(post.series_part)
                 : t.journal.seriesBadge}
@@ -317,13 +262,13 @@ function PostRow({
           {post.title}
         </Text>
         {post.excerpt && (
-          <Text fontSize="xs" color="gray.500" fontWeight="300" noOfLines={1} w="100%">
+          <Text fontSize="xs" color="gray.500" fontWeight="400" noOfLines={1} w="100%">
             {post.excerpt}
           </Text>
         )}
         {/* Wrap (not HStack) so on narrow mobile the "Photos linked · Updated…"
             bits break to a second line instead of overflowing the card */}
-        <Wrap spacing={3} color="gray.500" fontWeight="300">
+        <Wrap spacing={3} color="gray.500" fontWeight="400">
           <Text fontSize={{ base: 'xs', md: '2xs' }} color={post.drive_folder_url ? 'gray.500' : 'orange.600'}>
             {post.drive_folder_url ? t.journal.photosLinked : t.journal.noPhotosYet}
           </Text>
@@ -376,21 +321,11 @@ function PostRow({
 function StatusBadge({ status }: { status: 'draft' | 'published' }) {
   const { t } = useAdminLang();
   const config = {
-    draft:     { bg: 'gray.100',  color: 'gray.600',  label: t.journal.statusDraft },
-    published: { bg: 'green.100', color: 'green.700', label: t.journal.statusPublished },
+    draft:     { tone: 'gray', label: t.journal.statusDraft },
+    published: { tone: 'green', label: t.journal.statusPublished },
   }[status];
   return (
-    <Badge
-      bg={config.bg}
-      color={config.color}
-      fontSize={{ base: 'xs', md: '2xs' }}
-      fontWeight="500"
-      letterSpacing={{ base: '0.15em', md: '0.1em' }}
-      textTransform="uppercase"
-      px={2}
-      py={0.5}
-      borderRadius="sm"
-    >
+    <Badge colorScheme={config.tone}>
       {config.label}
     </Badge>
   );
@@ -426,7 +361,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       <Text fontSize="md" fontWeight="500" color="gray.800" mb={2}>
         {t.journal.emptyTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
         {t.journal.emptyDescription}
       </Text>
       <CTAButton onClick={onNew} icon={FaPlus} variant="solid" size="sm">

@@ -370,7 +370,7 @@ function TimelineEntry({ post }: { post: PostSummary }) {
             <Text
               textStyle="metaCaption"
               color="brand.accentText"
-              fontSize="0.5625rem"
+              fontSize="micro"
               letterSpacing="0.1em"
               mr="-0.1em"
               mb={1}
@@ -633,7 +633,7 @@ same affordance, no interaction needed to see it. Querying hover
           />
           <Box
             as="span"
-            fontSize="0.7rem"
+            fontSize="note"
             lineHeight={1}
             transform="translateX(-4px)"
             opacity={0}

@@ -1,19 +1,19 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, IconButton,
-  Input, Select, FormControl, FormLabel, Collapse, Divider,
+  Box, VStack, HStack, Text, Flex, Badge, useToast, Spinner, Input, Select, FormControl, FormLabel, Collapse, Divider,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaCopy from '../icons/fa/FaCopy';
 import FaKey from '../icons/fa/FaKey';
 import FaSignOutAlt from '../icons/fa/FaSignOutAlt';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTrash from '../icons/fa/FaTrash';
 import FaUserPlus from '../icons/fa/FaUserPlus';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import AdminCard from './ui/AdminCard';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 /**
  * "Admin users" super-admin panel, who can sign in, at what level, and the
@@ -294,44 +294,20 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
   };
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs" fontWeight="500" textTransform="uppercase"
-            letterSpacing="0.25em" color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {isSuper ? t.users.tabTitle : t.users.selfTabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {!isSuper
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={isSuper ? t.users.tabTitle : t.users.selfTabTitle}
+        sub={!isSuper
               ? t.users.selfSubtitle
               : items
                 ? t.users.userCount(items.length)
                 : t.users.subtitle}
-          </Text>
-        </VStack>
-
-        <HStack spacing={2} flexShrink={0} display={isSuper ? undefined : 'none'}>
-          <IconButton
-            aria-label={t.users.refreshAria}
-            icon={<Icon as={FaSyncAlt} boxSize={4} />}
-            onClick={loadItems}
-            variant="ghost" size="md" minW="44px" minH="44px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          />
-        </HStack>
-      </Flex>
+        onRefresh={isSuper ? loadItems : undefined}
+        refreshLabel={t.users.refreshAria}
+      />
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {/* One-time password. Shown once, dismissed by hand, deliberately not a
@@ -341,7 +317,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
           <Text fontSize="sm" fontWeight="500" color="gray.800" mb={1}>
             {t.users.tempTitle}
           </Text>
-          <Text fontSize="sm" color="gray.600" fontWeight="300" mb={3}>
+          <Text fontSize="sm" color="gray.600" fontWeight="400" mb={3}>
             {t.users.tempBody}
           </Text>
           <HStack spacing={3} align="center" flexWrap="wrap">
@@ -384,38 +360,32 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
                   <Text fontSize="sm" fontWeight="500" color="gray.800">
                     {u.display_name || u.email}
                   </Text>
-                  <Badge
-                    fontSize="0.65rem" textTransform="none" fontWeight="500"
-                    colorScheme={u.level === 'super' ? 'purple' : 'gray'}
-                  >
+                  <Badge colorScheme={u.level === 'super' ? 'purple' : 'gray'}>
                     {u.level === 'super' ? t.users.levelSuper : t.users.levelAdmin}
                   </Badge>
                   {u.id === me && (
-                    <Badge
-                      fontSize="0.65rem" textTransform="none" fontWeight="500"
-                      bg="brand.accentSoft" color="brand.accentText"
-                    >
+                    <Badge colorScheme="yellow">
                       {t.users.you}
                     </Badge>
                   )}
                   {!u.is_active && (
-                    <Badge fontSize="0.65rem" textTransform="none" fontWeight="500" colorScheme="red">
+                    <Badge colorScheme="red">
                       {t.users.disabled}
                     </Badge>
                   )}
                 </HStack>
 
                 {u.display_name && (
-                  <Text fontSize="xs" color="gray.500" fontWeight="300">{u.email}</Text>
+                  <Text fontSize="xs" color="gray.500" fontWeight="400">{u.email}</Text>
                 )}
 
                 {u.env_backed && (
-                  <Text fontSize="xs" color="gray.400" fontWeight="300">
+                  <Text fontSize="xs" color="gray.500" fontWeight="400">
                     {t.users.envBackedHint}
                   </Text>
                 )}
 
-                <Text fontSize="xs" color="gray.500" fontWeight="300">
+                <Text fontSize="xs" color="gray.500" fontWeight="400">
                   {u.is_active && u.active_sessions > 0
                     ? t.users.signedInNow(u.active_sessions)
                     : u.last_login_at
@@ -460,7 +430,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
             <Flex justify="space-between" align="center" gap={3}>
               <VStack align="flex-start" spacing={0} minW={0}>
                 <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.addTitle}</Text>
-                <Text fontSize="xs" color="gray.500" fontWeight="300">
+                <Text fontSize="xs" color="gray.500" fontWeight="400">
                   {t.users.levelAdminHint}
                 </Text>
               </VStack>
@@ -487,7 +457,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
                 <FormControl>
                   <FormLabel fontSize="xs" color="gray.600" fontWeight="400" mb={1}>
                     {t.users.nameLabel}{' '}
-                    <Text as="span" color="gray.400">({t.users.nameOptional})</Text>
+                    <Text as="span" color="gray.500">({t.users.nameOptional})</Text>
                   </FormLabel>
                   <Input
                     value={newName} onChange={(e) => setNewName(e.target.value)}
@@ -507,7 +477,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
                     <option value="admin">{t.users.levelAdmin}</option>
                     <option value="super">{t.users.levelSuper}</option>
                   </Select>
-                  <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1}>
+                  <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1}>
                     {newLevel === 'super' ? t.users.levelSuperHint : t.users.levelAdminHint}
                   </Text>
                 </FormControl>
@@ -537,7 +507,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
           <Flex justify="space-between" align="center" gap={3}>
             <VStack align="flex-start" spacing={0} minW={0}>
               <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.othersTitle}</Text>
-              <Text fontSize="xs" color="gray.500" fontWeight="300">{t.users.othersBody}</Text>
+              <Text fontSize="xs" color="gray.500" fontWeight="400">{t.users.othersBody}</Text>
             </VStack>
             <Box flexShrink={0}>
               <CTAButton
@@ -556,7 +526,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
           <Flex justify="space-between" align="center" gap={3}>
             <VStack align="flex-start" spacing={0} minW={0}>
               <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.ownTitle}</Text>
-              <Text fontSize="xs" color="gray.500" fontWeight="300">{t.users.ownBody}</Text>
+              <Text fontSize="xs" color="gray.500" fontWeight="400">{t.users.ownBody}</Text>
             </VStack>
             {!ownOpen && (
               <CTAButton variant="outline" size="sm" icon={FaKey} onClick={() => setOwnOpen(true)}>
@@ -630,7 +600,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
           <Text fontSize="xs" fontWeight="500" color="gray.600" mb={1}>
             {t.users.recoveryTitle}
           </Text>
-          <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.7">
+          <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.7">
             {/* The environment variables back exactly two accounts, and they
                 are Alex's to manage. Anyone else gets the answer that actually
                 applies to them. */}

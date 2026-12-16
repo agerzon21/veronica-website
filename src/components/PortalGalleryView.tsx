@@ -174,15 +174,13 @@ export default function PortalGalleryView({
           as="section"
           px={{ base: 4, md: 8 }}
           pt={{ base: 8, md: 10 }}
-          pb={{ base: 10, md: 12 }}
+          pb="88px"
           textAlign="center"
           borderTop="1px solid"
           borderColor="brand.accentBorder"
         >
-          <Text
-            fontSize="sm"
+          <Text textStyle="portalBody"
             color="gray.600"
-            fontWeight="300"
             lineHeight="1.7"
             maxW="460px"
             mx="auto"

@@ -448,7 +448,7 @@ function SeriesSlide({
         <Text
           textAlign="center"
           color="white"
-          fontSize={{ base: '9px', md: '10px' }}
+          fontSize="micro"
           fontWeight="500"
           letterSpacing={{ base: '0.12em', md: '0.18em' }}
           textTransform="uppercase"
@@ -510,7 +510,7 @@ function JournalLabel({
     <Box
       alignSelf="flex-start"
       w="fit-content"
-      fontSize="10px"
+      fontSize="micro"
       fontWeight="500"
       letterSpacing="0.18em"
       textTransform="uppercase"
@@ -824,7 +824,7 @@ const Weddings = () => {
               <Text
                 fontFamily="heading"
                 fontWeight="300"
-                fontSize={{ base: '1.55rem', md: '2.15rem' }}
+                fontSize="statement"
                 lineHeight="1.55"
                 color="gray.800"
               >
@@ -1384,7 +1384,7 @@ const Weddings = () => {
                 <Text
                   fontFamily="heading"
                   fontWeight="300"
-                  fontSize={{ base: '14px', md: '13px' }}
+                  fontSize="detail"
                   lineHeight="1.15"
                   color="gray.800"
                 >
@@ -1428,7 +1428,7 @@ const Weddings = () => {
               <Text
                 fontFamily="heading"
                 fontWeight="300"
-                fontSize={{ base: '1.4rem', md: '1.7rem' }}
+                fontSize="statementSmall"
                 lineHeight="1.5"
                 color="gray.800"
               >

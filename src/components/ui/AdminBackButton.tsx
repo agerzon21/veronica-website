@@ -24,9 +24,11 @@ interface Props {
    * the one thing that changes is the colour pair.
    */
   onDark?: boolean;
+  /** Beside a page title, a phone shows the chevron alone so the title keeps its line. */
+  iconOnPhone?: boolean;
 }
 
-const AdminBackButton = ({ onClick, label = 'Back', 'aria-label': ariaLabel, onDark = false }: Props) => {
+const AdminBackButton = ({ onClick, label = 'Back', 'aria-label': ariaLabel, onDark = false, iconOnPhone = false }: Props) => {
   return (
     <Box
       as="button"
@@ -44,7 +46,7 @@ const AdminBackButton = ({ onClick, label = 'Back', 'aria-label': ariaLabel, onD
       py={2}
       minH="44px"
       bg="transparent"
-      color={onDark ? '#d5cec4' : 'gray.500'}
+      color={onDark ? '#d5cec4' : 'gray.700'}
       border="1px solid transparent"
       borderRadius="sm"
       cursor="pointer"
@@ -52,18 +54,16 @@ const AdminBackButton = ({ onClick, label = 'Back', 'aria-label': ariaLabel, onD
       _hover={
         onDark
           ? { color: 'white', bg: 'whiteAlpha.200' }
-          : { color: 'brand.accent', bg: 'rgba(201, 169, 110, 0.06)' }
+          : { color: 'gray.800', bg: 'gray.100' }
       }
-      _active={onDark ? { bg: 'whiteAlpha.300' } : { bg: 'rgba(201, 169, 110, 0.12)' }}
+      _active={onDark ? { bg: 'whiteAlpha.300' } : { bg: 'gray.200' }}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
       <Icon as={FaChevronLeft} boxSize={{ base: 3.5, md: 3 }} />
       <Text
         as="span"
-        fontSize={{ base: 'xs', md: '2xs' }}
-        fontWeight="500"
-        letterSpacing={{ base: '0.15em', md: '0.2em' }}
-        textTransform="uppercase"
+        textStyle="tabLabel"
+        display={iconOnPhone ? { base: 'none', md: 'inline' } : undefined}
       >
         {label}
       </Text>

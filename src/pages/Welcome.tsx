@@ -201,13 +201,10 @@ const Welcome = () => {
                   Welcome
                 </Text>
                 <Box w="40px" h="1px" bg="brand.accent" />
-                <Text
+                <Text textStyle="portalTitle"
                   as="h1"
-                  fontSize={{ base: '2xl', md: '3xl' }}
-                  fontWeight="200"
                   color="white"
                   textAlign="center"
-                  letterSpacing="0.02em"
                   m={0}
                 >
                   {loading ? 'Loading…' : summary?.greeting_name ? `Hi ${summary.greeting_name}` : 'Let’s get you set up'}
@@ -229,19 +226,19 @@ const Welcome = () => {
                   py={6}
                   backdropFilter="blur(8px)"
                 >
-                  <Text color="red.300" fontSize="sm" textAlign="center" fontWeight="300">
+                  <Text textStyle="portalBody" color="red.300" textAlign="center">
                     {loadError}
                   </Text>
                   {offerSignIn && (
                     <VStack spacing={5} mt={5}>
-                      <Text fontSize="sm" color="whiteAlpha.800" textAlign="center" fontWeight="300" lineHeight="1.7">
+                      <Text textStyle="portalBody" color="whiteAlpha.800" textAlign="center" lineHeight="1.7">
                         Already chose a password? Sign in with your email and that password. If you haven't yet, use the
                         newest email from Veronika, or reach out and she'll send a new link.
                       </Text>
                       <CTAButton variant="solid" size="lg" fullWidth onClick={() => navigate('/portal')}>
                         Sign in to your portal
                       </CTAButton>
-                      <Text fontSize="xs" color="whiteAlpha.600" textAlign="center" fontWeight="300">
+                      <Text textStyle="portalNote" color="whiteAlpha.600" textAlign="center">
                         Forgot your password? There's a reset link on the sign-in page.
                       </Text>
                     </VStack>
@@ -339,7 +336,7 @@ const Welcome = () => {
                           />
                         )}
                       </VStack>
-                      <Text fontSize="xs" color="whiteAlpha.600" mt={4} fontWeight="300">
+                      <Text textStyle="portalNote" color="whiteAlpha.600" mt={4}>
                         Please double-check your {bookedNames.length > 1 ? 'names' : 'name'} and the rest of the details. If anything's wrong, reach out to Veronika before continuing.
                       </Text>
                     </Box>
@@ -347,14 +344,10 @@ const Welcome = () => {
                     <Box as="form" onSubmit={handleSubmit}>
                       <VStack spacing={4} align="stretch">
                         <Box>
-                          <Text
+                          <Text textStyle="portalLabelSmall"
                             as="label"
                             display="block"
-                            fontSize="2xs"
-                            fontWeight="500"
                             color="brand.accent"
-                            letterSpacing="0.2em"
-                            textTransform="uppercase"
                             mb={2}
                           >
                             Choose a Password
@@ -369,14 +362,10 @@ const Welcome = () => {
                           />
                         </Box>
                         <Box>
-                          <Text
+                          <Text textStyle="portalLabelSmall"
                             as="label"
                             display="block"
-                            fontSize="2xs"
-                            fontWeight="500"
                             color="brand.accent"
-                            letterSpacing="0.2em"
-                            textTransform="uppercase"
                             mb={2}
                           >
                             Confirm Password
@@ -390,7 +379,7 @@ const Welcome = () => {
                           />
                         </Box>
                         {submitError && (
-                          <Text fontSize="sm" color="red.300" fontWeight="300" textAlign="center">
+                          <Text textStyle="portalBody" color="red.300" textAlign="center">
                             {submitError}
                           </Text>
                         )}

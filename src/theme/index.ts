@@ -70,6 +70,13 @@ export const brand = {
    * on `surfaceFold`, which fails AA. This is 4.87:1 there.
    */
   accentTextDeep: GOLD_TEXT_DEEP,
+  /**
+   * Chosen: the open tab, the filter that is on, a ticked box, a switch that is
+   * on. White text on it is 4.81:1. The admin used to paint this in the light
+   * gold, where white text is 2.24:1, and in three other golds besides.
+   */
+  chosen: GOLD_TEXT,
+  chosenHover: GOLD_TEXT_DEEP,
   /** Hover/active fill. Not for text. */
   accentStrong: GOLD_STRONG,
   /** Hover fill against dark backgrounds. */
@@ -98,6 +105,23 @@ export const brand = {
   mutedText: MUTED_TEXT,
 } as const;
 
+// One quiet tone per status, shared by every badge in the admin.
+const BADGE_TONES: Record<string, { bg: string; color: string }> = {
+  gray: { bg: '#f3efe8', color: '#5a5249' },
+  green: { bg: '#e6f2ea', color: '#1d6139' },
+  orange: { bg: '#fcefe0', color: '#8f430e' },
+  yellow: { bg: '#faf3da', color: '#6f5510' },
+  red: { bg: '#fce9e6', color: '#9b2c20' },
+  purple: { bg: '#efebf6', color: '#573d87' },
+  blue: { bg: '#e8eff6', color: '#2a5378' },
+};
+
+const CHOSEN = {
+  bg: 'brand.chosen',
+  borderColor: 'brand.chosen',
+  _hover: { bg: 'brand.chosenHover', borderColor: 'brand.chosenHover' },
+};
+
 const theme = extendTheme({
   fonts: {
     // Cormorant Garamond for display, Jost for everything else. Loaded in
@@ -112,6 +136,39 @@ const theme = extendTheme({
 
   colors: {
     brand,
+    /**
+     * Grounds and hairlines only. Chakra's first four greys are blue, so every
+     * admin page and every pale band in the portal was a cold tint beside a
+     * white and gold site. Text greys (400 and up) are Chakra's own, untouched.
+     */
+    gray: { 50: '#faf9f6', 100: '#f3f1ec', 200: '#e8e4dc', 300: '#d3cdc2' },
+  },
+
+  /**
+   * Sizes for text whose weight or colour is set where it is used: the serif
+   * statements between two sections, and the small print on cards and forms.
+   * There were nine sizes of statement and eleven of small print.
+   */
+  fontSizes: {
+    statement: 'clamp(1.5rem, 1.17rem + 1.05vw, 2rem)',
+    statementSmall: 'clamp(1.4rem, 1.25rem + 0.6vw, 1.7rem)',
+    detail: '0.9375rem',
+    note: '0.75rem',
+    micro: '0.625rem',
+  },
+
+  /** The raw Chakra controls the admin uses, in the site's gold. */
+  components: {
+    Checkbox: { baseStyle: { control: { borderColor: 'gray.300', _checked: CHOSEN } } },
+    Radio: { baseStyle: { control: { borderColor: 'gray.300', _checked: CHOSEN } } },
+    Switch: { baseStyle: { track: { _checked: { bg: 'brand.chosen' } } } },
+    Input: { defaultProps: { focusBorderColor: 'brand.accent' } },
+    Textarea: { defaultProps: { focusBorderColor: 'brand.accent' } },
+    Select: { defaultProps: { focusBorderColor: 'brand.accent' } },
+    Badge: {
+      baseStyle: { fontSize: '0.625rem', fontWeight: '500', letterSpacing: '0.08em', borderRadius: 'sm', px: 2, py: '3px', lineHeight: 1.2 },
+      variants: { subtle: ({ colorScheme = 'gray' }: { colorScheme?: string }) => BADGE_TONES[colorScheme] ?? BADGE_TONES.gray },
+    },
   },
 
   /**
@@ -121,6 +178,8 @@ const theme = extendTheme({
    * hex while everything around them is tokenised.
    */
   shadows: {
+    /** Keyboard focus. Chakra's own is bright blue. */
+    outline: `0 0 0 2px #ffffff, 0 0 0 4px ${GOLD_STRONG}`,
     accentFocus: `0 0 0 1px ${GOLD}`,
     accentFocusThick: `0 0 0 2px ${GOLD}`,
     accentGlow: `0 0 0 3px ${GOLD}33`,
@@ -176,6 +235,8 @@ const theme = extendTheme({
     contentNarrow: '45rem',
     content: '62.5rem',
     contentWide: '75rem',
+    /** The admin: its tab strip and every list page share this one frame. */
+    admin: '82.5rem',
   },
 
   /**
@@ -342,6 +403,72 @@ const theme = extendTheme({
       lineHeight: 1,
       color: 'brand.accentText',
       marginRight: '-0.18em',
+    },
+
+    // ── Footer ──
+    footLink: {
+      fontFamily: 'body',
+      fontSize: { base: '0.6875rem', lg: '0.75rem' },
+      fontWeight: '400',
+      letterSpacing: { base: '0.1em', lg: '0.2em' },
+      textTransform: 'uppercase',
+      lineHeight: 1,
+      whiteSpace: 'nowrap',
+      color: 'gray.700',
+    },
+    footNote: {
+      fontFamily: 'body',
+      fontSize: '0.75rem',
+      fontWeight: '400',
+      letterSpacing: '0.02em',
+      lineHeight: 1,
+      whiteSpace: 'nowrap',
+      color: 'brand.mutedText',
+    },
+
+    // ── Admin and client portal ──
+    /** Every admin page title. */
+    adminTitle: {
+      fontFamily: 'body',
+      fontSize: { base: '1.25rem', md: '1.5rem' },
+      fontWeight: '300',
+      lineHeight: 1.3,
+      color: 'gray.800',
+    },
+    /** The heading of a card or a form section inside the admin. */
+    adminSection: {
+      fontFamily: 'body',
+      fontSize: '0.75rem',
+      fontWeight: '500',
+      letterSpacing: '0.2em',
+      textTransform: 'uppercase',
+      lineHeight: 1.4,
+      color: 'brand.accentText',
+    },
+    /** The name above a field in the admin, and the small heading over a list. */
+    fieldLabel: {
+      fontFamily: 'body',
+      fontSize: '0.6875rem',
+      fontWeight: '500',
+      letterSpacing: '0.12em',
+      textTransform: 'uppercase',
+      lineHeight: 1.4,
+      color: 'gray.600',
+    },
+    /** Client portal: a section's name, and the smaller name of one thing in it. */
+    portalLabel: { fontSize: 'xs', fontWeight: '500', letterSpacing: '0.25em', textTransform: 'uppercase' },
+    portalLabelSmall: { fontSize: '2xs', fontWeight: '500', letterSpacing: '0.2em', textTransform: 'uppercase' },
+    portalTitle: { fontSize: { base: '2xl', md: '3xl' }, fontWeight: '200', letterSpacing: '0.02em' },
+    portalBody: { fontSize: 'sm', fontWeight: '300' },
+    portalNote: { fontSize: 'xs', fontWeight: '300' },
+    /** The word on a tab or a segmented control. */
+    tabLabel: {
+      fontFamily: 'body',
+      fontSize: { base: '0.75rem', md: '0.6875rem' },
+      fontWeight: '500',
+      letterSpacing: '0.12em',
+      textTransform: 'uppercase',
+      lineHeight: 1.2,
     },
   },
 });

@@ -8,9 +8,7 @@ import { useEffect, useState, useCallback } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaCheckSquare from '../icons/fa/FaCheckSquare';
 import FaCog from '../icons/fa/FaCog';
-import FaEdit from '../icons/fa/FaEdit';
 import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaGoogleDrive from '../icons/fa/FaGoogleDrive';
 import FaImage from '../icons/fa/FaImage';
 import FaTrash from '../icons/fa/FaTrash';
@@ -19,6 +17,9 @@ import GalleryPublishSteps from './GalleryPublishSteps';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang } from '../i18n/admin';
 import { GALLERY_CATEGORIES as CATEGORIES, GALLERY_COMING_SOON, type GalleryCategory as Category } from '../data/gallery-categories';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * "Gallery" tab in /admin, table of every photo in the public
@@ -287,29 +288,14 @@ const AdminGallery = ({ adminPassword }: Props) => {
   const draftCount = (photos ?? []).filter((p) => p.status === 'draft').length;
 
   return (
-    <Box maxW="1400px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Tab header, title on the left with kicker + count; Settings +
-          Sync inline to the right as compact icon-button pair on
-          mobile, full-labeled on desktop. Keeps the space above the
-          filter/grid tight instead of stacking three chunky rows. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 4, md: 6 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.gallery.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {photos
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.gallery.tabTitle}
+        sub={photos
               ? t.gallery.photoCount(photos.length, draftCount)
               : t.gallery.subtitleEmpty}
-          </Text>
-        </VStack>
-        <HStack spacing={2} flexShrink={0}>
-          {/* Icon-only on mobile so the whole action pair fits inline
-              with the title. Aria-labels preserve semantics. */}
-          <CTAButton
+      >
+        <CTAButton
             onClick={() => setSettingsOpen(true)}
             icon={FaCog}
             variant="outline"
@@ -318,8 +304,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
           >
             <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.gallery.settings}</Box>
           </CTAButton>
-        </HStack>
-      </Flex>
+      </AdminPageHeader>
 
       {/* How new photos get onto the website, as four steps with their own
           buttons: Drive, Sync, Review and publish, Update the website. Replaces
@@ -383,7 +368,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
           align="center"
           fontSize="xs"
           color="gray.500"
-          fontWeight="300"
+          fontWeight="400"
         >
           <Icon as={FaGoogleDrive} boxSize={3} color="brand.accent" />
           <Text>
@@ -496,9 +481,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
       </VStack>
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading ? (
@@ -508,7 +491,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
       ) : filtered.length === 0 ? (
         <EmptyState hasAny={(photos?.length ?? 0) > 0} />
       ) : (
-        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={{ base: 3, md: 4 }}>
+        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={{ base: 3, md: 4 }}>
           {filtered.map((row) => (
             <PhotoCard
               key={row.id}
@@ -846,18 +829,7 @@ function PhotoCard({
           loading="lazy"
         />
         {isDraft && (
-          <Badge
-            position="absolute"
-            top={2}
-            left={2}
-            bg="brand.accent"
-            color="white"
-            fontSize="2xs"
-            letterSpacing="0.1em"
-            textTransform="uppercase"
-            px={2}
-            py={0.5}
-          >
+          <Badge position="absolute" top={2} left={2} bg="brand.chosen" color="white" fontSize="xs" px={2} py={0.5}>
             {t.gallery.draft}
           </Badge>
         )}
@@ -866,7 +838,7 @@ function PhotoCard({
       {/* Meta */}
       <VStack align="stretch" spacing={2} p={3} flex={1}>
         <HStack spacing={2}>
-          <Badge fontSize="2xs" colorScheme="gray">
+          <Badge colorScheme="gray">
             {t.gallery.categoryNames[row.category]}
             {GALLERY_COMING_SOON.includes(row.category) ? ` ${t.gallery.notPublicYet}` : ''}
           </Badge>
@@ -875,9 +847,9 @@ function PhotoCard({
           </Text>
         </HStack>
         <Text fontSize="sm" fontWeight="500" color="gray.800" noOfLines={2}>
-          {row.title || <Text as="span" color="gray.400" fontStyle="italic">{t.gallery.noTitleYet}</Text>}
+          {row.title || <Text as="span" color="gray.500" fontStyle="italic">{t.gallery.noTitleYet}</Text>}
         </Text>
-        <Text fontSize="xs" color="gray.500" fontWeight="300" noOfLines={2}>
+        <Text fontSize="xs" color="gray.500" fontWeight="400" noOfLines={2}>
           {row.description || <Text as="span" fontStyle="italic">{t.gallery.noDescription}</Text>}
         </Text>
 
@@ -885,91 +857,28 @@ function PhotoCard({
             answer on 2026-12-10, when 18 published photos were not live yet. */}
         <PhotoSiteState row={row} />
 
-        {/* Actions: bumped touch targets on mobile so Edit / Open /
-            Delete are 44×44 hits with breathing room between them. */}
-        <HStack spacing={{ base: 3, md: 2 }} pt={2} mt="auto">
-          <Box
-            as="button"
-            type="button"
-            onClick={onEdit}
-            flex={1}
-            display="inline-flex"
-            alignItems="center"
-            justifyContent="center"
-            gap={1.5}
-            fontSize={{ base: 'sm', md: 'xs' }}
-            fontWeight="500"
-            color="brand.accentText"
-            bg="rgba(201, 169, 110, 0.12)"
-            border="1px solid"
-            borderColor="rgba(201, 169, 110, 0.4)"
-            _hover={{ bg: 'rgba(201, 169, 110, 0.22)', borderColor: 'brand.accent' }}
-            _active={{ bg: 'rgba(201, 169, 110, 0.28)' }}
-            px={3}
-            py={{ base: 3, md: 1.5 }}
-            minH={{ base: '44px', md: 'auto' }}
-            borderRadius="sm"
-            cursor="pointer"
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Icon as={FaEdit} boxSize={{ base: 3.5, md: 2.5 }} />
-            {isDraft ? t.gallery.review : t.common.edit}
+        <HStack spacing={2} pt={2} mt="auto">
+          <Box flex={1} minW={0}>
+            <CTAButton onClick={onEdit} variant={isDraft ? 'solid' : 'outline'} size="sm" fullWidth>
+              {isDraft ? t.gallery.review : t.common.edit}
+            </CTAButton>
           </Box>
           {/* Only once it is actually served. A link to a photo the site does
-              not have yet opens a page without it, which is the confusion this
-              replaces. Labelled, the same weight as Edit, so it reads as the
-              way to check. */}
+              not have yet opens a page without it. */}
           {row.on_site && (
-            <Box
-              as="a"
-              href={`/photo/${row.category}/${row.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              flex={1}
-              display="inline-flex"
-              alignItems="center"
-              justifyContent="center"
-              gap={1.5}
-              fontSize={{ base: 'sm', md: 'xs' }}
-              fontWeight="500"
-              color="brand.accentText"
-              bg="white"
-              border="1px solid"
-              borderColor="rgba(201, 169, 110, 0.4)"
-              _hover={{ bg: 'rgba(201, 169, 110, 0.12)', borderColor: 'brand.accent', textDecoration: 'none' }}
-              px={3}
-              py={{ base: 3, md: 1.5 }}
-              minH={{ base: '44px', md: 'auto' }}
-              borderRadius="sm"
-              cursor="pointer"
-              aria-label={t.gallery.ariaOpenLive}
-              data-testid="view-on-site"
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              <Icon as={FaExternalLinkAlt} boxSize={{ base: 3.5, md: 2.5 }} />
-              {t.gallery.viewOnSite}
+            <Box flex={1} minW={0} data-testid="view-on-site">
+              <CTAButton
+                href={`/photo/${row.category}/${row.slug}`}
+                variant="outline"
+                size="sm"
+                fullWidth
+                aria-label={t.gallery.ariaOpenLive}
+              >
+                {t.gallery.viewOnSite}
+              </CTAButton>
             </Box>
           )}
-          <Box
-            as="button"
-            type="button"
-            onClick={onDelete}
-            aria-label={t.gallery.ariaDelete}
-            display="inline-flex"
-            alignItems="center"
-            justifyContent="center"
-            w={{ base: '44px', md: '32px' }}
-            h={{ base: '44px', md: '32px' }}
-            color="gray.400"
-            bg="transparent"
-            border="none"
-            _hover={{ color: 'red.500' }}
-            _active={{ color: 'red.500', bg: 'red.50' }}
-            cursor="pointer"
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Icon as={FaTrash} boxSize={{ base: 4, md: 3 }} />
-          </Box>
+          <AdminIconButton icon={FaTrash} label={t.gallery.ariaDelete} iconSize={3.5} onClick={onDelete} />
         </HStack>
       </VStack>
     </Box>
@@ -1152,7 +1061,6 @@ function EditModal({
                   <Switch
                     isChecked={status === 'published'}
                     onChange={(e) => setStatus(e.target.checked ? 'published' : 'draft')}
-                    colorScheme="yellow"
                     size={{ base: 'md', md: 'sm' } as any}
                   />
                   <Text fontSize={{ base: 'sm', md: 'xs' }} color={status === 'published' ? 'green.700' : 'orange.700'}>
@@ -1174,7 +1082,7 @@ function EditModal({
             </Stack>
 
             <Box bg="gray.50" borderRadius="sm" px={3} py={2} border="1px solid" borderColor="gray.200">
-              <Text fontSize="2xs" color="gray.600" fontWeight="500" letterSpacing="0.08em" textTransform="uppercase" mb={1}>
+              <Text textStyle="fieldLabel" color="gray.600" mb={1}>
                 {t.gallery.driveSectionLabel}
               </Text>
               <Text fontSize="xs" color="gray.700" fontFamily="mono" wordBreak="break-all">
@@ -1278,10 +1186,10 @@ function EmptyState({ hasAny }: { hasAny: boolean }) {
       >
         <Icon as={FaImage} boxSize={7} />
       </Flex>
-      <Text as="h2" fontSize="md" fontWeight="500" color="gray.800" mb={2}>
+      <Text as="h2" textStyle="adminSection" mb={2}>
         {hasAny ? t.gallery.emptyNoMatchTitle : t.gallery.emptyNoPhotosTitle}
       </Text>
-      <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" mx="auto" lineHeight="1.7">
+      <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" mx="auto" lineHeight="1.7">
         {hasAny ? t.gallery.emptyNoMatchBody : t.gallery.emptyNoPhotosBody}
       </Text>
     </Box>

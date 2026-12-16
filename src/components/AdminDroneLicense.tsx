@@ -23,7 +23,6 @@ import {
   Flex,
   HStack,
   Icon,
-  IconButton,
   Input,
   ListItem,
   OrderedList,
@@ -38,7 +37,6 @@ import FaCheck from '../icons/fa/FaCheck';
 import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaChevronUp from '../icons/fa/FaChevronUp';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import {
   DRONE_FIELDS,
   DRONE_PLAN_KEY,
@@ -58,6 +56,8 @@ import {
   DRONE_STEP_TEXT,
   type L,
 } from '../data/drone-license-content';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 type AnyKey = DroneStepKey | typeof DRONE_PLAN_KEY;
 type Drafts = Partial<Record<AnyKey, Record<string, string>>>;
@@ -278,42 +278,18 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
 
   return (
     <Box maxW="860px" mx="auto">
-      {/* Same header as Crons and the Studio tabs: gold kicker, thin H1,
-          subtitle, icon-only refresh. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.drone.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {t.drone.subtitle}
-          </Text>
-        </VStack>
-        <IconButton
-          aria-label={t.drone.refreshAria}
-          icon={<Icon as={FaSyncAlt} boxSize={4} />}
-          onClick={() => {
+      <AdminPageHeader
+        title={t.drone.tabTitle}
+        sub={t.drone.subtitle}
+        onRefresh={() => {
             setOpen(null);
             void load();
           }}
-          variant="ghost"
-          size="md"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          flexShrink={0}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        />
-      </Flex>
+        refreshLabel={t.drone.refreshAria}
+      />
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading && !path ? (
@@ -339,7 +315,7 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
             >
               {DRONE_INTRO.facts.map((f, i) => (
                 <Box key={i} borderLeft="2px solid" borderColor="brand.accentBorder" pl={3} minW={0}>
-                  <Text fontSize={{ base: 'xs', md: '2xs' }} color="gray.500" letterSpacing="0.08em" textTransform="uppercase">
+                  <Text textStyle="fieldLabel" color="gray.500">
                     {tr(f.label)}
                   </Text>
                   <Text fontSize="sm" color="gray.800">
@@ -484,7 +460,7 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
                       <HStack spacing={5} mb={4} flexWrap="wrap" rowGap={1}>
                         {text.time && (
                           <Text fontSize="xs" color="gray.600">
-                            <Text as="span" color="gray.400" textTransform="uppercase" letterSpacing="0.08em" mr={1.5}>
+                            <Text textStyle="fieldLabel" as="span" color="gray.500" mr={1.5}>
                               {t.drone.time}
                             </Text>
                             {tr(text.time)}
@@ -492,7 +468,7 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
                         )}
                         {text.cost && (
                           <Text fontSize="xs" color="gray.600">
-                            <Text as="span" color="gray.400" textTransform="uppercase" letterSpacing="0.08em" mr={1.5}>
+                            <Text textStyle="fieldLabel" as="span" color="gray.500" mr={1.5}>
                               {t.drone.cost}
                             </Text>
                             {tr(text.cost)}
@@ -664,11 +640,8 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
 /** The small grey caps label above each part of a step. */
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <Text
-      fontSize={{ base: 'xs', md: '2xs' }}
+    <Text textStyle="fieldLabel"
       color="gray.500"
-      letterSpacing="0.08em"
-      textTransform="uppercase"
       mb={1.5}
     >
       {children}

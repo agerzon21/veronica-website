@@ -19,7 +19,7 @@ const KINDS = ['Engagement', 'Wedding', 'Portrait', 'Family', 'Maternity', 'Prop
 const fieldFocus = { borderColor: 'brand.accent', boxShadow: '0 0 0 1px #c9a96e' };
 
 const Label = ({ htmlFor, children }: { htmlFor: string; children: string }) => (
-  <Text as="label" htmlFor={htmlFor} display="block" fontSize="2xs" fontWeight="500" letterSpacing="0.2em" textTransform="uppercase" color="brand.accentText" mb={1.5}>
+  <Text textStyle="portalLabelSmall" as="label" htmlFor={htmlFor} display="block" color="brand.accentText" mb={1.5}>
     {children}
   </Text>
 );

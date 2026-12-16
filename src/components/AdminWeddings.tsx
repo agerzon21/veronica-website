@@ -1,6 +1,5 @@
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, IconButton,
-  Switch, Input, Textarea, Stack,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Input, Textarea, Stack,
   Slider, SliderTrack, SliderFilledTrack, SliderThumb,
 } from '@chakra-ui/react';
 import {
@@ -18,7 +17,6 @@ import FaChevronUp from '../icons/fa/FaChevronUp';
 import FaEdit from '../icons/fa/FaEdit';
 import FaImage from '../icons/fa/FaImage';
 import FaPlus from '../icons/fa/FaPlus';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTimes from '../icons/fa/FaTimes';
 import FaTrash from '../icons/fa/FaTrash';
 import FaUserFriends from '../icons/fa/FaUserFriends';
@@ -26,6 +24,9 @@ import CTAButton from './ui/CTAButton';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useAdminLang } from '../i18n/admin';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
+import AdminIconButton from './ui/AdminIconButton';
 
 /**
  * "Weddings" tab in /admin, everything the weddings page needs, in
@@ -301,10 +302,6 @@ const inputStyles = {
   borderColor: 'gray.300',
   fontSize: { base: 'md', md: 'sm' },
   _hover: { borderColor: 'gray.400' },
-  _focus: {
-    borderColor: 'brand.accent',
-    boxShadow: '0 0 0 1px #c9a96e',
-  },
 } as const;
 
 /**
@@ -357,48 +354,16 @@ const AdminWeddings = ({ adminPassword, adminLevel }: Props) => {
   }, [adminPassword]);
 
   return (
-    <Box maxW="1200px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* Header, same layout as AdminJournal/AdminReviews so the
-          Studio-group tabs feel uniform: gold kicker, thin H1, subtitle,
-          icon-only Refresh. */}
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 8 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text
-            fontSize="xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
-            color="brand.accent"
-          >
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {t.weddings.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {t.weddings.subtitle}
-          </Text>
-        </VStack>
-
-        <IconButton
-          aria-label={t.weddings.refreshAria}
-          icon={<Icon as={FaSyncAlt} boxSize={4} />}
-          onClick={loadSettings}
-          variant="ghost"
-          size="md"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          flexShrink={0}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        />
-      </Flex>
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={t.weddings.tabTitle}
+        sub={t.weddings.subtitle}
+        onRefresh={loadSettings}
+        refreshLabel={t.weddings.refreshAria}
+      />
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {loading || !settings ? (
@@ -491,7 +456,7 @@ function PinnedCard({
     <SectionCard title={t.weddings.pinnedTitle}>
       {/* What "pinned" means, Alex: these are the photos we DON'T
           want randomized, and they should say so explicitly. */}
-      <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.6" mb={4}>
+      <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6" mb={4}>
         {t.weddings.pinnedIntro}
       </Text>
 
@@ -500,16 +465,12 @@ function PinnedCard({
       <VStack spacing={5} align="stretch">
         {entries.map((entry, i) => (
           <Box key={i}>
-            <Text
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing={{ base: '0.15em', md: '0.22em' }}
-              color="brand.accent"
+            <Text textStyle="fieldLabel"
+              color="brand.accentText"
             >
               {t.weddings.pinnedSlotLabels[i]}
             </Text>
-            <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5" mt={0.5} mb={1.5}>
+            <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5" mt={0.5} mb={1.5}>
               {t.weddings.pinnedSlotDescs[i]}
             </Text>
             <Input
@@ -666,11 +627,7 @@ function DragFocusEditor({
         />
       </Box>
       <Flex align="center" gap={2} mt={0.5} flexWrap="wrap">
-        <Text
-          fontSize="2xs"
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing="0.1em"
+        <Text textStyle="fieldLabel"
           color="gray.500"
           whiteSpace="nowrap"
         >
@@ -754,11 +711,7 @@ function DragFocusEditor({
       {/* Zoom. Independent of the drag: the slider changes scale only,
           dragging changes the focal point only. */}
       <HStack spacing={3} mt={1}>
-        <Text
-          fontSize="2xs"
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing="0.1em"
+        <Text textStyle="fieldLabel"
           color="gray.500"
           whiteSpace="nowrap"
         >
@@ -784,7 +737,7 @@ function DragFocusEditor({
         </Text>
       </HStack>
 
-      <Text fontSize="2xs" color="gray.400" fontWeight="300" lineHeight="1.5">
+      <Text fontSize="2xs" color="gray.500" fontWeight="400" lineHeight="1.5">
         {t.weddings.dragHint}
       </Text>
     </Box>
@@ -940,25 +893,14 @@ function JournalCard({
       title={t.weddings.journalTitle}
       subtitle={t.weddings.journalSubtitle}
       headerRight={
-        <Badge
-          bg="brand.surface"
-          color="brand.accentText"
-          border="1px solid"
-          borderColor="brand.accentBorder"
-          fontSize={{ base: 'xs', md: '2xs' }}
-          fontWeight="500"
-          letterSpacing="0.1em"
-          px={2}
-          py={0.5}
-          borderRadius="sm"
-        >
+        <Badge colorScheme="yellow">
           {t.weddings.featuredCount(entries.length, MAX_FEATURED)}
         </Badge>
       }
     >
       {/* What the drag editors are for, sits above the list so the
           controls below explain themselves. */}
-      <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.6" mb={4}>
+      <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6" mb={4}>
         {t.weddings.focusHelp}
       </Text>
 
@@ -974,7 +916,7 @@ function JournalCard({
               or deleted still renders (as "unavailable") so it can be
               removed rather than silently lingering in settings. */}
           {entries.length === 0 ? (
-            <Text fontSize="sm" color="gray.500" fontWeight="300" py={2}>
+            <Text fontSize="sm" color="gray.500" fontWeight="400" py={2}>
               {t.weddings.featuredEmpty}
             </Text>
           ) : (
@@ -1073,43 +1015,16 @@ function FeaturedRow({
           {post ? post.title : t.weddings.unavailablePost(entry.slug)}
         </Text>
         <HStack spacing={0} flexShrink={0}>
-          <IconButton
-            aria-label={t.weddings.moveUpAria}
-            icon={<Icon as={FaChevronUp} boxSize={3} />}
+          <AdminIconButton icon={FaChevronUp} label={t.weddings.moveUpAria} iconSize={3}
             onClick={() => onMove(-1)}
             isDisabled={isFirst}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
-          <IconButton
-            aria-label={t.weddings.moveDownAria}
-            icon={<Icon as={FaChevronDown} boxSize={3} />}
+          <AdminIconButton icon={FaChevronDown} label={t.weddings.moveDownAria} iconSize={3}
             onClick={() => onMove(1)}
             isDisabled={isLast}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
-          <IconButton
-            aria-label={t.weddings.removeAria}
-            icon={<Icon as={FaTimes} boxSize={3.5} />}
+          <AdminIconButton icon={FaTimes} label={t.weddings.removeAria} iconSize={3.5} danger
             onClick={onRemove}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="red.500"
-            _hover={{ bg: 'red.50', color: 'red.600' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
         </HStack>
       </Flex>
@@ -1301,24 +1216,13 @@ function SelectedWorkCard({
       title={t.weddings.selectedWorkTitle}
       subtitle={t.weddings.selectedWorkSubtitle}
       headerRight={
-        <Badge
-          bg="brand.surface"
-          color="brand.accentText"
-          border="1px solid"
-          borderColor="brand.accentBorder"
-          fontSize={{ base: 'xs', md: '2xs' }}
-          fontWeight="500"
-          letterSpacing="0.1em"
-          px={2}
-          py={0.5}
-          borderRadius="sm"
-        >
+        <Badge colorScheme="yellow">
           {t.weddings.selectedCount(entries.length, MAX_SELECTED_WORK)}
         </Badge>
       }
     >
       {/* Why the crop shape changes as photos move around. */}
-      <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.6" mb={4}>
+      <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6" mb={4}>
         {t.weddings.mosaicHelp}
       </Text>
 
@@ -1334,7 +1238,7 @@ function SelectedWorkCard({
               recategorized still renders (as "unavailable") so it can be
               removed rather than silently lingering in settings. */}
           {entries.length === 0 ? (
-            <Text fontSize="sm" color="gray.500" fontWeight="300" py={2}>
+            <Text fontSize="sm" color="gray.500" fontWeight="400" py={2}>
               {t.weddings.selectedEmpty}
             </Text>
           ) : (
@@ -1437,43 +1341,16 @@ function SelectedRow({
           {photo ? displayPhotoTitle(photo) : t.weddings.unavailablePhoto(entry.slug)}
         </Text>
         <HStack spacing={0} flexShrink={0}>
-          <IconButton
-            aria-label={t.weddings.moveUpAria}
-            icon={<Icon as={FaChevronUp} boxSize={3} />}
+          <AdminIconButton icon={FaChevronUp} label={t.weddings.moveUpAria} iconSize={3}
             onClick={() => onMove(-1)}
             isDisabled={isFirst}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
-          <IconButton
-            aria-label={t.weddings.moveDownAria}
-            icon={<Icon as={FaChevronDown} boxSize={3} />}
+          <AdminIconButton icon={FaChevronDown} label={t.weddings.moveDownAria} iconSize={3}
             onClick={() => onMove(1)}
             isDisabled={isLast}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="gray.500"
-            _hover={{ color: 'brand.accent' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
-          <IconButton
-            aria-label={t.weddings.removeFromSelectionAria}
-            icon={<Icon as={FaTimes} boxSize={3.5} />}
+          <AdminIconButton icon={FaTimes} label={t.weddings.removeFromSelectionAria} iconSize={3.5} danger
             onClick={onRemove}
-            variant="ghost"
-            size="sm"
-            minW="40px"
-            minH="40px"
-            color="red.500"
-            _hover={{ bg: 'red.50', color: 'red.600' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
           />
         </HStack>
       </Flex>
@@ -1593,23 +1470,19 @@ function SearchableAddPicker({
 
   return (
     <Box mt={5}>
-      <Text
-        fontSize={{ base: 'xs', md: '2xs' }}
-        fontWeight="500"
-        textTransform="uppercase"
-        letterSpacing={{ base: '0.15em', md: '0.22em' }}
-        color="brand.accent"
+      <Text textStyle="fieldLabel"
+        color="brand.accentText"
         mb={2}
       >
         {heading}
       </Text>
 
       {sourceIsEmpty ? (
-        <Text fontSize="sm" color="gray.500" fontWeight="300">
+        <Text fontSize="sm" color="gray.500" fontWeight="400">
           {sourceEmptyLabel}
         </Text>
       ) : items.length === 0 ? (
-        <Text fontSize="sm" color="gray.500" fontWeight="300">
+        <Text fontSize="sm" color="gray.500" fontWeight="400">
           {allAddedLabel}
         </Text>
       ) : (
@@ -1627,13 +1500,13 @@ function SearchableAddPicker({
           />
 
           {atCap && (
-            <Text fontSize="xs" color="orange.600" fontWeight="300" mb={2}>
+            <Text fontSize="xs" color="orange.600" fontWeight="400" mb={2}>
               {capLabel}
             </Text>
           )}
 
           {filtered.length === 0 ? (
-            <Text fontSize="sm" color="gray.500" fontWeight="300">
+            <Text fontSize="sm" color="gray.500" fontWeight="400">
               {t.weddings.noMatches(query.trim())}
             </Text>
           ) : (
@@ -1651,22 +1524,12 @@ function SearchableAddPicker({
                     opacity={atCap ? 0.5 : 1}
                   >
                     {item.thumb}
-                    <Text flex={1} minW={0} fontSize="sm" fontWeight="300" color="gray.700" noOfLines={1}>
+                    <Text flex={1} minW={0} fontSize="sm" fontWeight="400" color="gray.700" noOfLines={1}>
                       {highlightMatches(item.title, query.trim())}
                     </Text>
-                    <IconButton
-                      aria-label={addAria}
-                      icon={<Icon as={FaPlus} boxSize={3.5} />}
+                    <AdminIconButton icon={FaPlus} label={addAria} iconSize={3.5}
                       onClick={() => onAdd(item.slug)}
                       isDisabled={atCap}
-                      variant="ghost"
-                      size="sm"
-                      minW="40px"
-                      minH="40px"
-                      color="brand.accentText"
-                      _hover={{ color: 'brand.accent' }}
-                      flexShrink={0}
-                      sx={{ WebkitTapHighlightColor: 'transparent' }}
                     />
                   </Flex>
                 ))}
@@ -1674,34 +1537,16 @@ function SearchableAddPicker({
 
               {totalPages > 1 && (
                 <Flex align="center" justify="center" gap={2} mt={3}>
-                  <IconButton
-                    aria-label={t.weddings.prevPageAria}
-                    icon={<Icon as={FaChevronLeft} boxSize={3} />}
+                  <AdminIconButton icon={FaChevronLeft} label={t.weddings.prevPageAria} iconSize={3}
                     onClick={() => setPage(Math.max(0, safePage - 1))}
                     isDisabled={safePage === 0}
-                    variant="ghost"
-                    size="sm"
-                    minW="40px"
-                    minH="40px"
-                    color="gray.500"
-                    _hover={{ color: 'brand.accent' }}
-                    sx={{ WebkitTapHighlightColor: 'transparent' }}
                   />
-                  <Text fontSize="xs" color="gray.500" fontWeight="300" minW="90px" textAlign="center">
+                  <Text fontSize="xs" color="gray.500" fontWeight="400" minW="90px" textAlign="center">
                     {t.weddings.pageOf(safePage + 1, totalPages)}
                   </Text>
-                  <IconButton
-                    aria-label={t.weddings.nextPageAria}
-                    icon={<Icon as={FaChevronRight} boxSize={3} />}
+                  <AdminIconButton icon={FaChevronRight} label={t.weddings.nextPageAria} iconSize={3}
                     onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))}
                     isDisabled={safePage >= totalPages - 1}
-                    variant="ghost"
-                    size="sm"
-                    minW="40px"
-                    minH="40px"
-                    color="gray.500"
-                    _hover={{ color: 'brand.accent' }}
-                    sx={{ WebkitTapHighlightColor: 'transparent' }}
                   />
                 </Flex>
               )}
@@ -1889,7 +1734,7 @@ function VendorsCard({
         </CTAButton>
       }
     >
-      <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.6" mb={4}>
+      <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6" mb={4}>
         {t.weddings.vendorsNote}
       </Text>
 
@@ -1919,7 +1764,7 @@ function VendorsCard({
           <Text fontSize="md" fontWeight="500" color="gray.800" mb={2}>
             {t.weddings.vendorsEmptyTitle}
           </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300" maxW="380px" mx="auto" lineHeight="1.7">
+          <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" mx="auto" lineHeight="1.7">
             {t.weddings.vendorsEmptyBody}
           </Text>
         </Box>
@@ -1999,39 +1844,19 @@ function VendorCardRow({
             <Text fontSize={{ base: 'sm', md: 'md' }} fontWeight="600" color="gray.800">
               {row.name}
             </Text>
-            <Badge
-              bg="gray.100"
-              color="gray.600"
-              fontSize={{ base: 'xs', md: '2xs' }}
-              fontWeight="500"
-              letterSpacing={{ base: '0.15em', md: '0.1em' }}
-              textTransform="uppercase"
-              px={2}
-              py={0.5}
-              borderRadius="sm"
-            >
+            <Badge colorScheme="gray">
               {/* category is admin-authored DB data, not translated */}
               {row.category}
             </Badge>
             {!row.active && (
-              <Badge
-                bg="gray.100"
-                color="gray.600"
-                fontSize={{ base: 'xs', md: '2xs' }}
-                fontWeight="500"
-                letterSpacing={{ base: '0.15em', md: '0.1em' }}
-                textTransform="uppercase"
-                px={2}
-                py={0.5}
-                borderRadius="sm"
-              >
+              <Badge colorScheme="gray">
                 {t.weddings.hiddenBadge}
               </Badge>
             )}
           </HStack>
 
           {row.blurb && (
-            <Text fontSize="sm" color="gray.700" fontWeight="300" noOfLines={2} w="100%" lineHeight="1.6">
+            <Text fontSize="sm" color="gray.700" fontWeight="400" noOfLines={2} w="100%" lineHeight="1.6">
               {row.blurb}
             </Text>
           )}
@@ -2042,11 +1867,10 @@ function VendorCardRow({
             <Switch
               isChecked={row.active}
               onChange={(e) => onToggleActive(e.target.checked)}
-              colorScheme="yellow"
               size="sm"
               aria-label={t.weddings.activeLabel}
             />
-            <Text fontSize="xs" color={row.active ? 'gray.700' : 'gray.400'}>
+            <Text fontSize="xs" color={row.active ? 'gray.700' : 'gray.500'}>
               {t.weddings.activeLabel}
             </Text>
           </HStack>
@@ -2057,17 +1881,8 @@ function VendorCardRow({
             <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.common.edit}</Box>
           </CTAButton>
           {adminLevel === 'super' && (
-            <IconButton
-              aria-label={t.weddings.deleteVendorAria}
-              icon={<Icon as={FaTrash} boxSize={3.5} />}
+            <AdminIconButton icon={FaTrash} label={t.weddings.deleteVendorAria} iconSize={3.5} danger
               onClick={onDelete}
-              variant="ghost"
-              size="md"
-              minW="44px"
-              minH="44px"
-              color="red.500"
-              _hover={{ bg: 'red.50', color: 'red.600' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
             />
           )}
         </HStack>
@@ -2103,7 +1918,7 @@ function VendorAvatar({ name, photoUrl }: { name: string; photoUrl: string | nul
       justify="center"
       flexShrink={0}
     >
-      <Text fontSize="xs" fontWeight="500" color="brand.accentText" letterSpacing="0.05em">
+      <Text fontSize="xs" fontWeight="500" color="brand.accentText">
         {getInitials(name)}
       </Text>
     </Flex>
@@ -2295,7 +2110,6 @@ function VendorEditorModal({
               id="vendor-editor-active"
               isChecked={form.active}
               onChange={(e) => update('active', e.target.checked)}
-              colorScheme="yellow"
               size="md"
             />
             <Box>
@@ -2338,16 +2152,12 @@ function SectionCard({
       <Flex align="flex-start" justify="space-between" gap={3} mb={4}>
         <VStack align="flex-start" spacing={1} minW={0}>
           <Text
-            fontSize={{ base: 'xs', md: '2xs' }}
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing={{ base: '0.15em', md: '0.22em' }}
-            color="brand.accentText"
+            textStyle="adminSection"
           >
             {title}
           </Text>
           {subtitle && (
-            <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5">
+            <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5">
               {subtitle}
             </Text>
           )}
@@ -2385,11 +2195,7 @@ function Field({
     <Box flex={flex} w="100%">
       <Flex align="baseline" gap={2} mb={1.5}>
         <Text
-          fontSize={{ base: 'xs', md: '2xs' }}
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing={{ base: '0.15em', md: '0.22em' }}
-          color="brand.accent"
+          textStyle="fieldLabel"
         >
           {label}
           {required && (
@@ -2399,7 +2205,7 @@ function Field({
       </Flex>
       {children}
       {help && (
-        <Text fontSize="xs" color="gray.500" fontWeight="300" mt={1.5} lineHeight="1.5">
+        <Text fontSize="xs" color="gray.500" fontWeight="400" mt={1.5} lineHeight="1.5">
           {help}
         </Text>
       )}

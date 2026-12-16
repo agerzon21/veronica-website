@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Box, Code, Flex, HStack, Icon, IconButton, ListItem, OrderedList, SimpleGrid, Spinner, Text, VStack } from '@chakra-ui/react';
+import { Box, Code, Flex, HStack, ListItem, OrderedList, SimpleGrid, Spinner, Text, VStack } from '@chakra-ui/react';
 import AdminCard from './ui/AdminCard';
 import CTAButton from './ui/CTAButton';
 import PillButton from './ui/PillButton';
@@ -19,7 +19,8 @@ import { easternToday } from '../data/tax-calendar';
 import { useAdminLang, type AdminT } from '../i18n/admin';
 import FaCopy from '../icons/fa/FaCopy';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
+import AdminPageHeader from './ui/AdminPageHeader';
+import AdminNotice from './ui/AdminNotice';
 
 type ConnectState = 'ok' | 'api_off' | 'no_access' | 'error';
 
@@ -135,32 +136,13 @@ export default function AdminAnalytics({ adminPassword }: { adminPassword: strin
   const own = report?.business;
 
   return (
-    <Box maxW="1000px" mx="auto">
-      <Flex align="flex-end" justify="space-between" mb={{ base: 5, md: 6 }} gap={3}>
-        <VStack align="flex-start" spacing={1} minW={0}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accent">
-            {t.common.adminKicker}
-          </Text>
-          <Text as="h1" fontSize={{ base: 'xl', md: '2xl' }} fontWeight="300" color="gray.800" m={0}>
-            {a.tabTitle}
-          </Text>
-          <Text fontSize="sm" color="gray.500" fontWeight="300">
-            {traffic ? a.rightNow(traffic.now) : a.subtitle}
-          </Text>
-        </VStack>
-        <IconButton
-          aria-label={a.refreshAria}
-          icon={<Icon as={FaSyncAlt} boxSize={4} />}
-          onClick={() => void load()}
-          variant="ghost"
-          size="md"
-          minW="44px"
-          minH="44px"
-          color="gray.500"
-          _hover={{ color: 'brand.accent' }}
-          flexShrink={0}
-        />
-      </Flex>
+    <Box maxW="admin" mx="auto">
+      <AdminPageHeader
+        title={a.tabTitle}
+        sub={traffic ? a.rightNow(traffic.now) : a.subtitle}
+        onRefresh={() => void load()}
+        refreshLabel={a.refreshAria}
+      />
 
       <SimpleGrid columns={4} spacing={2} mb={{ base: 4, md: 5 }} maxW={{ base: '100%', md: '420px' }}>
         {RANGES.map((r) => (
@@ -169,9 +151,7 @@ export default function AdminAnalytics({ adminPassword }: { adminPassword: strin
       </SimpleGrid>
 
       {error && (
-        <Box bg="red.50" border="1px solid" borderColor="red.200" p={3} mb={4} borderRadius="sm">
-          <Text fontSize="sm" color="red.700">{error}</Text>
-        </Box>
+        <AdminNotice>{error}</AdminNotice>
       )}
 
       {!report ? (
@@ -306,7 +286,7 @@ function pageName(path: string, t: AdminT): string {
 function Heading({ title, note }: { title: string; note?: string }) {
   return (
     <Box mb={4}>
-      <Text as="h2" fontSize="md" fontWeight="400" color="gray.800" m={0}>
+      <Text as="h2" textStyle="adminSection" m={0}>
         {title}
       </Text>
       {note && (

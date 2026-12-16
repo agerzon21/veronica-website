@@ -676,7 +676,7 @@ const ClientGallery = ({
           // hearted count in parens so clients see at a glance how
           // many they've picked out. Sections count follows as a
           // secondary bullet.
-          <Text fontSize="sm" color="gray.500" fontWeight="300" mt={2}>
+          <Text textStyle="portalBody" color="gray.500" mt={2}>
             {totalCount} {totalCount === 1 ? 'photo' : 'photos'}
             {favoritesEnabled && favoritesCount > 0 && (
               <Text as="span" color="brand.accent" fontWeight="400">
@@ -726,11 +726,7 @@ const ClientGallery = ({
           py={{ base: 4, md: 5 }}
           textAlign="left"
         >
-          <Text
-            fontSize="2xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
+          <Text textStyle="portalLabelSmall"
             color="brand.accentText"
             textAlign="center"
             mb={{ base: 3, md: 4 }}
@@ -761,7 +757,7 @@ const ClientGallery = ({
         </Box>
 
         {warning && (
-          <Text mt={4} fontSize="sm" color="orange.500" fontWeight="300" maxW="500px" mx="auto">
+          <Text textStyle="portalBody" mt={4} color="orange.500" maxW="500px" mx="auto">
             {warning}
           </Text>
         )}
@@ -907,11 +903,7 @@ const ClientGallery = ({
                     larger section name in light weight, thin gold rule.
                     Consistent with the rest of the site's typography. */}
                 <Box textAlign="center" mb={{ base: 6, md: 8 }} px={4}>
-                  <Text
-                    fontSize="2xs"
-                    fontWeight="500"
-                    textTransform="uppercase"
-                    letterSpacing="0.25em"
+                  <Text textStyle="portalLabelSmall"
                     color="brand.accent"
                     mb={2}
                   >
@@ -929,7 +921,7 @@ const ClientGallery = ({
                     {section.name}
                   </Text>
                   <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={1.5} />
-                  <Text fontSize="xs" color="gray.500" fontWeight="300">
+                  <Text textStyle="portalNote" color="gray.500">
                     {section.files.length} {section.files.length === 1 ? 'photo' : 'photos'}
                   </Text>
                 </Box>
@@ -1116,14 +1108,9 @@ function GalleryActionBar({ driveUrl }: GalleryActionBarProps) {
    * worse: the footer only comes into view once someone has scrolled the whole
    * set, which is exactly the moment they are most likely to want Download All.
    *
-   * CLEARING THE WHOLE FOOTER WAS TOO MUCH. It parked the bar 20px above the
-   * footer's top edge, which is 13px over the bottom of the three controls
-   * that end the gallery pass section (Generate new, Pick my own, Turn off
-   * sharing), and 21px over Sign Out on /portal/pass. But the footer's top
-   * 32px are EMPTY: the face is a white band and the seal, the first thing
-   * drawn in it, starts 32px down. So the bar keeps that much of its lift back
-   * and hangs into the white instead. Measured after: it clears the controls
-   * by 19px and still stops 20px short of the seal.
+   * It parks 20px above the footer. The two sections that can end the page
+   * (the gallery pass on /portal, Sign Out on /portal/pass) carry 88px of
+   * bottom padding so their last buttons stay clear of it.
    *
    * Neither number is written down here. The footer's box gives the overlap,
    * exactly as before, and the seal's own box gives the slack, so a footer
@@ -1341,11 +1328,7 @@ function FavoritesInfoSection({
       {/* Section header, matches the gallery's Info header treatment
           so the two feel like siblings. */}
       <Box textAlign="center" mb={{ base: 6, md: 8 }} px={4}>
-        <Text
-          fontSize="2xs"
-          fontWeight="500"
-          textTransform="uppercase"
-          letterSpacing="0.25em"
+        <Text textStyle="portalLabelSmall"
           color="brand.accent"
           mb={2}
         >
@@ -1365,7 +1348,7 @@ function FavoritesInfoSection({
             : `${count} ${count === 1 ? 'photo' : 'photos'} saved`}
         </Text>
         <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={2} />
-        <Text fontSize="xs" color="gray.500" fontWeight="300" maxW="440px" mx="auto" lineHeight="1.7">
+        <Text textStyle="portalNote" color="gray.500" maxW="440px" mx="auto" lineHeight="1.7">
           A quick way to keep track of the photos you love, for
           picking prints, sharing with family, or building an album.
         </Text>
@@ -1402,7 +1385,7 @@ function FavoritesInfoSection({
                   How favorites work
                 </Text>
               </Flex>
-              <Text fontSize="xs" color="gray.700" fontWeight="300" lineHeight="1.7">
+              <Text textStyle="portalNote" color="gray.700" lineHeight="1.7">
                 Tap the heart on any photo, in the grid or in the lightbox,
                 to mark it as a favorite. Use the toggle here to show only
                 your favorites across every section, then toggle back off to
@@ -1444,11 +1427,7 @@ function FavoritesInfoSection({
           py={{ base: 5, md: 6 }}
           textAlign="center"
         >
-          <Text
-            fontSize="2xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.22em"
+          <Text textStyle="portalLabelSmall"
             color="gray.500"
             mb={2}
           >
@@ -1463,10 +1442,8 @@ function FavoritesInfoSection({
           >
             Request a printed album from your favorites
           </Text>
-          <Text
-            fontSize="xs"
+          <Text textStyle="portalNote"
             color="gray.500"
-            fontWeight="300"
             maxW="440px"
             mx="auto"
             lineHeight="1.7"
@@ -2151,13 +2128,13 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
     >
       <VStack maxW="520px" mx="auto" spacing={6}>
         <VStack spacing={2}>
-          <Text fontSize="xs" fontWeight="500" textTransform="uppercase" letterSpacing="0.25em" color="brand.accentText">
+          <Text textStyle="portalLabel" color="brand.accentText">
             Share these photos
           </Text>
           <Box w="30px" h="1px" bg="brand.accent" />
         </VStack>
 
-        <Text fontSize="sm" color="gray.600" fontWeight="300" textAlign="center" lineHeight="1.7">
+        <Text textStyle="portalBody" color="gray.600" textAlign="center" lineHeight="1.7">
           Want to share these with family or friends? Anyone with the link below can view the gallery, no account needed.
         </Text>
 
@@ -2176,11 +2153,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
           py={{ base: 6, md: 7 }}
           textAlign="center"
         >
-          <Text
-            fontSize="2xs"
-            fontWeight="500"
-            textTransform="uppercase"
-            letterSpacing="0.25em"
+          <Text textStyle="portalLabelSmall"
             color="brand.accentText"
             mb={4}
           >
@@ -2195,18 +2168,16 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
           >
             {urlCopied ? 'Link Copied!' : 'Copy Link'}
           </CTAButton>
-          <Text
+          <Text textStyle="portalNote"
             mt={4}
-            fontSize="xs"
             color="gray.500"
-            fontWeight="300"
             fontFamily="'SFMono-Regular', Menlo, Consolas, monospace"
             noOfLines={1}
             wordBreak="break-all"
           >
             {directUrl}
           </Text>
-          <Text mt={2} fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.6">
+          <Text textStyle="portalNote" mt={2} color="gray.500" lineHeight="1.6">
             Paste anywhere: text, email, WhatsApp. Opens the gallery instantly, no password to type.
           </Text>
         </Box>
@@ -2218,11 +2189,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
         <Box w="100%" pt={2}>
           <Flex align="center" gap={3} mb={5}>
             <Box flex={1} h="1px" bg="gray.200" />
-            <Text
-              fontSize="2xs"
-              fontWeight="500"
-              textTransform="uppercase"
-              letterSpacing="0.2em"
+            <Text textStyle="portalLabelSmall"
               color="gray.400"
               whiteSpace="nowrap"
             >
@@ -2260,7 +2227,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
                 Send Invite
               </CTAButton>
             </Flex>
-            <Text fontSize="xs" color="gray.500" fontWeight="300" lineHeight="1.5">
+            <Text textStyle="portalNote" color="gray.500" lineHeight="1.5">
               Up to 5 invites per 24-hour period so nothing gets spammy.
               {remainingToday !== null && (
                 <> ({remainingToday} left today.)</>
