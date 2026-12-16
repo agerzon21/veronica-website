@@ -103,30 +103,79 @@ const Tick = () => (
   <Box aria-hidden="true" w="1px" h="9px" bg="brand.accent" opacity={0.55} />
 );
 
+// The cursor's seven colours, top to bottom. They are gerz.dev's own, shared
+// with the icon below, so they are literals here and not theme tokens.
+const CURSOR =
+  'linear-gradient(#f39a1d 0 23%, #6f9a3e 0 46%, #5a50d0 0 61%, #12909d 0 76%, #8a5cf6 0 84%, #58b82c 0 92%, #1b84dd 0)';
+
 /**
- * The maker's credit: one line of small print under the copyright, and only
- * "gerz.dev" is the link. It says "site" so nobody reads it as a photo credit.
+ * The maker's signature: the gerz.dev icon, the name and a blinking cursor, on
+ * its own line under the copyright.
+ *
+ * The icon, the spelling, the cursor, the link (www included) and the 44px
+ * height are fixed: they come from the one signature used on every site, in
+ * AlexWebsite docs/redesign/signature.html. Size, font and placement are ours.
+ * Jost, because this site already loads it, at small-print size and colour.
  *
  * A plain followable link on purpose: no nofollow, no noreferrer, no tracking.
  *
- * The link is 44px tall and starts where the row above ends, so it never
- * covers Terms, Collab or the copyright. That box also replaces PAD_BOTTOM,
- * because its empty lower part is the breathing room under the words.
+ * The 44px row starts where the row above ends, so it never covers Terms,
+ * Collab or the copyright. It also replaces PAD_BOTTOM, because its empty lower
+ * part is the breathing room under the words. Every size is fixed, so nothing
+ * moves while the page loads.
  */
 const MakerCredit = () => (
-  <Flex position="relative" justify="center" fontSize="0.6875rem" lineHeight="14px" letterSpacing="0.06em" color="brand.mutedText">
-    <Text as="span" pt="5px" whiteSpace="pre">{'Site by '}</Text>
+  <Flex position="relative" justify="center">
     <Link
-      href="https://gerz.dev/?from=vero"
-      display="block"
+      href="https://www.gerz.dev/?from=vero"
+      target="_blank"
+      rel="noopener"
+      aria-label="Made by gerz.dev"
+      display="inline-flex"
+      alignItems="center"
+      gap="6px"
       h="44px"
-      pt="5px"
-      pr="12px"
-      mr="-12px"
+      px="10px"
+      fontSize="0.75rem"
+      lineHeight="1"
+      letterSpacing="0.02em"
+      whiteSpace="nowrap"
+      color="brand.mutedText"
       _hover={{ color: 'brand.accentTextDeep', textDecoration: 'none' }}
       transition="color 0.3s"
     >
-      gerz.dev
+      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 100 100" style={{ display: 'block', flex: 'none' }}>
+        <rect width="100" height="100" rx="23" fill="#0b0e17" />
+        <g transform="translate(-11 0)" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="46" cy="42" r="18" />
+          <path d="M64 24v43c0 11-8 18-18 18-7 0-13-3-16-8" />
+        </g>
+        <rect x="71" y="20" width="6" height="10.83" fill="#f39a1d" />
+        <rect x="71" y="30.58" width="6" height="10.83" fill="#6f9a3e" />
+        <rect x="71" y="41.16" width="6" height="7.15" fill="#5a50d0" />
+        <rect x="71" y="48.06" width="6" height="7.15" fill="#12909d" />
+        <rect x="71" y="54.96" width="6" height="3.93" fill="#8a5cf6" />
+        <rect x="71" y="58.64" width="6" height="3.93" fill="#58b82c" />
+        <rect x="71" y="62.32" width="6" height="3.93" fill="#1b84dd" />
+      </svg>
+      <span>
+        gerz.dev
+        <Box
+          as="i"
+          aria-hidden="true"
+          display="inline-block"
+          w="2px"
+          h="1em"
+          ml="0.15em"
+          verticalAlign="-0.16em"
+          bgImage={CURSOR}
+          sx={{
+            '@keyframes gerzBlink': { '50%': { opacity: 0 } },
+            animation: 'gerzBlink 1.2s steps(1) infinite',
+            '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+          }}
+        />
+      </span>
     </Link>
   </Flex>
 );
