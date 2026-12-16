@@ -103,7 +103,39 @@ const Tick = () => (
   <Box aria-hidden="true" w="1px" h="9px" bg="brand.accent" opacity={0.55} />
 );
 
-const Footer = () => {
+/**
+ * The maker's credit: one line of small print under the copyright, and only
+ * "gerz.dev" is the link. It says "site" so nobody reads it as a photo credit.
+ *
+ * A plain followable link on purpose: no nofollow, no noreferrer, no tracking.
+ *
+ * The link is 44px tall and starts where the row above ends, so it never
+ * covers Terms, Collab or the copyright. That box also replaces PAD_BOTTOM,
+ * because its empty lower part is the breathing room under the words.
+ */
+const MakerCredit = () => (
+  <Flex position="relative" justify="center" fontSize="0.6875rem" lineHeight="14px" letterSpacing="0.06em" color="brand.mutedText">
+    <Text as="span" pt="5px" whiteSpace="pre">{'Site by '}</Text>
+    <Link
+      href="https://gerz.dev/?from=vero"
+      display="block"
+      h="44px"
+      pt="5px"
+      pr="12px"
+      mr="-12px"
+      _hover={{ color: 'brand.accentTextDeep', textDecoration: 'none' }}
+      transition="color 0.3s"
+    >
+      gerz.dev
+    </Link>
+  </Flex>
+);
+
+/**
+ * `credit` is off by default because the portal and admin login screens draw
+ * this same footer, and the credit belongs on the public site only.
+ */
+const Footer = ({ credit = false }: { credit?: boolean }) => {
   const year = new Date().getFullYear();
 
   return (
@@ -121,7 +153,7 @@ const Footer = () => {
           sits under it. Gallery and Portal used to be here as well, and both
           are in the sticky header on every public page, so the footer keeps
           what the header does not carry, plus Contact. */}
-      <Box position="relative" overflow="hidden" bg="brand.surfaceFold" pb={`${PAD_BOTTOM}px`}>
+      <Box position="relative" overflow="hidden" bg="brand.surfaceFold" pb={credit ? 0 : `${PAD_BOTTOM}px`}>
         <SealHalf face={false} />
         <Flex position="relative" align="flex-start">
           {/* ONE ROW AT EVERY WIDTH. The two side columns split whatever the
@@ -160,6 +192,7 @@ const Footer = () => {
             <FootLink to="/contact">Contact</FootLink>
           </Flex>
         </Flex>
+        {credit && <MakerCredit />}
       </Box>
 
       {/* The seal as one link. Outside both bands because they clip. */}

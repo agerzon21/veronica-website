@@ -545,7 +545,7 @@ function AppShell() {
       </Routes>
       </Suspense>
       </Box>
-      {!ownChrome && <Footer />}
+      {!ownChrome && <Footer credit />}
       {!ownChrome && <ExitIntentPopup />}
     </>
   );
