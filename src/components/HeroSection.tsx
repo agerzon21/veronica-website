@@ -100,6 +100,11 @@ const MIN_FULL_LAYOUT_CAMERA_HEIGHT = 120;
 
 // Cap natural size so we don't allocate absurd GPU memory on 4K monitors.
 const MAX_NATURAL_WIDTH = 6000;
+// But never below what it takes to fill the screen. At 6000 the LCD is 2940px
+// wide, so on a 3440px ultrawide the opening photo stopped short and the grey
+// camera body showed down both sides. 1.14 is just under the overshoot the cap
+// already gives a 2560px monitor, so nothing at or below that width changes.
+const MIN_LCD_OVERSHOOT = 1.14;
 
 // Vertical layout budget. The fixed Navbar overlays the top of the viewport, so
 // HEADER_RESERVED has to include its height plus the hero header content plus a
@@ -408,9 +413,10 @@ const computeCameraSize = (
   // Natural: large enough that the LCD covers the viewport with 20% overshoot.
   const camForVw = (vw * 100) / bounds.width;
   const camForVh = (vh * camAspect * 100) / bounds.height;
-  const natural = Math.min(
-    Math.max(camForVw, camForVh) * 1.2,
-    MAX_NATURAL_WIDTH,
+  const camToCover = Math.max(camForVw, camForVh);
+  const natural = Math.max(
+    Math.min(camToCover * 1.2, MAX_NATURAL_WIDTH),
+    camToCover * MIN_LCD_OVERSHOOT,
   );
 
   const hPadding = isPortrait ? 20 : 48;

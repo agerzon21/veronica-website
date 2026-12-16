@@ -37,9 +37,9 @@
  * The full nav is 541px of links plus a 137px Contact button, which with the
  * wordmark and the 32px gutters needs about 1011px to sit still. So the desktop
  * layout only switches on at `lg` (992px) and has to run at its tightest there:
- * 34px of logo and 16px gaps at 992, easing to 40px and 24px by 1200 where the
- * container caps and extra width stops mattering. Measured with the real Jost
- * metrics, not estimated.
+ * 34px of logo and 16px gaps at 992, easing to 40px and 24px by 1200. Past that
+ * the logo holds, and only the link gaps open further (NAV_GAP in Navbar.tsx).
+ * Measured with the real Jost metrics, not estimated.
  */
 export const SITE_LOGO_H = 'clamp(2.125rem, 5.385px + 2.885vw, 2.5rem)';
 

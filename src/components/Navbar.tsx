@@ -34,8 +34,14 @@ const navLinkProps: LinkProps = {
 //
 // Floor at 992px:  34px logo (223px wide) + 16px gaps  -> 52px breathing
 // Ceiling at 1200px: 40px logo (263px wide) + 24px gaps
+//
+// Past 1440px the second half of the max() takes over and the gaps open again,
+// to 40px by about 2340px, so the links keep pace with a large monitor. The logo and
+// the type do NOT grow: the header's height is shared with the client portal
+// and the hero is laid out under it (see siteHeader.ts).
 const LOGO_HEIGHT = SITE_LOGO_H;
-const NAV_GAP = 'clamp(1rem, -22.154px + 3.846vw, 1.5rem)';
+const NAV_GAP =
+  'max(clamp(1rem, -22.154px + 3.846vw, 1.5rem), min(-1.71px + 1.786vw, 2.5rem))';
 
 const LOGO_HEIGHT_MOBILE = SITE_LOGO_H_MOBILE;
 
@@ -80,13 +86,16 @@ const Navbar = () => {
       right="0"
       bg="white"
       zIndex={1500}
-      px={{ base: 4, md: 8 }}
+      // 40px from xl up: the same inset as the hero's viewfinder corners, so the
+      // logo and Client Portal sit directly above them at any width.
+      px={{ base: 4, md: 8, xl: 10 }}
       py={4}
       boxShadow="sm"
     >
-      {/* contentWide is the site's outer container token, the nav now shares
-          an edge with the page content instead of running 80px wider. */}
-      <HStack justify="space-between" align="center" maxW="contentWide" mx="auto">
+      {/* No maxW, on purpose. This row used to be capped at contentWide, which
+          on a large monitor left the logo and the links huddled in the middle
+          of an empty bar. They belong at the two edges of the screen. */}
+      <HStack justify="space-between" align="center">
         <Link
           as={RouterLink}
           to="/"
