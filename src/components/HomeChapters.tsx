@@ -2,6 +2,7 @@ import { Box, VStack, Text, Flex, Image, SimpleGrid, Icon } from '@chakra-ui/rea
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import FaArrowRight from '../icons/fa/FaArrowRight';
+import { softPhoto } from '../utils/softPhoto';
 import { pageHeroSrcSet } from '../utils/heroSrcSet';
 
 /**
@@ -70,6 +71,7 @@ function CardBar({ to, label, image, pos = 'center' }: { to: string; label: stri
         h="100%"
         objectFit="cover"
         objectPosition={pos}
+        style={{ backgroundImage: softPhoto(image), backgroundSize: 'cover', backgroundPosition: pos }}
         transition="transform 0.8s ease"
         _groupHover={{ transform: 'scale(1.06)' }}
         loading="lazy"
@@ -184,6 +186,7 @@ export function HomeChapters() {
                   h="100%"
                   objectFit="cover"
                   objectPosition={c.pos}
+                  style={{ backgroundImage: softPhoto(c.image), backgroundSize: 'cover', backgroundPosition: c.pos }}
                   transition="transform 0.8s ease"
                   _groupHover={{ transform: 'scale(1.06)' }}
                   loading="lazy"
@@ -322,6 +325,7 @@ export function HomeChapters() {
               h="100%"
               objectFit="cover"
               objectPosition="center 35%"
+              style={{ backgroundImage: softPhoto(WEDDINGS_CARD_IMAGE), backgroundSize: 'cover', backgroundPosition: 'center 35%' }}
               transition="transform 0.8s ease"
               _groupHover={{ transform: 'scale(1.05)' }}
               loading="lazy"

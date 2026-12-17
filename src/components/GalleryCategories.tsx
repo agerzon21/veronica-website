@@ -2,6 +2,7 @@ import { Box, Flex, Icon, Image, Text, type ResponsiveValue } from '@chakra-ui/r
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FaArrowRight from '../icons/fa/FaArrowRight';
+import { softPhoto } from '../utils/softPhoto';
 import { gridSrcSet } from '../utils/gridSrcSet';
 import { GALLERY_COMING_SOON, type GalleryCategory } from '../data/gallery-categories';
 import { SITE_HEADER_H } from './siteHeader';
@@ -178,6 +179,8 @@ function PhotoTile({ tile, index, open, onOpen }: { tile: Tile; index: number; o
           h="100%"
           objectFit="cover"
           objectPosition={tile.objectPosition}
+          backgroundPosition={tile.objectPosition}
+          style={{ backgroundImage: softPhoto(image), backgroundSize: 'cover' }}
         />
       </Box>
 

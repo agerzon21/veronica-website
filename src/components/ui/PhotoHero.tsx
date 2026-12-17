@@ -4,6 +4,7 @@ import PageHeader from './PageHeader';
 import Reveal from './Reveal';
 import FocusShade from './FocusShade';
 import heroFraming from '../../data/hero-framing.json';
+import { softPhoto } from '../../utils/softPhoto';
 import { SITE_HEADER_H } from '../siteHeader';
 import { pageHeroFallback, pageHeroSrcSet } from '../../utils/heroSrcSet';
 
@@ -92,6 +93,9 @@ const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', 
           maxW="none"
           objectFit="cover"
           {...frameOf(photo.src)}
+          // style, not a style prop: Chakra mangles a data URI.
+          style={{ backgroundImage: softPhoto(photo.src), backgroundSize: 'cover' }}
+          backgroundPosition={frameOf(photo.src).objectPosition}
           fetchPriority="high"
           // It eases back by a few percent as the page opens, then is still.
           sx={{

@@ -25,6 +25,9 @@ interface ImageCarouselProps {
     mobileSkip?: boolean;
     /** If true, this image is excluded from the carousel on desktop viewports. */
     desktopSkip?: boolean;
+    /** Blurred stand-ins as CSS background images, seen until the photograph lands. */
+    soft?: string;
+    mobileSoft?: string;
   }>;
   height?: string | { base?: string; sm?: string; md?: string; lg?: string };
   hideDevIndicator?: boolean;
@@ -234,6 +237,26 @@ const SLIDE_MS = 5000;
 const isDevelopment = process.env.NODE_ENV === 'development';
 
 type Slide = ImageCarouselProps['images'][number];
+
+// Exact, not a guess. The slide paints inside the camera LCD, whose width at
+// scroll 0 is 1.2*vh*0.7140852 = 0.857*vh in portrait and 1.2*vw in
+// landscape (derived from computeCameraSize + LCD_BOUNDS in HeroSection).
+// Verified: 86vh at vh=823 gives 707.8px against a real 705.2px.
+const HERO_SIZES = '(orientation: portrait) 86vh, 120vw';
+
+/** Resolves once the photograph is in the browser's cache, or has failed. */
+const fetchSlide = (slide: Slide, mobile: boolean) =>
+  new Promise<void>((resolve) => {
+    const img = new window.Image();
+    img.onload = img.onerror = () => resolve();
+    const srcSet = mobile ? slide.mobileSrcSet : slide.desktopSrcSet;
+    // The same candidates and sizes as the slide, or it would be a second file.
+    if (srcSet) {
+      img.sizes = HERO_SIZES;
+      img.srcset = srcSet;
+    }
+    img.src = (mobile && slide.mobileUrl) || slide.url;
+  });
 
 // Filter for the viewport, then shuffle. Fisher-Yates, not
 // sort(() => Math.random() - 0.5), the latter isn't a uniform shuffle and
@@ -502,20 +525,29 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({
       return;
     }
 
+    // THE NEXT PHOTOGRAPH IS FETCHED FIRST, and the slide turns when it has
+    // arrived. On a plain timer a slow phone was moved on every five seconds
+    // from one unfinished photograph to the next and never saw any of them.
+    const next = (currentIndex + 1) % images.length;
+    let stopped = true;
     let id: number | undefined;
-    const tick = () => setCurrentIndex((prev) => (prev + 1) % images.length);
     const start = () => {
       // Never rotate a hidden tab, it burns bandwidth advancing slides nobody
       // is looking at, which is most of what this effect exists to stop.
-      if (document.hidden) return;
-      if (id === undefined) id = window.setInterval(tick, SLIDE_MS);
+      if (document.hidden || !stopped) return;
+      stopped = false;
+      const began = performance.now();
+      id = window.setTimeout(() => {
+        void fetchSlide(images[next], isMobile).then(() => {
+          if (stopped) return;
+          id = window.setTimeout(() => setCurrentIndex(next), Math.max(0, SLIDE_MS - (performance.now() - began)));
+        });
+      }, SLIDE_MS * 0.4);
       setRotating(true);
     };
     const stop = () => {
-      if (id !== undefined) {
-        clearInterval(id);
-        id = undefined;
-      }
+      stopped = true;
+      window.clearTimeout(id);
       setRotating(false);
     };
     const onVisibility = () => (document.hidden ? stop() : start());
@@ -535,7 +567,7 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({
       window.removeEventListener('load', start);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [images.length, isPaused, cycleKey]);
+  }, [images, isMobile, currentIndex, isPaused, cycleKey]);
 
   // ChunkErrorBoundary would catch a throw here, but it renders a full-page
   // error screen, on the homepage that is still a dead front door. Guard the
@@ -549,12 +581,6 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({
 
   const getCurrentImage = () =>
     isMobile && currentImage.mobileUrl ? currentImage.mobileUrl : currentImage.url;
-
-  // Exact, not a guess. The slide paints inside the camera LCD, whose width at
-  // scroll 0 is 1.2*vh*0.7140852 = 0.857*vh in portrait and 1.2*vw in
-  // landscape (derived from computeCameraSize + LCD_BOUNDS in HeroSection).
-  // Verified: 86vh at vh=823 gives 707.8px against a real 705.2px.
-  const HERO_SIZES = '(orientation: portrait) 86vh, 120vw';
 
   const variants = {
     enter: { opacity: 0 },
@@ -605,6 +631,11 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({
             width="100%"
             height="100%"
             objectPosition={getCurrentPosition()}
+            style={{
+              backgroundImage: (isMobile && currentImage.mobileSoft) || currentImage.soft,
+              backgroundSize: 'cover',
+              backgroundPosition: getCurrentPosition(),
+            }}
             decoding="async"
             // Last line of defence for the mobile derivatives. hero-variants
             // are generated + committed and `npm run hero-variants:check`

@@ -577,6 +577,9 @@ function Strip({ photos, frame }: { photos: PreviewPhoto[]; frame: RefObject<HTM
 function Stage({ photos, active }: { photos: PreviewPhoto[]; active: boolean }) {
   const [shown, setShown] = useState(0);
   const [seen, setSeen] = useState(false);
+  // Only photographs that have arrived take a turn, so a slow phone holds on
+  // the one it has instead of turning to an empty frame.
+  const ready = useRef(new Set<number>());
 
   useEffect(() => {
     if (active) setSeen(true);
@@ -586,7 +589,14 @@ function Stage({ photos, active }: { photos: PreviewPhoto[]; active: boolean }) 
   useEffect(() => {
     if (!active || photos.length < 2 || prefersReducedMotion()) return;
     const id = window.setInterval(() => {
-      if (!document.hidden) setShown((n) => (n + 1) % photos.length);
+      if (document.hidden) return;
+      setShown((n) => {
+        for (let k = 1; k < photos.length; k++) {
+          const next = (n + k) % photos.length;
+          if (ready.current.has(next)) return next;
+        }
+        return n;
+      });
     }, STAGE_MS);
     return () => window.clearInterval(id);
   }, [active, photos.length]);
@@ -614,6 +624,12 @@ function Stage({ photos, active }: { photos: PreviewPhoto[]; active: boolean }) 
             opacity={i === shown ? 1 : 0}
             transform={active && i === shown ? 'scale(1.05)' : 'none'}
             transition="opacity 1s ease, transform 6s cubic-bezier(0.22, 1, 0.36, 1)"
+            style={
+              i === 0 && seen
+                ? { backgroundImage: `url("${thumbAt(photo.url, 64, true)}")`, backgroundSize: 'cover', backgroundPosition: 'center 24%' }
+                : undefined
+            }
+            onLoad={() => ready.current.add(i)}
             onError={(e) => {
               (e.target as HTMLImageElement).style.visibility = 'hidden';
             }}

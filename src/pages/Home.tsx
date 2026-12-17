@@ -7,6 +7,7 @@ import { HomeChapters } from '../components/HomeChapters';
 import InstagramFeed from '../components/InstagramFeed';
 import heroSlides from '../data/hero-slides.json';
 import heroVariants from '../data/hero-variants.json';
+import { softPhoto } from '../utils/softPhoto';
 import { desktopSrcSetFor } from '../utils/heroSrcSet';
 
 type Slide = {
@@ -24,6 +25,9 @@ type Slide = {
   mobilePosition?: string;
   mobileSkip?: boolean;
   desktopSkip?: boolean;
+  /** Blurred stand-ins, as CSS background images. */
+  soft?: string;
+  mobileSoft?: string;
 };
 
 // Phones were downloading full-resolution gallery originals (up to 1.2MB) to
@@ -102,9 +106,13 @@ const CAROUSEL_IMAGES: Slide[] = (heroSlides as Slide[]).map((slide) => {
   // only that one needs a second description; the rest resolve to alt.
   const mobileAlt =
     slide.mobileUrl && slide.mobileUrl !== slide.url ? HERO_ALT[slide.mobileUrl] : undefined;
-  if (!rungs) return { ...slide, alt, mobileAlt, mobileUrl: mobileSource, desktopSrcSet };
+  const soft = softPhoto(slide.url);
+  const mobileSoft = softPhoto(mobileSource);
+  if (!rungs) return { ...slide, soft, mobileSoft, alt, mobileAlt, mobileUrl: mobileSource, desktopSrcSet };
   return {
     ...slide,
+    soft,
+    mobileSoft,
     alt,
     mobileAlt,
     desktopSrcSet,

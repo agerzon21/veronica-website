@@ -8,6 +8,10 @@
  *           stretched and soft until the real photograph lands, so there is
  *           never a blank tile
  *
+ * And src/data/soft-photos.json: a 24 pixel stand-in for every photograph that
+ * opens a page or plays on the home camera, shown the same way while the real
+ * one is still on its way.
+ *
  * Run `npm run wall-photos` after changing the list and commit the result.
  * `--check` fails the build when the two disagree.
  */
@@ -18,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(root, 'src/data/wall-photos.json');
+const SOFT = join(root, 'src/data/soft-photos.json');
 const CELL = 16;
 const COLS = 6;
 
@@ -62,6 +67,14 @@ const PHOTOS = [
   'weddings/newlyweds-panoramic-ocean-mountains',
 ];
 
+const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
+const softPaths = [
+  ...new Set([
+    ...Object.keys(read('src/data/hero-framing.json')),
+    ...read('src/data/hero-slides.json').flatMap((s) => [s.url, s.mobileUrl].filter(Boolean)),
+  ]),
+].sort();
+
 const fileOf = (id) => join(root, 'public/assets/photos', `${id}.webp`);
 const missing = PHOTOS.filter((id) => !existsSync(fileOf(id)));
 if (missing.length) {
@@ -82,7 +95,11 @@ if (process.argv.includes('--check')) {
     console.error('[wall-photos] src/data/wall-photos.json is out of date. Run: npm run wall-photos');
     process.exit(1);
   }
-  console.log(`[wall-photos] ${photos.length} photographs, up to date.`);
+  if (JSON.stringify(Object.keys(read('src/data/soft-photos.json'))) !== JSON.stringify(softPaths)) {
+    console.error('[wall-photos] src/data/soft-photos.json is out of date. Run: npm run wall-photos');
+    process.exit(1);
+  }
+  console.log(`[wall-photos] ${photos.length} photographs and ${softPaths.length} stand-ins, up to date.`);
   process.exit(0);
 }
 
@@ -100,3 +117,11 @@ const sheet = await sharp({ create: { width: COLS * CELL, height: rows * CELL, c
   .toBuffer();
 writeFileSync(OUT, `${JSON.stringify({ cols: COLS, rows, photos, sheet: `data:image/webp;base64,${sheet.toString('base64')}` }, null, 2)}\n`);
 console.log(`[wall-photos] ${photos.length} photographs, sheet ${sheet.length} bytes.`);
+
+const soft = {};
+for (const path of softPaths) {
+  const tiny = await sharp(join(root, 'public', path)).rotate().resize(24, 24, { fit: 'inside' }).blur(0.6).webp({ quality: 45 }).toBuffer();
+  soft[path] = `data:image/webp;base64,${tiny.toString('base64')}`;
+}
+writeFileSync(SOFT, `${JSON.stringify(soft, null, 2)}\n`);
+console.log(`[wall-photos] ${softPaths.length} stand-ins, ${JSON.stringify(soft).length} bytes.`);

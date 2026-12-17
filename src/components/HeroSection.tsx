@@ -1,7 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Box, VStack, Text, Image } from '@chakra-ui/react';
 import { m, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
-import { Link as RouterLink } from 'react-router-dom';
+import BookButton from './BookButton';
+import HeroPrints from './HeroPrints';
 import ImageCarousel from './ImageCarousel';
 import PageHeader from './ui/PageHeader';
 // The fixed public navbar's height, from the file that is kept true. The local
@@ -278,22 +279,6 @@ const layoutViewport = (): { vw: number; vh: number; chrome: number } => {
 
 const headerContentFor = (vw: number) =>
   vw >= 992 ? HEADER_CONTENT_LG : vw >= 768 ? HEADER_CONTENT_MD : HEADER_CONTENT_BASE;
-
-/**
- * Book a Session is a shutter release: the round button you press to take the
- * picture, in a pill with the words beside it. It replaced the gold focus
- * corners (2026-12-17), which read as a caption rather than something to press.
- * Under the pointer the gold spreads out of the shutter and fills the pill; on
- * a press, and once by itself as the camera settles, the shutter clicks.
- */
-const SHUTTER = 50;
-const SHUTTER_INSET = 8;
-const SHUTTER_OPEN = {
-  color: 'white',
-  '& .shutter-fill': { transform: 'scale(13)' },
-  '& .shutter-ring': { borderColor: 'white' },
-  '& .shutter-disc': { background: 'white', transform: 'scale(0.82)' },
-};
 
 /** A flick arriving faster than this (px per ms) is caught. Slower ones stop themselves. */
 const HOLD_SPEED = 0.9;
@@ -799,8 +784,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
 
   useHoldAt(stopRef);
 
-  // The shutter clicks once as everything lands: the camera's screen flashes
-  // and the button below it presses itself.
+  // The camera takes a picture as everything lands: its screen flashes and the
+  // button below it answers.
   const [fired, setFired] = useState(false);
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -815,6 +800,19 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
       window.clearTimeout(timer);
     };
   }, [scrollYProgress, ANIMATIONS_SETTLED]);
+
+  const [parted, setParted] = useState(false);
+  const printZoom = useTransform(cameraScale, (s) => s / finalScale);
+  // Same frame as the header, camera and button below: the visible screen.
+  const printSpace = {
+    vw: vp.vw,
+    vh: vp.vh + vp.chrome,
+    centreY: vp.vh / 2 + size.verticalShiftPx,
+    cameraW: size.final,
+    cameraH: size.finalHeight,
+    headerTop: vp.vh / 2 - headerBottomOffset - headerContentFor(vp.vw),
+    buttonTop: size.extractFooter ? vp.vh : vp.vh / 2 + footerTopOffset,
+  };
 
   const cornerOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
   const headerOpacity = useTransform(scrollYProgress, [TEXT_FADE_START, TEXT_FADE_END], [0, 1]);
@@ -911,75 +909,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // one clear invitation rather than a table of facts.
   const footerContent = (
     <VStack spacing={0} align="center">
-      <Box
-        as={RouterLink}
-        to="/contact"
-        // No role here: a role="group" once stopped this being a link to
-        // anything reading the accessibility tree.
-        className={fired ? 'shutter-fired' : undefined}
-        position="relative"
-        display="inline-flex"
-        alignItems="center"
-        gap={4}
-        p={`${SHUTTER_INSET}px`}
-        pr={{ base: 7, md: 8 }}
-        border="1px solid"
-        borderColor="brand.accent"
-        borderRadius="full"
-        bg="white"
-        overflow="hidden"
-        color="gray.800"
-        transition="color 0.35s ease"
-        sx={{
-          isolation: 'isolate',
-          WebkitTapHighlightColor: 'transparent',
-          '@keyframes shutterClick': {
-            '0%, 100%': { transform: 'none' },
-            '45%': { transform: 'scale(0.7)' },
-          },
-          '&.shutter-fired .shutter-disc': { animation: 'shutterClick 0.6s cubic-bezier(0.22, 1, 0.36, 1)' },
-          '&:active, &:focus-visible': SHUTTER_OPEN,
-          '@media (hover: hover)': { '&:hover': SHUTTER_OPEN },
-        }}
-      >
-        {/* The gold, resting exactly behind the shutter until it spreads. */}
-        <Box
-          className="shutter-fill"
-          aria-hidden="true"
-          position="absolute"
-          left={`${SHUTTER_INSET}px`}
-          top={`${SHUTTER_INSET}px`}
-          boxSize={`${SHUTTER}px`}
-          borderRadius="full"
-          bg="brand.accentText"
-          transform="scale(0)"
-          transition="transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)"
-          zIndex={-1}
-        />
-        <Box
-          className="shutter-ring"
-          aria-hidden="true"
-          flex="none"
-          boxSize={`${SHUTTER}px`}
-          display="grid"
-          placeItems="center"
-          border="2px solid"
-          borderColor="brand.accentText"
-          borderRadius="full"
-          transition="border-color 0.35s ease"
-        >
-          <Box
-            className="shutter-disc"
-            boxSize="36px"
-            borderRadius="full"
-            bg="brand.accentText"
-            transition="transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease"
-          />
-        </Box>
-        <Text as="span" fontFamily="heading" fontWeight="500" fontSize={{ base: '1.5625rem', md: '1.75rem' }} lineHeight="1" letterSpacing="0.015em" whiteSpace="nowrap">
-          Book a Session
-        </Text>
-      </Box>
+      <BookButton fired={fired} onAim={setParted} />
     </VStack>
   );
 
@@ -1022,6 +952,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
         overflow="hidden"
         bg="white"
       >
+        <HeroPrints space={printSpace} zoom={printZoom} progress={scrollYProgress} settled={ANIMATIONS_SETTLED} parted={parted} />
+
         {/* HEADER, anchored CAMERA_GAP px above the camera's top edge. Symmetric
             with the footer below, and now genuinely so: both stretch with
             left:0/right:0 and centre their own content. Whitespace between header and camera no longer
@@ -1092,6 +1024,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
               at viewport center at scroll end. The motion x/y still puts the
               LCD at viewport center at scroll start. */}
           <MotionBox
+            data-hero-camera
             style={{
               scale: cameraScale,
               x: cameraOffsetX,
