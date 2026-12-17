@@ -89,6 +89,8 @@ export const brand = {
   surfaceSunken: CREAM_SUNKEN,
   /** The footer's folded underside. The one surface a watermark is printed on. */
   surfaceFold: CREAM_FOLD,
+  /** A soft gold fill that has to show on white: the home page's focus button. Dark text. */
+  surfaceGold: '#f1e7cf',
   /** A dark panel among photographs: the gallery's coming-soon bands. Light text only. */
   surfaceDark: INK,
   /**

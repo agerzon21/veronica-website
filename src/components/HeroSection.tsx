@@ -116,9 +116,10 @@ const SAFE_BUFFER = 16;
 const CAMERA_GAP = 24;
 // The footer sits FURTHER from the camera than the header does. With the
 // stats row gone the footer is a single button, and 24px under the body
-// made it look welded to the camera. The budget below reserves this
-// instead of a second CAMERA_GAP, so the camera never grows into it.
-const FOOTER_GAP = 88;
+// made it look welded to the camera. 88 left it adrift, so 64. The budget
+// below reserves this instead of a second CAMERA_GAP, so the camera never
+// grows into it.
+const FOOTER_GAP = 64;
 // Portrait phones get a tighter gap AND a reserved strip at the bottom of the
 // viewport. The sticky inner is sized to 100lvh, the CHROME-HIDDEN viewport
 // so anything positioned near its bottom edge sits BEHIND iOS Safari's and
@@ -126,7 +127,7 @@ const FOOTER_GAP = 88;
 // roughly lvh-32, i.e. fully underneath a ~90px bar. Reserving the strip pulls
 // the whole stack up into the always-visible part of the screen; the camera
 // gives up the difference, which is the right trade for a CTA you can see.
-// Desktop has no chrome bar, so both stay at zero / 88 there.
+// Desktop has no chrome bar, so both stay at zero / 64 there.
 const FOOTER_GAP_PORTRAIT = 56;
 // Strip reserved at the bottom of the viewport, BELOW the CTA. The CTA is
 // anchored to the camera's centre and the scroll cue to the viewport bottom,
@@ -266,16 +267,28 @@ const layoutViewport = (): { vw: number; vh: number; chrome: number } => {
 const headerContentFor = (vw: number) =>
   vw >= 992 ? HEADER_CONTENT_LG : vw >= 768 ? HEADER_CONTENT_MD : HEADER_CONTENT_BASE;
 
-// The hero CTA is a camera focus point (Alex picked A3a): four gold brackets
-// that snap tight around the label on hover, the same mark the viewfinder
-// corners above make at viewport scale. Only the two edges each corner draws
-// carry a width, the other two are zeroed, or the bracket closes into a box.
+// The hero CTA is a camera focus point (Alex picked A3a): four gold brackets,
+// the same mark the viewfinder corners above make at viewport scale. Since
+// 2026-12-17 they stand around a soft gold plate: with nothing behind the words
+// the site's main button read as a caption. At rest the frame stands clear of
+// the plate; on hover it closes in on it, the way a focus point locks.
+// Only the two edges each corner draws carry a width, the other two are zeroed,
+// or the bracket closes into a box. `x`/`y` point from the corner to the plate.
 const FOCUS_CORNERS = [
-  { corner: 'tl', hover: 'translate(13px, 10px)', edges: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 } },
-  { corner: 'tr', hover: 'translate(-13px, 10px)', edges: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 } },
-  { corner: 'bl', hover: 'translate(13px, -10px)', edges: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 } },
-  { corner: 'br', hover: 'translate(-13px, -10px)', edges: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 } },
+  { corner: 'tl', x: 1, y: 1, edges: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 } },
+  { corner: 'tr', x: -1, y: 1, edges: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 } },
+  { corner: 'bl', x: 1, y: -1, edges: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 } },
+  { corner: 'br', x: -1, y: -1, edges: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 } },
 ] as const;
+// Frame edge to plate edge, and how far a bracket travels when it locks. It
+// stops 3px short: touching the filled plate, the corners merged into lumps.
+const FOCUS_GAP = 9;
+const FOCUS_TRAVEL = 4;
+const FOCUS_LOCKED = {
+  '& .focus-plate': { background: brand.accentText },
+  '& .focus-cnr': { transform: 'translate(var(--fx), var(--fy))', borderColor: brand.accentText },
+  '& .focus-label': { color: 'white' },
+};
 
 // Just the CTA now that the stats row lives on the About page. Raised from 64
 // when the CTA became the focus point above: that treatment carries real
@@ -763,24 +776,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
       <Box
         as={RouterLink}
         to="/contact"
-        /**
-         * data-group, NOT role="group".
-         *
-         * The role was only ever there so Chakra's _groupHover would have an
-         * ancestor to hang off. The cost was that the site's main call to
-         * action stopped being a link to anything reading the accessibility
-         * tree, and PageSpeed's agent checks failed it twice over: "ARIA role
-         * should be appropriate for the element", because a group is not a
-         * link, and "Links must have discernible text", because the name of a
-         * link is not computed through a group.
-         *
-         * Chakra's toGroup compiles _groupHover against [role=group],
-         * [data-group] AND .group (styled-system/dist/esm/pseudos.mjs), so the
-         * data attribute drives exactly the same CSS with no ARIA meaning at
-         * all. Verified in Chrome's own accessibility tree: this now reports
-         * role "link", name "Book a Session".
-         */
-        data-group
+        // No role here: a role="group" once stopped this being a link to
+        // anything reading the accessibility tree.
         position="relative"
         display="inline-flex"
         alignItems="center"
@@ -789,47 +786,53 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
         py={{ base: 5, md: 6 }}
         sx={{
           WebkitTapHighlightColor: 'transparent',
-          // There is no hover on a phone, so the lock cannot be the thing that
-          // arrives on interaction. The corners sit at their snapped position
-          // and breathe instead, which is what the picked mock did on mobile.
-          '@media (hover: none)': {
-            '& .focus-cnr': { animation: 'heroFocusPulse 2.6s ease-in-out infinite' },
-            '& .focus-tl': { transform: 'translate(10px, 8px)' },
-            '& .focus-tr': { transform: 'translate(-10px, 8px)' },
-            '& .focus-bl': { transform: 'translate(10px, -8px)' },
-            '& .focus-br': { transform: 'translate(-10px, -8px)' },
+          '@keyframes heroFocusHunt': {
+            '0%, 60%, 100%': { transform: 'none' },
+            '80%': { transform: 'translate(calc(var(--fx) * 0.6), calc(var(--fy) * 0.6))' },
           },
-          '@keyframes heroFocusPulse': {
-            '0%, 100%': { borderColor: brand.accent },
-            '50%': { borderColor: brand.accentBorder },
+          // Locked: the frame closes on the plate and the plate fills. Press and
+          // keyboard focus get it too, so a phone has the same answer to a tap.
+          '&:active, &:focus-visible': FOCUS_LOCKED,
+          '@media (hover: hover)': { '&:hover': FOCUS_LOCKED },
+          // There is no hover on a phone, so there the frame drifts in and out
+          // now and then, like a camera finding focus.
+          '@media (hover: none) and (prefers-reduced-motion: no-preference)': {
+            '&:not(:active) .focus-cnr': { animation: 'heroFocusHunt 4.5s ease-in-out infinite' },
           },
         }}
       >
-        {FOCUS_CORNERS.map(({ corner, edges, hover }) => (
+        <Box
+          className="focus-plate"
+          aria-hidden="true"
+          position="absolute"
+          inset={`${FOCUS_GAP}px`}
+          bg="brand.surfaceGold"
+          transition="background 0.3s ease"
+        />
+        {FOCUS_CORNERS.map(({ corner, x, y, edges }) => (
           <Box
             key={corner}
-            className={`focus-cnr focus-${corner}`}
+            className="focus-cnr"
             position="absolute"
-            width="15px"
-            height="15px"
-            borderWidth="1.5px"
+            width="22px"
+            height="22px"
+            borderWidth="2px"
             borderStyle="solid"
-            borderColor="brand.accent"
-            // Only the two sides this corner actually draws keep a width; the
-            // other two are zeroed so the box does not close into a rectangle.
-            transition="transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1)"
-            _groupHover={{ transform: hover }}
+            borderColor="brand.field"
+            transition="transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.3s ease"
+            sx={{ '--fx': `${x * FOCUS_TRAVEL}px`, '--fy': `${y * FOCUS_TRAVEL}px` }}
             {...edges}
           />
         ))}
         <Text
+          className="focus-label"
+          position="relative"
           fontFamily="heading"
-          fontWeight="300"
+          fontWeight="500"
           fontSize="statementSmall"
-          letterSpacing="0.08em"
+          letterSpacing="0.06em"
           color="gray.800"
           transition="color 0.3s ease"
-          _groupHover={{ color: 'brand.accentText' }}
         >
           Book a Session
         </Text>
