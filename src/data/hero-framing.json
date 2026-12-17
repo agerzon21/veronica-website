@@ -8,6 +8,7 @@
   "/assets/photos/weddings/ocean-vows-ceremony.webp": { "base": { "zoom": 1, "pan": 50, "y": 39 }, "md": { "zoom": 1, "pan": 50, "y": 35 } },
   "/assets/photos/site/weddings-hero.webp": { "base": { "zoom": 1, "pan": 50, "y": 52 }, "md": { "zoom": 1, "pan": 50, "y": 46 } },
   "/assets/photos/site/journal-hero.webp": { "base": { "zoom": 1.5, "pan": 0, "y": 100 }, "md": { "zoom": 1.5, "pan": 0, "y": 90 }, "lg": { "zoom": 1.3, "pan": 0, "y": 56 } },
-  "/assets/photos/site/vero-camera.webp": { "base": { "zoom": 1, "pan": 50, "y": 38 }, "md": { "zoom": 1, "pan": 50, "y": 36 } },
-  "/assets/photos/site/contact-bg.webp": { "base": { "zoom": 1, "pan": 13, "y": 90 }, "md": { "zoom": 1.36, "pan": 0, "y": 37 } }
+  "/assets/photos/site/vero-camera.webp": { "base": { "zoom": 1.6, "pan": 0, "y": 36 }, "md": { "zoom": 1.12, "pan": 0, "y": 37 } },
+  "/assets/photos/site/contact-bg.webp": { "base": { "zoom": 1, "pan": 13, "y": 90 }, "md": { "zoom": 1.36, "pan": 0, "y": 37 } },
+  "/assets/photos/site/gallery-hero.webp": { "base": { "zoom": 1, "pan": 50, "y": 22 }, "md": { "zoom": 1.2, "pan": 0, "y": 24 } }
 }

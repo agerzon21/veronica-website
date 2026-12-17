@@ -116,6 +116,9 @@ const PAGE_HEROES = {
   // file the homepage paints into a 358x84 bar. One source, three surfaces,
   // and until now every one of them fetched all of it.
   '/assets/photos/portraits/sunset-sunflower-field-joy.webp': {},
+  // The gallery hero from 768px up, since 2026-12-17. The sunflowers stay on
+  // phones; on a wide screen that photograph was stretched and looked soft.
+  '/assets/photos/site/gallery-hero.webp': {},
   // The four category heroes, one per /gallery/<category>. Three of them are
   // also carousel slides, so they already had part of a ladder: one had
   // mobile rungs and no desktop, another desktop and no mobile, and the

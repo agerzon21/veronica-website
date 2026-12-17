@@ -473,7 +473,10 @@ const heroPreload = (photo, media = null) => {
 const PAGE_HEROES = {
   '/about': [['/assets/photos/site/vero-camera.webp', null]],
   '/contact': [['/assets/photos/site/contact-bg.webp', null]],
-  '/gallery': [['/assets/photos/portraits/sunset-sunflower-field-joy.webp', null]],
+  '/gallery': [
+    ['/assets/photos/portraits/sunset-sunflower-field-joy.webp', '(max-width: 47.9375em)'],
+    ['/assets/photos/site/gallery-hero.webp', '(min-width: 48em)'],
+  ],
   '/journal': [['/assets/photos/site/journal-hero.webp', null]],
   // Two elements, one per breakpoint, so two media-scoped preloads. The
   // boundary is Chakra's `lg`, 62em, which is what display={{base,lg}} uses.

@@ -7,7 +7,7 @@
  *
  *   { success,
  *     heroes:  [{ url, fullUrl }],          // admin-pinned constants
- *     photos:  [{ url, fullUrl, alt }],     // the sprinkle pool (Drive folder)
+ *     photos:  [{ url, width, height }],    // the wedding gallery, for the moving rows
  *     vendors: [{ name, category, blurb, websiteUrl, instagram, photoUrl }],
  *     featuredSlugs: [slug, ...] }          // ordered journal picks
  *
@@ -21,10 +21,9 @@
 import galleryStatics from './_gallery-statics.json' with { type: 'json' };
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from './_db.js';
-import { extractFolderId, listFolderMedia, normalizeImageUrl } from './_drive.js';
+import { normalizeImageUrl } from './_drive.js';
 
 export const KEY_HEROES = 'weddings_page_heroes';
-export const KEY_FOLDER = 'weddings_page_drive_folder';
 export const KEY_FEATURED = 'weddings_featured_posts';
 export const KEY_SELECTED = 'weddings_selected_work';
 
@@ -199,7 +198,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const stateRows = (await sql`
       SELECT key, value FROM system_state
-      WHERE key IN (${KEY_HEROES}, ${KEY_FOLDER}, ${KEY_FEATURED}, ${KEY_SELECTED})
+      WHERE key IN (${KEY_HEROES}, ${KEY_FEATURED}, ${KEY_SELECTED})
     `) as Array<{ key: string; value: string | null }>;
     const state = new Map(stateRows.map((r) => [r.key, r.value]));
 
@@ -214,25 +213,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Transitional: pages cached before the focus upgrade read this.
     const featuredSlugs = featured.map((f) => f.slug);
 
-    // The sprinkle pool. Same degrade-to-empty posture as journal:
-    // Drive being slow or the folder being unset must not 500 the page.
-    let photos: Array<{ url: string; fullUrl: string; alt: string }> = [];
-    const folderRaw = (state.get(KEY_FOLDER) ?? '').trim();
-    if (folderRaw) {
-      try {
-        const folderId = extractFolderId(folderRaw);
-        if (folderId) {
-          const files = await listFolderMedia(folderId);
-          photos = files.map((f) => ({
-            url: f.thumbnailUrl,
-            fullUrl: f.viewUrl,
-            alt: 'Wedding photography by Veronika Polbina',
-          }));
-        }
-      } catch (err) {
-        console.error('[gallery/wedding-page] Drive listing failed:', err);
-      }
-    }
+    // The moving rows between the sections: the published wedding gallery and
+    // nothing else (Alex, 2026-12-17: the Drive folder they came from had
+    // photographs that were not weddings in it). Only photos whose file is on
+    // the site already, and the size travels along so the row never shifts.
+    const reelRows = (await sql`
+      SELECT slug, width, height FROM gallery_photos
+      WHERE status = 'published' AND deleted_at IS NULL AND category = 'weddings'
+        AND width > 0 AND height > 0
+    `) as Array<{ slug: string; width: number; height: number }>;
+    const photos = reelRows
+      .filter((r) => (galleryStatics as Record<string, string>)[`weddings/${r.slug}`])
+      .map((r) => ({ url: `/assets/photos/weddings/${r.slug}.webp`, width: r.width, height: r.height }));
 
     // The clickable Selected Work mosaic: admin-curated PUBLIC GALLERY
     // photos (distinct from the ambient hero/folder pools). Resolved

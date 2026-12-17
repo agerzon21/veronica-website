@@ -11,6 +11,10 @@
     "srcset": "/assets/hero/sunset-sunflower-field-joy-m1280.webp 1280w, /assets/hero/sunset-sunflower-field-joy-m.webp 1600w, /assets/hero/sunset-sunflower-field-joy-d1680.webp 1680w, /assets/hero/sunset-sunflower-field-joy-d1920.webp 1920w, /assets/hero/sunset-sunflower-field-joy-d2560.webp 2560w, /assets/photos/portraits/sunset-sunflower-field-joy.webp 2812w",
     "src": "/assets/hero/sunset-sunflower-field-joy-m.webp"
   },
+  "/assets/photos/site/gallery-hero.webp": {
+    "srcset": "/assets/hero/gallery-hero-m1280.webp 1280w, /assets/hero/gallery-hero-m.webp 1600w, /assets/hero/gallery-hero-d1680.webp 1680w, /assets/hero/gallery-hero-d1920.webp 1920w, /assets/hero/gallery-hero-d2560.webp 2560w, /assets/hero/gallery-hero-d2880.webp 2880w, /assets/photos/site/gallery-hero.webp 3600w",
+    "src": "/assets/hero/gallery-hero-m.webp"
+  },
   "/assets/photos/portraits/shadow-play-portrait.webp": {
     "srcset": "/assets/hero/shadow-play-portrait-m1280.webp 1280w, /assets/hero/shadow-play-portrait-m.webp 1600w, /assets/hero/shadow-play-portrait-d1680.webp 1680w, /assets/hero/shadow-play-portrait-d1920.webp 1920w, /assets/hero/shadow-play-portrait-d2560.webp 2560w, /assets/hero/shadow-play-portrait-d2880.webp 2880w, /assets/photos/portraits/shadow-play-portrait.webp 3000w",
     "src": "/assets/hero/shadow-play-portrait-m.webp"

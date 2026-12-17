@@ -1,7 +1,7 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import PhotoWall from './PhotoWall';
-import FocusShade from './ui/FocusShade';
+import FocusShade, { PhotoShade } from './ui/FocusShade';
 import Reveal from './ui/Reveal';
 import { SITE_HEADER_H } from './siteHeader';
 
@@ -70,6 +70,7 @@ const SignInStage = ({
     >
       <Box position="absolute" left={0} right={0} bottom={0} top={`${SITE_HEADER_H}px`}>
         <PhotoWall />
+        <PhotoShade words="none" />
       </Box>
 
       <Flex

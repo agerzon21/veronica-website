@@ -100,13 +100,12 @@ const MakerCredit = () => (
 );
 
 /**
- * `credit` is off by default because the portal and admin login screens draw
- * this same footer, and the credit belongs on the public site only.
- *
  * One row from md up: whose site, where to go, who made it. On a phone the same
- * three things take two short rows, because they cannot share 390px.
+ * three things take two short rows, because they cannot share 390px. The maker's
+ * credit is on every page, the portal and the sign-ins included (Alex,
+ * 2026-12-17).
  */
-const Footer = ({ credit = false }: { credit?: boolean }) => (
+const Footer = () => (
   <Box
     as="footer"
     bg="white"
@@ -152,7 +151,7 @@ const Footer = ({ credit = false }: { credit?: boolean }) => (
 
       <Flex flex={{ base: '1 0 100%', md: '1 1 0' }} align="center" justify={{ base: 'space-between', md: 'flex-end' }} mt={{ base: -1.5, md: 0 }} minH={{ base: '44px', md: 0 }}>
         <Copyright display={{ base: 'block', md: 'none' }} />
-        {credit && <MakerCredit />}
+        <MakerCredit />
       </Flex>
     </Flex>
   </Box>

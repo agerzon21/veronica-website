@@ -4329,11 +4329,6 @@ const dict = {
     },
     positionLabel: { en: 'Photo position', ru: 'Положение фото' },
     pinnedSaved: { en: 'Pinned photos saved', ru: 'Закреплённые фото сохранены' },
-    folderLabel: { en: 'Drive folder', ru: 'Папка Drive' },
-    folderHelp: {
-      en: 'Photos from this folder form the background tapestry: a collage scattered across the page that reshuffles on every visit.',
-      ru: 'Фото из этой папки образуют фоновое полотно: коллаж, рассыпанный по странице, он перемешивается при каждом заходе.',
-    },
 
     // ── Card 2: From the Journal ────────────────────────────────
     journalTitle: { en: 'From the Journal', ru: 'Из дневника' },

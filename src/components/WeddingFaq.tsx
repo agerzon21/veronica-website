@@ -5,7 +5,8 @@ import { useEffect, useId, useState } from 'react';
 /**
  * The wedding questions as the conversation they came from: each question is a
  * message from a couple, and tapping it brings Vero's reply, after a moment of
- * the three typing dots.
+ * the three typing dots. An open question carries the word Close, because a
+ * message bubble on its own does not look like something to press twice.
  *
  * NOT Chakra's Accordion: that renders framer's full `motion` component, and
  * the public bundle runs LazyMotion in strict mode, which throws on it. The
@@ -77,7 +78,30 @@ function Exchange({ q, a, startOpen }: { q: string; a: string; startOpen: boolea
           _focusVisible={{ outline: '2px solid', outlineColor: 'brand.accentText', outlineOffset: '3px' }}
           sx={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
         >
-          {q}
+          <Flex align="center" justify="space-between" gap={4}>
+            <Box>{q}</Box>
+            <Flex align="center" gap={2} flex="none" color={shown ? 'white' : 'brand.accentText'}>
+              {shown && (
+                <Text as="span" fontSize="sm" lineHeight="1" textDecoration="underline" textUnderlineOffset="3px">Close</Text>
+              )}
+              <Box
+                as="svg"
+                aria-hidden="true"
+                w="12px"
+                h="8px"
+                viewBox="0 0 12 8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                transform={shown ? 'rotate(180deg)' : 'none'}
+                transition="transform 0.35s ease"
+              >
+                <path d="M1 1.5 6 6.5 11 1.5" />
+              </Box>
+            </Flex>
+          </Flex>
         </Box>
       </Flex>
       <Box

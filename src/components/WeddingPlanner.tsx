@@ -39,9 +39,39 @@ const quoteFor = (hours: number, second: boolean) => {
     base,
     extra,
     secondPrice,
+    withSecond: second && secondPrice != null,
     total: base.price + extra * extraHour + (second && secondPrice ? secondPrice : 0),
   };
 };
+
+type Quote = ReturnType<typeof quoteFor>;
+const summaryOf = ({ base, extra, withSecond }: Quote) =>
+  `${base.name}${extra > 0 ? ` + ${extra} ${extra === 1 ? 'hour' : 'hours'}` : ''}${withSecond ? ' + second photographer' : ''}`;
+const taxOf = ({ total }: Quote) =>
+  `In Pennsylvania, ${Math.round(salesTax * 100)}% sales tax adds ${money(total * salesTax)}.`;
+const secondOf = ({ secondPrice }: Quote) =>
+  secondPrice ? `Two sets of eyes, ${money(secondPrice)} more` : `From ${PACKAGES[1].hours} hours`;
+
+/** Every day the controls can make. */
+const EVERY_DAY = Array.from({ length: MAX_HOURS - MIN_HOURS + 1 }, (_, i) => MIN_HOURS + i).flatMap((h) => [
+  quoteFor(h, false),
+  quoteFor(h, true),
+]);
+
+/**
+ * A line that is always as tall as its longest version, whatever it says now.
+ * Without it the panel grew a line as the slider moved and the photograph
+ * beside it grew with it (Alex, 2026-12-17). Every version is laid out in one
+ * grid cell, unseen, so it holds at any width and any text size.
+ */
+const Steady = ({ every, children }: { every: string[]; children: string }) => (
+  <Box display="grid" sx={{ '& > *': { gridArea: '1 / 1', minWidth: 0 } }}>
+    {[...new Set(every)].map((line) => (
+      <Box key={line} aria-hidden="true" visibility="hidden">{line}</Box>
+    ))}
+    <Box>{children}</Box>
+  </Box>
+);
 
 /**
  * A typical day, in hours from getting ready. An illustration, not a schedule.
@@ -97,7 +127,7 @@ const WeddingPlanner = ({ photoFor }: { photoFor: (packageName: string) => { pac
   const { start, end } = windowFor(hours);
   const light = LIGHT.findIndex((l) => hours <= l.until);
   const sun = onPath(end);
-  const withSecond = second && quote.secondPrice != null;
+  const { withSecond } = quote;
 
   return (
     <Box>
@@ -271,8 +301,8 @@ const WeddingPlanner = ({ photoFor }: { photoFor: (packageName: string) => { pac
           <Flex as="label" htmlFor={`${ids}-second`} justify="space-between" align="center" gap={4} cursor={quote.secondPrice ? 'pointer' : 'default'}>
             <Box>
               <Text textStyle="fieldLabel">Second photographer</Text>
-              <Text fontSize="sm" color="gray.600" mt={0.5}>
-                {quote.secondPrice ? `Two sets of eyes, ${money(quote.secondPrice)} more` : `From ${PACKAGES[1].hours} hours`}
+              <Text as="div" fontSize="sm" color="gray.600" mt={0.5}>
+                <Steady every={EVERY_DAY.map(secondOf)}>{secondOf(quote)}</Steady>
               </Text>
             </Box>
             <Switch
@@ -298,13 +328,11 @@ const WeddingPlanner = ({ photoFor }: { photoFor: (packageName: string) => { pac
               <Box as="span" fontSize="0.45em" mr={2}>from</Box>
               {money(quote.total)}
             </Text>
-            <Text textStyle="bodyCopy" color="gray.700" mt={2} minH={{ lg: "3.2em" }}>
-              {quote.base.name}
-              {quote.extra > 0 && ` + ${quote.extra} ${quote.extra === 1 ? 'hour' : 'hours'}`}
-              {withSecond && ' + second photographer'}
+            <Text as="div" textStyle="bodyCopy" color="gray.700" mt={2}>
+              <Steady every={EVERY_DAY.map(summaryOf)}>{summaryOf(quote)}</Steady>
             </Text>
-            <Text fontSize="sm" color="gray.600" mt={1}>
-              In Pennsylvania, {Math.round(salesTax * 100)}% sales tax adds {money(quote.total * salesTax)}.
+            <Text as="div" fontSize="sm" color="gray.600" mt={1}>
+              <Steady every={EVERY_DAY.map(taxOf)}>{taxOf(quote)}</Steady>
             </Text>
             <Box mt={5}>
               <CTAButton

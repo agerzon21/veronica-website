@@ -8,8 +8,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import CTAButton from '../components/ui/CTAButton';
 import PhotoHero, { HERO_MIN_H } from '../components/ui/PhotoHero';
-import PhotoReel from '../components/ui/PhotoReel';
-import FocusShade from '../components/ui/FocusShade';
+import PhotoReel, { type ReelPhoto } from '../components/ui/PhotoReel';
+import { PhotoShade } from '../components/ui/FocusShade';
 import WeddingPlanner from '../components/WeddingPlanner';
 import WeddingFaq from '../components/WeddingFaq';
 import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
@@ -41,13 +41,13 @@ import weddingData from '../data/wedding-page.json';
  * - HEROES: up to 6 photos Vero pins from the admin panel (Weddings tab).
  *   Constant across visits; they anchor the hero, the mid-page full-bleed,
  *   and the closing CTA background.
- * - REELS: everything in the admin-configured Drive folder. Shuffled
- *   client-side once per visit and dealt into full-width moving rows between
- *   sections (ui/PhotoReel): a wall of three under the opening words, single
- *   rows further down. Prerendered HTML is unaffected.
+ * - REELS: the published photographs of the wedding gallery, so only weddings
+ *   appear here (they came from a separate Drive folder until 2026-12-17).
+ *   Shuffled once per visit and dealt into single moving rows between the
+ *   sections (ui/PhotoReel). Prerendered HTML is unaffected.
  *
- * FALLBACK: with no folder configured (or Drive down), the reels
- * simply don't render and the page leans on FEATURED, the six curated
+ * FALLBACK: without them the reels simply don't render and the page leans on
+ * FEATURED, the six curated
  * gallery slugs below, which also keep real internal links to the photo
  * pages. The build guards FEATURED against renames
  * (scripts/prerender-photos.mjs).
@@ -66,8 +66,8 @@ const photoUrl = (id: string) => `/assets/photos/weddings/${id}.webp`;
 
 interface WPhoto {
   url: string;
-  fullUrl: string;
-  alt?: string;
+  width: number;
+  height: number;
 }
 
 interface PinnedPhoto {
@@ -84,15 +84,6 @@ interface SelectedPhoto {
   focus: string;
   zoom: number;
 }
-
-/** The folder's photographs, dealt into the page's moving rows. */
-interface Reels {
-  wall: WPhoto[][];
-  afterPackages: WPhoto[];
-  afterFaq: WPhoto[];
-}
-
-const NO_REELS: Reels = { wall: [], afterPackages: [], afterFaq: [] };
 
 interface Vendor {
   name: string;
@@ -422,7 +413,6 @@ function SeriesSlide({
         border="1px solid"
         borderColor="whiteAlpha.300"
         bg="rgba(10,8,4,0.78)"
-        backdropFilter="blur(2px)"
         pointerEvents="none"
       >
         <Text
@@ -527,7 +517,7 @@ const Weddings = () => {
   const [pinned, setPinned] = useState<Array<PinnedPhoto | null>>([]);
   // Dealt once per visit, in the fetch effect: never at module scope, where a
   // random call would run during prerender.
-  const [reels, setReels] = useState<Reels>(NO_REELS);
+  const [reels, setReels] = useState<ReelPhoto[][]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [featured, setFeatured] = useState<FeaturedItem[]>([]);
   const [selectedWork, setSelectedWork] = useState<SelectedPhoto[]>([]);
@@ -638,9 +628,12 @@ const Weddings = () => {
         const data = await res.json();
         if (cancelled || !res.ok || !data.success) return;
         setPinned(Array.isArray(data.pinned) ? data.pinned : []);
-        setReels(dealReels(shuffled(Array.isArray(data.photos) ? data.photos : [])));
-        setVendors(Array.isArray(data.vendors) ? data.vendors : []);
-        setSelectedWork(Array.isArray(data.selectedWork) ? data.selectedWork : []);
+                setVendors(Array.isArray(data.vendors) ? data.vendors : []);
+        const picked: SelectedPhoto[] = Array.isArray(data.selectedWork) ? data.selectedWork : [];
+        setSelectedWork(picked);
+        const shownBelow = new Set(picked.map((p) => p.url));
+        const pool: WPhoto[] = Array.isArray(data.photos) ? data.photos : [];
+        setReels(dealReels(shuffled(pool.filter((p) => p.width && p.height && !shownBelow.has(p.url)))));
 
         // Featured entries carry per-entry focal points; fall back to the
         // legacy slug array for a stale edge-cached payload.
@@ -686,6 +679,8 @@ const Weddings = () => {
       packageFocus: pin?.focus ?? 'center',
     };
   };
+  /** The moving row that follows section `i`, every other one the other way. */
+  const reel = (i: number) => reels[i] && <PhotoReel photos={reels[i]} reverse={i % 2 === 1} />;
   const faqPin = pinned[3] ?? null;
   const ctaPin = pinned[4] ?? null;
 
@@ -793,7 +788,7 @@ const Weddings = () => {
 
       </Box>
 
-      {reels.wall.length > 0 && <PhotoReel rows={reels.wall} height={{ base: '37vw', md: '17vw' }} />}
+      {reel(0)}
 
       {/* ─── Packages ─── */}
       {/* id is the deep-link target: the contact page's package plate links
@@ -917,16 +912,18 @@ const Weddings = () => {
               );
             })}
           </SimpleGrid>
-
-          <Box mt={{ base: 10, md: 16 }}>
-            <WeddingPlanner photoFor={photoFor} />
-          </Box>
         </Box>
       </Box>
 
+      {reel(1)}
 
+      <Box bg="brand.surface" py={{ base: 16, md: 24 }} px={{ base: 6, md: 12 }}>
+        <Box maxW="1200px" mx="auto">
+          <WeddingPlanner photoFor={photoFor} />
+        </Box>
+      </Box>
 
-      {reels.afterPackages.length > 0 && <PhotoReel rows={[reels.afterPackages]} height={{ base: '50vw', md: '21vw' }} />}
+      {reel(2)}
 
       {/* ─── From the Journal, the slow slideshow (Alex's pick).
           Per-entry focal points from the admin keep faces in frame on stage and thumbs alike. ─── */}
@@ -1245,6 +1242,8 @@ const Weddings = () => {
         </Box>
       )}
 
+      {featured.length > 0 && reel(3)}
+
       {/* ─── FAQ, editorial split: a sticky intro column (with one ambient
           photograph and the ask-me-directly path) beside the numbered
           questions. On mobile the intro stacks above the list. ─── */}
@@ -1309,7 +1308,7 @@ const Weddings = () => {
         </Grid>
       </Box>
 
-      {reels.afterFaq.length > 0 && <PhotoReel rows={[reels.afterFaq]} height={{ base: '50vw', md: '21vw' }} />}
+      {reel(4)}
 
       {/* ─── Recommended vendors ─── */}
       {vendors.length > 0 && (
@@ -1586,9 +1585,10 @@ const Weddings = () => {
             loading="lazy"
           />
         )}
+        {ctaPin && <PhotoShade />}
         <Box position="relative" py={ctaPin ? { base: 10, md: 12 } : { base: 14, md: 20 }} px={{ base: 8, md: 12 }}>
           <Reveal shown={ctaShown} from={{ opacity: 0, y: 20 }} duration={0.7}>
-            {ctaPin ? <FocusShade>{invitation(true)}</FocusShade> : invitation(false)}
+            {ctaPin ? <Box textShadow={FOOT_TEXT_SHADOW}>{invitation(true)}</Box> : invitation(false)}
           </Reveal>
         </Box>
       </Flex>
@@ -1635,18 +1635,18 @@ const JOURNAL_SLIDE_MS = 4800;
  */
 const RAIL_CLEARANCE = { base: '68px', md: '63px' };
 
-/** Photographs per row. Ten at these heights is always wider than the screen. */
+/** After the approach, the packages, the planner, the journal and the questions. */
+const ROWS = 5;
+
+/** Photographs per row. Ten at this height is always wider than the screen. */
 const ROW = 10;
 
-/** Below this a row would show the same few faces side by side. */
-const MIN_PHOTOS = 6;
-
-/** Deals the shuffled folder into the rows, starting over when it runs out. */
-function dealReels(pool: WPhoto[]): Reels {
-  if (pool.length < MIN_PHOTOS) return NO_REELS;
-  let cursor = 0;
-  const row = () => Array.from({ length: ROW }, () => pool[cursor++ % pool.length]);
-  return { wall: [row(), row(), row()], afterPackages: row(), afterFaq: row() };
-}
+/** Deals the shuffled photographs into the rows, none of them twice. */
+const dealReels = (pool: WPhoto[]): ReelPhoto[][] =>
+  pool.length < ROWS * ROW
+    ? []
+    : Array.from({ length: ROWS }, (_, r) =>
+        pool.slice(r * ROW, (r + 1) * ROW).map((p) => ({ src: p.url, ratio: p.width / p.height })),
+      );
 
 export default Weddings;

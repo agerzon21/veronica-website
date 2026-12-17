@@ -1,19 +1,16 @@
 /**
  * Admin: get/set the weddings-page settings in system_state.
  *
- * Three settings, one endpoint (the gallery-settings pattern):
+ * Several settings, one endpoint (the gallery-settings pattern):
  *   - heroes:        up to 6 pinned photo links (Drive file link or any
  *                    https image URL). These render constantly; Vero
  *                    curates them by hand.
- *   - folderId:      the Drive folder whose contents get sprinkled
- *                    dynamically through the page. Stored raw (URL or
- *                    id), parsed on every read like gallery/journal.
  *   - featuredSlugs: ordered journal-post slugs for "From the Journal"
  *                    (max 10, Alex capped the section at 5-10).
  *
  * POST { password, action: 'get' }
- *   → { success, heroes, folderId, featuredSlugs }
- * POST { password, action: 'set', heroes?, folderId?, featuredSlugs? }
+ *   → { success, pinned, featured, selectedWork }
+ * POST { password, action: 'set', pinned?, featured?, selectedWork? }
  *   → { success }, only the provided keys are written, so the three
  *   admin cards can save independently.
  */
@@ -21,10 +18,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
-import { extractFolderId } from '../_drive.js';
 import {
   KEY_HEROES,
-  KEY_FOLDER,
   KEY_FEATURED,
   KEY_SELECTED,
   isValidFocus,
@@ -56,13 +51,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === 'get') {
       const rows = (await sql`
         SELECT key, value FROM system_state
-        WHERE key IN (${KEY_HEROES}, ${KEY_FOLDER}, ${KEY_FEATURED}, ${KEY_SELECTED})
+        WHERE key IN (${KEY_HEROES}, ${KEY_FEATURED}, ${KEY_SELECTED})
       `) as Array<{ key: string; value: string | null }>;
       const state = new Map(rows.map((r) => [r.key, r.value]));
       return res.status(200).json({
         success: true,
         pinned: parsePinned(state.get(KEY_HEROES), MAX_PINNED),
-        folderId: state.get(KEY_FOLDER) ?? '',
         // Objects with per-entry focus points; legacy slug arrays are
         // normalized by parseFeatured with centered defaults.
         featured: parseFeatured(state.get(KEY_FEATURED), 6),
@@ -92,22 +86,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           entries.push({ url, focus: item?.focus ?? '50% 50%', zoom: asZoom(item?.zoom) });
         }
         writes.push([KEY_HEROES, JSON.stringify(entries.slice(0, MAX_PINNED))]);
-      }
-
-      if (req.body?.folderId !== undefined) {
-        const raw = typeof req.body.folderId === 'string' ? req.body.folderId.trim() : null;
-        if (raw === null) {
-          return res.status(400).json({ success: false, error: 'folderId must be a string' });
-        }
-        // Empty string is a deliberate "no folder" choice. Anything else
-        // must parse, so Vero hears about a bad paste immediately.
-        if (raw && !extractFolderId(raw)) {
-          return res.status(400).json({
-            success: false,
-            error: "Couldn't extract a Drive folder ID. Paste the folder's full URL (or its ID).",
-          });
-        }
-        writes.push([KEY_FOLDER, raw]);
       }
 
       if (req.body?.featured !== undefined) {

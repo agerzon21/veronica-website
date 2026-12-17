@@ -59,6 +59,10 @@
     "1280": "/assets/hero/sunset-sunflower-field-joy-m1280.webp",
     "1600": "/assets/hero/sunset-sunflower-field-joy-m.webp"
   },
+  "/assets/photos/site/gallery-hero.webp": {
+    "1280": "/assets/hero/gallery-hero-m1280.webp",
+    "1600": "/assets/hero/gallery-hero-m.webp"
+  },
   "/assets/photos/portraits/woman-poppy-field-peaceful.webp": {
     "1280": "/assets/hero/woman-poppy-field-peaceful-m1280.webp",
     "1600": "/assets/hero/woman-poppy-field-peaceful-m.webp"

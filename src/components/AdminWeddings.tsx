@@ -34,9 +34,9 @@ import AdminIconButton from './ui/AdminIconButton';
  *
  *   1. Pinned photos, five POSITIONAL slots (three package cards, the
  *      FAQ photo, the quote-section background) that must not reshuffle
- *      per visit, each with a draggable focal point; plus the Drive
- *      folder that feeds the background tapestry. Saved together via
- *      weddings-settings.
+ *      per visit, each with a draggable focal point. Saved via
+ *      weddings-settings. The moving rows of photographs need no setting:
+ *      they are the published wedding gallery.
  *   2. From the Journal, the ordered featured-post list (max 6) for
  *      the page's slideshow, picked from published journal posts; each
  *      entry carries two drag-set focal points (big stage + thumbnail
@@ -232,7 +232,6 @@ const PINNED_SLOT_ASPECTS = [1.44, 1.44, 1.44, 3 / 4, 3.4] as const;
 
 interface WeddingsSettings {
   pinned: PinnedEntry[];
-  folderId: string;
   featured: FeaturedEntry[];
   selectedWork: SelectedEntry[];
 }
@@ -334,7 +333,6 @@ const AdminWeddings = ({ adminPassword, adminLevel }: Props) => {
       if (res.ok && data.success) {
         setSettings({
           pinned: parsePinnedEntries(data.pinned),
-          folderId: typeof data.folderId === 'string' ? data.folderId : '',
           featured: parseFeaturedEntries(data.featured),
           selectedWork: parseSelectedEntries(data.selectedWork),
         });
@@ -377,7 +375,6 @@ const AdminWeddings = ({ adminPassword, adminLevel }: Props) => {
           <PinnedCard
             adminPassword={adminPassword}
             initialPinned={settings.pinned}
-            initialFolderId={settings.folderId}
           />
           <JournalCard
             adminPassword={adminPassword}
@@ -398,11 +395,9 @@ const AdminWeddings = ({ adminPassword, adminLevel }: Props) => {
 function PinnedCard({
   adminPassword,
   initialPinned,
-  initialFolderId,
 }: {
   adminPassword: string;
   initialPinned: PinnedEntry[];
-  initialFolderId: string;
 }) {
   const { t } = useAdminLang();
   const toast = useToast();
@@ -410,7 +405,6 @@ function PinnedCard({
   const [entries, setEntries] = useState<PinnedEntry[]>(() =>
     parsePinnedEntries(initialPinned),
   );
-  const [folderInput, setFolderInput] = useState(initialFolderId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -436,7 +430,6 @@ function PinnedCard({
           // All five slots in order, empty urls hold their POSITION
           // (slot index is the slot's job on the page).
           pinned: entries.map((e) => ({ url: e.url.trim(), focus: e.focus, zoom: e.zoom })),
-          folderId: folderInput.trim(),
         }),
       });
       const data = await res.json();
@@ -495,18 +488,6 @@ function PinnedCard({
           </Box>
         ))}
       </VStack>
-
-      <Box mt={6}>
-        <Field label={t.weddings.folderLabel} help={t.weddings.folderHelp}>
-          <Input
-            value={folderInput}
-            onChange={(e) => setFolderInput(e.target.value)}
-            placeholder="https://drive.google.com/drive/folders/..."
-            fontFamily="mono"
-            {...inputStyles}
-          />
-        </Field>
-      </Box>
 
       <Flex justify="flex-end" mt={4}>
         <CTAButton

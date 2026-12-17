@@ -2,6 +2,7 @@ import { Box, Text } from '@chakra-ui/react';
 import { m, useMotionValue, useSpring } from 'framer-motion';
 import { Link as RouterLink } from 'react-router-dom';
 import { prefersReducedMotion } from '../utils/motion';
+import { GOLD_PLATE, GoldLight } from './ui/goldPlate';
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const CIRCLE = 48;
@@ -64,34 +65,18 @@ const BookButton = ({ fired, onAim }: BookButtonProps) => {
           borderRadius="full"
           overflow="hidden"
           color="white"
-          bg="linear-gradient(100deg, #7d6228 0%, #8f7235 45%, #7a5f27 100%)"
+          bg={GOLD_PLATE}
           boxShadow="0 14px 30px -12px rgba(110, 84, 32, 0.6)"
           transition={`box-shadow 0.5s ${EASE}`}
           sx={{
             isolation: 'isolate',
             WebkitTapHighlightColor: 'transparent',
-            '@keyframes bookLight': {
-              '0%, 62%': { transform: 'translateX(-130%) skewX(-18deg)' },
-              '100%': { transform: 'translateX(330%) skewX(-18deg)' },
-            },
             '&.book-fired .book-circle': { transform: 'scale(1.12)' },
             '&:active, &:focus-visible': lit,
             '@media (hover: hover)': { '&:hover': lit },
-            '@media (prefers-reduced-motion: reduce)': { '& .book-light': { display: 'none' } },
           }}
         >
-          <Box
-            className="book-light"
-            aria-hidden="true"
-            position="absolute"
-            top={0}
-            bottom={0}
-            left={0}
-            w="32%"
-            zIndex={-1}
-            bg="linear-gradient(90deg, rgba(255,236,196,0), rgba(255,236,196,0.5), rgba(255,236,196,0))"
-            animation="bookLight 5.5s ease-in-out infinite"
-          />
+          <GoldLight />
           <Text
             as="span"
             fontFamily="heading"

@@ -218,13 +218,12 @@ const Welcome = () => {
               {loadError && (
                 <Box
                   w="100%"
-                  bg="rgba(0, 0, 0, 0.55)"
+                  bg="rgba(12, 9, 5, 0.74)"
                   border="1px solid"
                   borderColor="whiteAlpha.200"
                   borderRadius="sm"
                   px={6}
                   py={6}
-                  backdropFilter="blur(8px)"
                 >
                   <Text textStyle="portalBody" color="red.300" textAlign="center">
                     {loadError}
@@ -249,13 +248,12 @@ const Welcome = () => {
               {summary && !done && (
                 <Box
                   w="100%"
-                  bg="rgba(0, 0, 0, 0.55)"
+                  bg="rgba(12, 9, 5, 0.74)"
                   border="1px solid"
                   borderColor="whiteAlpha.200"
                   borderRadius="sm"
                   px={{ base: 5, md: 7 }}
                   py={{ base: 6, md: 7 }}
-                  backdropFilter="blur(8px)"
                 >
                   <VStack align="stretch" spacing={5}>
                     <Box>
@@ -402,13 +400,12 @@ const Welcome = () => {
               {done && (
                 <Box
                   w="100%"
-                  bg="rgba(0, 0, 0, 0.55)"
+                  bg="rgba(12, 9, 5, 0.74)"
                   border="1px solid"
                   borderColor="whiteAlpha.200"
                   borderRadius="sm"
                   px={6}
                   py={8}
-                  backdropFilter="blur(8px)"
                   textAlign="center"
                 >
                   <Text fontSize="lg" color="white" fontWeight="300" mb={2}>

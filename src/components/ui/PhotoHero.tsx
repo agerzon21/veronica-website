@@ -2,7 +2,8 @@ import { Box, Flex, Image, type ResponsiveValue } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import PageHeader from './PageHeader';
 import Reveal from './Reveal';
-import FocusShade from './FocusShade';
+import { PhotoShade } from './FocusShade';
+import { FOOT_TEXT_SHADOW } from './photoShade';
 import heroFraming from '../../data/hero-framing.json';
 import { softPhoto } from '../../utils/softPhoto';
 import { SITE_HEADER_H } from '../siteHeader';
@@ -11,8 +12,8 @@ import { pageHeroFallback, pageHeroSrcSet } from '../../utils/heroSrcSet';
 /**
  * How every page opens: a wide, short photograph with its title in the middle.
  *
- * THE WORDS STAY ON THE PHOTOGRAPH, centred, and the picture stays bright: only
- * the patch behind the words is darkened (FocusShade). The height is ten
+ * THE WORDS STAY ON THE PHOTOGRAPH, centred, and the photograph is a little
+ * darker under them (PhotoShade), never blurred. The height is ten
  * percent under what the site always had, 53% of the screen (both the owner's
  * calls, 2026-12-17). HERO_MIN_H is
  * exported for a photograph further down a page that should match.
@@ -39,6 +40,8 @@ interface PhotoHeroProps {
   titleMaxW?: string;
   /** 'left' where the subject stands on the right of the frame. */
   align?: 'center' | 'left';
+  /** Only where a page needs a different height from the rest. */
+  minH?: ResponsiveValue<string>;
   /** Sits in the top left corner of the photograph. */
   back?: ReactNode;
   /** Under the title. On the photograph too, so light text. */
@@ -68,13 +71,13 @@ export const HERO_MIN_H = {
   md: `max(330px, calc(47.7vh - ${SITE_HEADER_H}px))`,
 };
 
-const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', back, children }: PhotoHeroProps) => (
+const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', minH = HERO_MIN_H, back, children }: PhotoHeroProps) => (
   <Box bg="white" pt={`${SITE_HEADER_H}px`}>
     <Flex
       position="relative"
       // A minimum, with the words in flow: where they do not fit (a 320px
       // phone), the photograph grows instead of clipping them.
-      minH={HERO_MIN_H}
+      minH={minH}
       overflow="hidden"
       bg="#2b2520"
       align="center"
@@ -106,6 +109,7 @@ const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', 
           }}
         />
       ))}
+      <PhotoShade words={align} />
       {back && (
         <Box position="absolute" left={{ base: 4, md: 8, lg: 12 }} top={{ base: 3, md: 5 }} zIndex={2}>
           {back}
@@ -114,11 +118,11 @@ const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', 
       <Box position="relative" px={{ base: 6, md: align === 'left' ? '7vw' : 12 }} py={{ base: back ? 14 : 10, md: 12 }} maxW="100%">
         {/* `immediate`: it fades in on arrival, not on scroll. */}
         <Reveal immediate from={{ opacity: 0 }} duration={1}>
-          <FocusShade align={align}>
+          <Box textShadow={FOOT_TEXT_SHADOW}>
             <PageHeader onDark align={align} eyebrow={eyebrow} title={title} lead={lead} titleMaxW={titleMaxW}>
               {children}
             </PageHeader>
-          </FocusShade>
+          </Box>
         </Reveal>
       </Box>
     </Flex>

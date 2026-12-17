@@ -1,4 +1,4 @@
-import { Box, VStack, Text, Flex, Image, Icon, Grid, GridItem } from '@chakra-ui/react';
+import { Box, Text, Flex, Image, Icon, Grid } from '@chakra-ui/react';
 import FaMapMarkerAlt from '../icons/fa/FaMapMarkerAlt';
 import FaCamera from '../icons/fa/FaCamera';
 import FaGlobe from '../icons/fa/FaGlobe';
@@ -7,38 +7,28 @@ import { m, useInView } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import CTAButton from '../components/ui/CTAButton';
 import PhotoHero from '../components/ui/PhotoHero';
-import Reveal, { useReveal } from '../components/ui/Reveal';
+import PhotoReel from '../components/ui/PhotoReel';
+import Reveal from '../components/ui/Reveal';
+import BothSides from '../components/BothSides';
+import AnglePanels from '../components/AnglePanels';
+import wall from '../data/wall-photos.json';
 import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
 
 const MotionDiv = m.div;
 
 /**
- * The About page, editorial spread (Alex picked option 1 of five mocks).
+ * The About page: her words, between things to play with (2026-12-17, when the
+ * owner found it "the odd one out" next to the redesigned pages).
  *
- * ONE LAYOUT, NOT TWO. The old page hand-built a mobile stack and a
- * desktop split as separate trees, which meant every copy edit had to be
- * made twice and two <h1>s shipped on every render. This is a single
- * responsive column order: hero, approach, the floor shot, the modeling
- * story, details, CTA.
+ * Opening photograph, the approach, a moving row of her work, both sides of the
+ * camera on one photograph you can drag across, three panels that open on the
+ * places she shoots from, another row, and the invitation. Every page on the
+ * site is built from the same few pieces; the panels are the gallery page's.
  *
- * EVERY PHOTOGRAPH HERE IS PORTRAIT (checked: 1600x2400, 3033x4360,
- * 3808x5712, and vero-ceremony-lawn at 960x1440). They are framed
- * accordingly, the only full-bleed use is the hero, which is deliberately
- * anchored high so the subject survives the landscape crop; everywhere else
- * they sit in portrait frames that respect the original shape.
- *
- * PHONES (below lg): each section's two portraits sit side by side
- * (PortraitPair), with the next label tucked into the gap under the first.
- */
-
-/**
- * The one duration every section reveal on this page shares. It used to be a
- * whole transition object; the easing in it was 'easeOut', which is Reveal's
- * default, so only the number is left.
+ * The four buttons with the fan of small photographs stay exactly as they were:
+ * the owner asked for that twice.
  */
 const ABOUT_HERO = '/assets/photos/site/vero-camera.webp';
-
-const FADE_IN_SEC = 0.75;
 
 /**
  * The three facts, as one line under the hero title (Alex picked S3).
@@ -180,441 +170,154 @@ const HeroFacts = () => {
 const tabThumbs = (key: 'work' | 'journal' | 'wedding' | 'book') =>
   [1, 2, 3].map((n) => `/assets/photos/site/about-tabs/about-tab-${key}-${n}.webp`);
 
-interface Frame {
-  src: string;
-  alt: string;
-  position?: string;
-}
+/** Two rows of her work, none of it twice. The list is the sign-in wall's. */
+const ROW_ONE = wall.photos.slice(0, 11);
+const ROW_TWO = wall.photos.slice(11, 24);
 
-/**
- * One section's two portraits.
- *
- * Phones: side by side, the second dropped lower. The label that opens the
- * text below is tucked into the gap that leaves under the first photo (Alex,
- * 2026-09-17), so the pair reads as the start of a section rather than a
- * wall of photographs, and there are words on screen sooner.
- *
- * Desktop (lg): the same two frames become the overlapping pair. The first
- * fills the column; the second rides over one of its bottom corners, cut out
- * of it by a margin in the section's own colour, the photographer and the subject in one composition. Which
- * corner is per section: the dance floor shot has Vero lying in its bottom
- * right, so its inset takes the bottom left instead (Alex, 2026-09-17).
- *
- * `tuck` repeats a label the text column shows on desktop. Each copy is
- * display:none at the other size, so a screen reader meets it once.
- */
-const PortraitPair = ({
-  main,
-  mainRatio,
-  inset,
-  insetSide,
-  insetHang,
-  frame = 'white',
-  tuck,
-}: {
-  main: Frame;
-  mainRatio: number | Record<string, number>;
-  inset: Frame;
-  // Which bottom corner the inset covers on desktop, and how far it hangs
-  // past the column there (negative).
-  insetSide: 'left' | 'right';
-  insetHang: string;
-  /** The section's own ground, so the overlap reads as a gap, not a frame. */
-  frame?: string;
-  tuck: React.ReactNode;
-}) => (
-  <Box
-    display={{ base: 'grid', lg: 'block' }}
-    gridTemplateColumns="1fr 1fr"
-    // auto 1fr, not auto auto: the tall right photo spans both rows, and with
-    // two auto rows the grid shares its extra height between them, which
-    // pushed the tucked label well below the left photo on wider phones.
-    gridTemplateRows="auto 1fr"
-    columnGap={3}
-    rowGap="14px"
-    alignItems="start"
-    position="relative"
-    pb={{ lg: 14 }}
-  >
-    <Box
-      gridColumn={1}
-      gridRow={1}
-      aspectRatio={mainRatio}
-      overflow="hidden"
-      borderRadius="sm"
-      bg="brand.surface"
-    >
-      {/* sizes is measured, not guessed: this frame paints 165px on a
-          phone and 456-518px from lg up. 540/50vw rounds each up, because a
-          sizes that is too small hands the browser a candidate it then has
-          to upscale. */}
-      <Image
-        src={pageHeroFallback(main.src)}
-        srcSet={pageHeroSrcSet(main.src)}
-        sizes="(min-width: 62em) 540px, 50vw"
-        alt={main.alt}
-        w="100%"
-        h="100%"
-        objectFit="cover"
-        objectPosition={main.position ?? 'center'}
-        loading="lazy"
-      />
-    </Box>
-    <Box
-      gridColumn={2}
-      gridRow="1 / span 2"
-      mt={{ base: '40px', lg: 0 }}
-      position={{ base: 'relative', lg: 'absolute' }}
-      {...(insetSide === 'right' ? { right: { lg: insetHang } } : { left: { lg: insetHang } })}
-      bottom={{ lg: 0 }}
-      w={{ lg: '52%' }}
-      aspectRatio={2 / 3}
-      overflow="hidden"
-      borderRadius="sm"
-      bg="blackAlpha.700"
-      border={{ base: 'none', lg: '10px solid' }}
-      borderColor={{ lg: frame }}
-    >
-      {/* The inset is the smaller of the pair: 165px on a phone, 225-257px
-          from lg up. */}
-      <Image
-        src={pageHeroFallback(inset.src)}
-        srcSet={pageHeroSrcSet(inset.src)}
-        sizes="(min-width: 62em) 280px, 50vw"
-        alt={inset.alt}
-        w="100%"
-        h="100%"
-        objectFit="cover"
-        objectPosition={inset.position ?? 'center'}
-        loading="lazy"
-      />
-    </Box>
-    <Box gridColumn={1} gridRow={2} display={{ base: 'block', lg: 'none' }} minW={0}>
-      {tuck}
-    </Box>
+const Label = ({ children, centred = false }: { children: string; centred?: boolean }) => (
+  <>
+    <Text as="h2" textStyle="eyebrow" textAlign={centred ? 'center' : undefined}>{children}</Text>
+    <Box w="35px" h="1px" bg="brand.accent" mx={centred ? 'auto' : undefined} mt={5} mb={6} />
+  </>
+);
+
+const Tab = ({ to, set, children }: { to: string; set: Parameters<typeof tabThumbs>[0]; children: string }) => (
+  <Box w="100%" maxW="460px" mt={8}>
+    <CTAButton to={to} variant="photoTab" thumbs={tabThumbs(set)}>{children}</CTAButton>
   </Box>
 );
 
-// The tucked label wraps inside half a phone's width, so it needs a real
-// line height; the eyebrow style's 1 is for single lines. It carries the same
-// short gold rule as every other label on the page.
-//
-// h2, because it names the section it sits beside. Its lg-only twin further
-// down carries the same words, but the two are display:none of each other, so
-// only one is ever in the accessibility tree and the heading is never
-// announced twice.
-const TuckedEyebrow = ({
-  children,
-  textStyle = 'eyebrow',
-}: {
-  children: React.ReactNode;
-  textStyle?: string;
-}) => (
-  <VStack align="flex-start" spacing={4}>
-    <Text as="h2" textStyle={textStyle} lineHeight="1.7">
-      {children}
-    </Text>
-    <Box w="35px" h="1px" bg="brand.accent" />
-  </VStack>
-);
+const About = () => (
+  <Box minH="100vh" overflowX="clip" bg="white">
+    <Helmet>
+      <meta property="og:image" content="https://vero.photography/assets/photos/site/vero-camera.webp" />
+    </Helmet>
 
-const About = () => {
-  // amount 'some', not a fraction: these wrap whole sections, and a fraction
-  // of a tall section can exceed a short screen, leaving the text invisible.
-  // One observer per section, each still on the Box it has always measured, so
-  // the two halves of a section arrive together rather than separately.
-  const { ref: approachRef, shown: approachShown } = useReveal({ amount: 'some' });
-  const { ref: angleRef, shown: angleShown } = useReveal({ amount: 'some' });
+    {/* ─── Hero: the camera portrait, with the title on its open left side
+        and the three facts under it. ─── */}
+    <PhotoHero
+      photos={[
+        {
+          src: ABOUT_HERO,
+          alt: 'Veronika Polbina kneeling on the grass with her camera.',
+        },
+      ]}
+      eyebrow="About Me"
+      align="left"
+      titleMaxW="15ch"
+      title="Creating images that feel as natural as the moment itself."
+    >
+      <HeroFacts />
+    </PhotoHero>
 
-  return (
-    <Box minH="100vh" overflowX="clip">
-      <Helmet>
-        <meta property="og:image" content="https://vero.photography/assets/photos/site/vero-camera.webp" />
-      </Helmet>
-
-      {/* ─── Hero: the camera portrait, with the title on its open left side
-          and the three facts under it. ─── */}
-      <PhotoHero
-        photos={[
-          {
-            src: ABOUT_HERO,
-            alt: 'Veronika Polbina kneeling on the grass with her camera.',
-          },
-        ]}
-        eyebrow="About Me"
-        align="left"
-        titleMaxW="17ch"
-        title="Creating images that feel as natural as the moment itself."
-      >
-        <HeroFacts />
-      </PhotoHero>
-
-      {/* ─── Who she is: approach and the modeling story as ONE section.
-          Desktop: the portrait pair on the left, both blocks of text on the
-          right, centred against it (the 1fr rows above and below take the
-          slack). Phones reorder the same three pieces: the approach first,
-          then the pair, then the modeling story. ─── */}
-      <Box
-        bg="white"
-        pt={{ base: 16, md: 24 }}
-        pb={{ base: 16, md: 24 }}
-        px={{ base: 6, md: 12 }}
-        position="relative"
-      >
-        <Box maxW="1150px" mx="auto" ref={approachRef}>
-          <Grid
-            templateColumns={{ base: 'minmax(0, 1fr)', lg: '5fr 7fr' }}
-            templateRows={{ lg: '1fr auto auto 1fr' }}
-            columnGap={{ lg: 14 }}
-          >
-            {/* The approach. */}
-            <GridItem
-              gridColumn={{ lg: 2 }}
-              gridRow={{ base: 1, lg: 2 }}
-              position="relative"
-              zIndex={1}
-              pl={{ lg: 16 }}
-            >
-              <Reveal shown={approachShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
-                <VStack align="flex-start" spacing={5}>
-                  {/* The four section labels are the page's only headings
-                      below the h1. eyebrow sets font-size, font-weight and
-                      margin itself, which is every property a bare h2 would
-                      otherwise inherit differently from a p. */}
-                  <Text as="h2" textStyle="eyebrow">My Approach</Text>
-                  <Box w="35px" h="1px" bg="brand.accent" />
-                  <Text
-                    fontFamily="heading"
-                    fontWeight="300"
-                    fontSize="statement"
-                    lineHeight="1.4"
-                    color="gray.800"
-                  >
-                    The best photographs come from an easy room,{' '}
-                    <Box as="em" fontStyle="italic" color="brand.accentText">
-                      never a forced smile.
-                    </Box>
-                  </Text>
-                  <Text textStyle="bodyCopy">
-                    Every session starts with understanding your vision. Whether it's a
-                    wedding, portrait, editorial, or commercial project, I focus on capturing
-                    authentic moments and genuine emotion, so you look at your photos and feel
-                    exactly what you felt that day.
-                  </Text>
-
-                  {/* The button belongs to the paragraph that earned it. */}
-                  <Box w="100%" pt={1}>
-                    <CTAButton to="/gallery" variant="photoTab" thumbs={tabThumbs('work')}>
-                      See my work
-                    </CTAButton>
-                  </Box>
-                </VStack>
-              </Reveal>
-            </GridItem>
-
-            {/* The pair. Second in the source as well as on screen, so a screen
-                reader meets the card first; grid placement puts it in the left
-                column on desktop. */}
-            <GridItem
-              gridColumn={{ lg: 1 }}
-              gridRow={{ base: 2, lg: '1 / span 4' }}
-              alignSelf={{ lg: 'center' }}
-              mt={{ base: 10, lg: 0 }}
-            >
-              <PortraitPair
-                main={{
-                  src: '/assets/photos/site/vero-portrait-truck-tulips.webp',
-                  alt: 'Veronika Polbina seated on the roof of a vintage truck in a field of tulips.',
-                  // 45%, not the 55% the previous photograph used. This one is
-                  // an environmental frame rather than a tight portrait: the
-                  // subject sits near the top and the tulips fill the bottom
-                  // third, so the 3/4 box crops the sky above her hat at 55%.
-                  position: 'center 45%',
-                }}
-                mainRatio={3 / 4}
-                inset={{
-                  src: '/assets/photos/site/vero-art.webp',
-                  alt: 'Silhouette of Veronika Polbina behind layers of backlit fabric.',
-                  position: 'center 40%',
-                }}
-                insetSide="right"
-                insetHang="-14%"
-                tuck={<TuckedEyebrow>A Unique Perspective</TuckedEyebrow>}
-              />
-            </GridItem>
-
-            {/* The modeling story. Its label is tucked beside the pair on
-                phones, so here it only shows from lg up. */}
-            <GridItem
-              gridColumn={{ lg: 2 }}
-              gridRow={{ base: 3, lg: 3 }}
-              pl={{ lg: 16 }}
-              mt={{ base: 5, lg: 5 }}
-            >
-              <Reveal shown={approachShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
-                <VStack align="flex-start" spacing={5}>
-                  <Box
-                    display={{ base: 'none', lg: 'block' }}
-                    w="100%"
-                    h="1px"
-                    bg="brand.accentBorder"
-                    my={3}
-                  />
-                  <Text as="h2" textStyle="eyebrow" display={{ base: 'none', lg: 'block' }}>
-                    A Unique Perspective
-                  </Text>
-                  <Text
-                    fontFamily="heading"
-                    fontStyle="italic"
-                    fontWeight="300"
-                    fontSize="statementSmall"
-                    lineHeight="1.5"
-                    color="gray.800"
-                  >
-                    "Having been on both sides of the camera gives me an understanding that
-                    most photographers simply don't have."
-                  </Text>
-                  <Text textStyle="bodyCopy">
-                    Before picking up a camera, I spent years working as a model. That
-                    experience taught me how it feels to be directed, what makes a subject
-                    comfortable, and how small adjustments in posing and light transform an
-                    image. I know how to guide you naturally because I have been in your shoes.
-                  </Text>
-                  <Box w="100%" pt={1}>
-                    <CTAButton to="/journal" variant="photoTab" thumbs={tabThumbs('journal')}>
-                      Read the journal
-                    </CTAButton>
-                  </Box>
-                </VStack>
-              </Reveal>
-            </GridItem>
-          </Grid>
-        </Box>
-      </Box>
-
-      {/* ─── Closing section: the angle story, the floor shot and the
-          ceremony-lawn portrait, then the invitation. On phones it mirrors the
-          section above exactly (Alex, 2026-09-17): text and button, the pair
-          with the next label tucked in, text and button. On desktop it keeps
-          its old shape, the photographs on the left and both thoughts on the
-          right, centred against them by the 1fr rows. The ceremony-lawn frame
-          was added 2026-09-17 so the invitation has a photograph of its own. ─── */}
-      <Box
-        bg="brand.surface"
-        py={{ base: 16, md: 24 }}
-        px={{ base: 6, md: 12 }}
-        ref={angleRef}
-      >
-        <Box maxW="1100px" mx="auto">
-          <Grid
-            templateColumns={{ base: 'minmax(0, 1fr)', lg: '1fr 1fr' }}
-            templateRows={{ lg: '1fr auto auto 1fr' }}
-            columnGap={{ lg: 16 }}
-          >
-            {/* The angle story. */}
-            <GridItem gridColumn={{ lg: 2 }} gridRow={{ base: 1, lg: 2 }}>
-              <Reveal shown={angleShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
-                <VStack align="flex-start" spacing={5}>
-                  <Text as="h2" textStyle="eyebrow">Whatever the Angle Asks For</Text>
-                  <Box w="35px" h="1px" bg="brand.accent" />
-                  <Text
-                    fontFamily="heading"
-                    fontWeight="300"
-                    fontSize="statement"
-                    lineHeight="1.45"
-                    color="gray.800"
-                  >
-                    If the shot is on the floor,{' '}
-                    <Box as="em" fontStyle="italic" color="brand.accentText">
-                      that is where I will be.
-                    </Box>
-                  </Text>
-                  <Text textStyle="bodyCopy">
-                    Flat on the dance floor at midnight, knee deep in a field, up on a chair for
-                    the one frame that shows the whole room. The picture decides where I stand,
-                    and I have never been precious about my dress.
-                  </Text>
-                  <Box w="100%" pt={1}>
-                    <CTAButton to="/wedding-photography" variant="photoTab" thumbs={tabThumbs('wedding')}>
-                      Wedding coverage
-                    </CTAButton>
-                  </Box>
-                </VStack>
-              </Reveal>
-            </GridItem>
-
-            {/* The pair. Between the two thoughts on phones, the left column
-                on desktop. */}
-            <GridItem
-              gridColumn={{ lg: 1 }}
-              gridRow={{ base: 2, lg: '1 / span 4' }}
-              alignSelf={{ lg: 'center' }}
-              mt={{ base: 10, lg: 0 }}
-            >
-              <PortraitPair
-                main={{
-                  src: '/assets/photos/site/about-bg.webp',
-                  alt: 'Veronika Polbina lying on a dance floor to photograph guests dancing above her.',
-                  position: 'center 62%',
-                }}
-                mainRatio={{ base: 3 / 4, lg: 4 / 5 }}
-                inset={{
-                  src: '/assets/photos/site/vero-ceremony-lawn.webp',
-                  alt: 'Veronika Polbina with her camera on the lawn before an outdoor ceremony.',
-                  position: 'center 30%',
-                }}
-                // Bottom left: the bottom right is where Vero is lying in the
-                // floor shot, and the lower left of that frame is floor and
-                // the group's feet. 9% stays inside the page margin down to
-                // 992px.
-                insetSide="left"
-                insetHang="-9%"
-                frame="brand.surface"
-                tuck={<TuckedEyebrow textStyle="eyebrow">Your Turn</TuckedEyebrow>}
-              />
-            </GridItem>
-
-            {/* The invitation. Its label is tucked beside the pair on phones,
-                so here it only shows from lg up, after the same hairline the
-                section above uses to turn one column into two thoughts. */}
-            <GridItem gridColumn={{ lg: 2 }} gridRow={{ base: 3, lg: 3 }} mt={5}>
-              <Reveal shown={angleShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
-                <VStack align="flex-start" spacing={5}>
-                  <Box
-                    display={{ base: 'none', lg: 'block' }}
-                    w="100%"
-                    h="1px"
-                    bg="brand.accentBorder"
-                    my={3}
-                  />
-                  <Text as="h2" textStyle="eyebrow" display={{ base: 'none', lg: 'block' }}>
-                    Your Turn
-                  </Text>
-                  <Text
-                    fontFamily="heading"
-                    fontWeight="300"
-                    fontStyle="italic"
-                    fontSize="statementSmall"
-                    lineHeight="1.5"
-                    color="gray.800"
-                  >
-                    Have a session in mind? I&apos;d love to hear about it.
-                  </Text>
-                  {/* Same button as the other three, by request: the booking
-                      link does not need to shout to be found. */}
-                  <Box w="100%" pt={1}>
-                    <CTAButton to="/contact" variant="photoTab" thumbs={tabThumbs('book')}>
-                      Book a session
-                    </CTAButton>
-                  </Box>
-                </VStack>
-              </Reveal>
-            </GridItem>
-          </Grid>
-        </Box>
-      </Box>
+    {/* ─── The approach ─── */}
+    <Box py={{ base: 16, md: 24 }} px={{ base: 8, md: 12 }}>
+      <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.7}>
+        <Flex direction="column" align="center" textAlign="center" maxW="720px" mx="auto">
+          <Label centred>My Approach</Label>
+          <Text fontFamily="heading" fontWeight="300" fontSize="statement" lineHeight="1.5" color="gray.800" sx={{ textWrap: 'balance' }}>
+            The best photographs come from an easy room,{' '}
+            <Box as="em" fontStyle="italic" color="brand.accentText">
+              never a forced smile.
+            </Box>
+          </Text>
+          <Text textStyle="bodyCopy" maxW="600px" mt={6}>
+            Every session starts with understanding your vision. Whether it's a
+            wedding, portrait, editorial, or commercial project, I focus on capturing
+            authentic moments and genuine emotion, so you look at your photos and feel
+            exactly what you felt that day.
+          </Text>
+          <Tab to="/gallery" set="work">See my work</Tab>
+        </Flex>
+      </Reveal>
     </Box>
-  );
-};
+
+    <PhotoReel photos={ROW_ONE} />
+
+    {/* ─── Both sides of the camera ─── */}
+    <Box bg="brand.surface" py={{ base: 16, md: 24 }} px={{ base: 6, md: 12 }}>
+      <Grid
+        templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }}
+        gap={{ base: 10, lg: 16 }}
+        alignItems="center"
+        maxW="1180px"
+        mx="auto"
+      >
+        <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.7}>
+          <BothSides />
+        </Reveal>
+        <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.7} delay={0.1}>
+          <Label>A Unique Perspective</Label>
+          <Text fontFamily="heading" fontStyle="italic" fontWeight="300" fontSize="statement" lineHeight="1.45" color="gray.800">
+            "Having been on both sides of the camera gives me an understanding that
+            most photographers simply don't have."
+          </Text>
+          <Text textStyle="bodyCopy" mt={6}>
+            Before picking up a camera, I spent years working as a model. That
+            experience taught me how it feels to be directed, what makes a subject
+            comfortable, and how small adjustments in posing and light transform an
+            image. I know how to guide you naturally because I have been in your shoes.
+          </Text>
+          <Tab to="/journal" set="journal">Read the journal</Tab>
+        </Reveal>
+      </Grid>
+    </Box>
+
+    {/* ─── Wherever she has to stand ─── */}
+    <Box pt={{ base: 16, md: 24 }} pb={{ base: 16, md: 24 }}>
+      <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.7}>
+        <Flex direction="column" align="center" textAlign="center" maxW="720px" mx="auto" px={{ base: 8, md: 12 }}>
+          <Label centred>Whatever the Angle Asks For</Label>
+          <Text fontFamily="heading" fontWeight="300" fontSize="statement" lineHeight="1.45" color="gray.800">
+            If the shot is on the floor,{' '}
+            <Box as="em" fontStyle="italic" color="brand.accentText">
+              that is where I will be.
+            </Box>
+          </Text>
+        </Flex>
+      </Reveal>
+      <Box my={{ base: 8, md: 12 }} px={{ base: 0, md: 8, lg: 12 }}>
+        <AnglePanels />
+      </Box>
+      <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.7}>
+        <Flex direction="column" align="center" textAlign="center" maxW="600px" mx="auto" px={{ base: 8, md: 0 }}>
+          <Text textStyle="bodyCopy">
+            Flat on the dance floor at midnight, knee deep in a field, up on a chair for
+            the one frame that shows the whole room. The picture decides where I stand,
+            and I have never been precious about my dress.
+          </Text>
+          <Tab to="/wedding-photography" set="wedding">Wedding coverage</Tab>
+        </Flex>
+      </Reveal>
+    </Box>
+
+    <PhotoReel photos={ROW_TWO} reverse />
+
+    {/* ─── The invitation, beside a photograph that runs to the edges. ─── */}
+    <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }} bg="brand.surface">
+      <Image
+        src={pageHeroFallback('/assets/photos/site/vero-art.webp')}
+        srcSet={pageHeroSrcSet('/assets/photos/site/vero-art.webp')}
+        sizes="(min-width: 48em) 50vw, 100vw"
+        alt="Silhouette of Veronika Polbina behind layers of backlit fabric."
+        w="100%"
+        h={{ base: '92vw', md: '100%' }}
+        minH={{ md: '540px' }}
+        maxH={{ md: '760px' }}
+        objectFit="cover"
+        objectPosition="center 38%"
+        loading="lazy"
+        bg="brand.surfaceDark"
+      />
+      <Flex direction="column" align="center" justify="center" textAlign="center" px={{ base: 8, md: 12 }} py={{ base: 14, md: 16 }}>
+        <Label centred>Your Turn</Label>
+        <Text fontFamily="heading" fontWeight="300" fontStyle="italic" fontSize="statement" lineHeight="1.5" color="gray.800" maxW="16em">
+          Have a session in mind? I&apos;d love to hear about it.
+        </Text>
+        <Tab to="/contact" set="book">Book a session</Tab>
+      </Flex>
+    </Grid>
+  </Box>
+);
 
 export default About;

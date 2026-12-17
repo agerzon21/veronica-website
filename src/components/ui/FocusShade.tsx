@@ -3,52 +3,54 @@ import type { ReactNode } from 'react';
 import { FOOT_TEXT_SHADOW } from './photoShade';
 
 /**
- * White words in the middle of a bright photograph.
+ * White words on a bright photograph, without ever blurring it: the owner tried
+ * a soft-focus patch and did not like it anywhere (2026-12-17). A dark patch
+ * behind the words was no better, on a pale sky it looked like a smudge. So the
+ * photograph itself is a little darker, all the way across, in one of two ways.
  *
- * Only the patch right behind the words goes darker and slightly out of focus,
- * the way a lens throws a background away; the rest of the picture keeps its
- * own light (the owner's rule, 2026-12-17, after a version that shaded the
- * whole lower half). The patch is sized from the words, so a longer title gets
- * a larger one.
+ * PhotoShade goes inside the positioned box that holds the photograph, after
+ * it. On a phone the words fill most of the picture, so it is even. From md up
+ * it is a wide band, deepest under the words and lighter towards the people.
  *
- * The shade is a plain gradient on purpose: WebKit drops a masked
- * backdrop-filter, so the blur may be missing and the words must not need it.
+ * FocusShade is the patch after all, for the sign-in wall only: a busy mosaic
+ * hides its edge, and the wall around it stays bright.
  */
-interface FocusShadeProps {
-  children: ReactNode;
-  /** How far the patch reaches past the words. */
-  reach?: { x: string; y: string };
-  align?: 'center' | 'left';
-}
+const BAND = {
+  center:
+    'linear-gradient(90deg, rgba(12,9,5,0.14) 0%, rgba(12,9,5,0.28) 20%, rgba(12,9,5,0.46) 40%, rgba(12,9,5,0.46) 60%, rgba(12,9,5,0.28) 80%, rgba(12,9,5,0.14) 100%)',
+  left:
+    'linear-gradient(90deg, rgba(12,9,5,0.66) 0%, rgba(12,9,5,0.6) 18%, rgba(12,9,5,0.44) 32%, rgba(12,9,5,0.18) 46%, rgba(12,9,5,0.05) 56%, rgba(12,9,5,0) 64%)',
+  none: 'none',
+};
 
-// Many stops, because two or three show a ring on a plain sky.
-const falloff = (peak: number) =>
-  `radial-gradient(50% 50% at 50% 50%, ${[
-    [1, 0], [0.97, 22], [0.86, 38], [0.66, 52], [0.42, 66], [0.2, 80], [0.06, 92], [0, 100],
-  ]
-    .map(([k, at]) => `rgba(12,9,5,${(k * peak).toFixed(3)}) ${at}%`)
-    .join(', ')})`;
-const SHADE = falloff(0.62);
-const MASK = falloff(1);
+export const PhotoShade = ({ words = 'center' }: { words?: keyof typeof BAND }) => (
+  <Box
+    aria-hidden="true"
+    position="absolute"
+    inset={0}
+    pointerEvents="none"
+    bg={{ base: 'rgba(12,9,5,0.46)', md: 'transparent' }}
+    bgImage={{ base: 'none', md: BAND[words] }}
+  />
+);
 
-const FocusShade = ({ children, reach = { x: '170px', y: '112px' }, align = 'center' }: FocusShadeProps) => (
-  <Box position="relative" w="fit-content" maxW="100%" mx={align === 'center' ? 'auto' : undefined} textShadow={FOOT_TEXT_SHADOW}>
-    {[
-      { backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', maskImage: MASK, WebkitMaskImage: MASK },
-      { background: SHADE },
-    ].map((layer, i) => (
-      <Box
-        key={i}
-        aria-hidden="true"
-        position="absolute"
-        left={`-${reach.x}`}
-        right={`-${reach.x}`}
-        top={`-${reach.y}`}
-        bottom={`-${reach.y}`}
-        pointerEvents="none"
-        sx={layer}
-      />
-    ))}
+// Many stops, because two or three show a ring.
+const PATCH = `radial-gradient(50% 50% at 50% 50%, ${[
+  [1, 0], [0.98, 18], [0.9, 32], [0.75, 46], [0.54, 60], [0.31, 74], [0.12, 87], [0, 100],
+]
+  .map(([k, at]) => `rgba(12,9,5,${(k * 0.56).toFixed(3)}) ${at}%`)
+  .join(', ')})`;
+
+const FocusShade = ({ children }: { children: ReactNode }) => (
+  <Box position="relative" w="fit-content" maxW="100%" mx="auto" textShadow={FOOT_TEXT_SHADOW}>
+    <Box
+      aria-hidden="true"
+      display={{ base: 'none', md: 'block' }}
+      position="absolute"
+      inset="-150px -260px"
+      pointerEvents="none"
+      bg={PATCH}
+    />
     <Box position="relative">{children}</Box>
   </Box>
 );

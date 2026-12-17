@@ -5,6 +5,7 @@ import BookButton from './BookButton';
 import HeroPrints from './HeroPrints';
 import ImageCarousel from './ImageCarousel';
 import PageHeader from './ui/PageHeader';
+import ScrollCue from './ui/ScrollCue';
 // The fixed public navbar's height, from the file that is kept true. The local
 // NAVBAR_HEIGHT below agrees with it today and is used for the LAYOUT budget;
 // this one is used to offset a programmatic scroll, where being wrong is
@@ -853,7 +854,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // linger over the rest of the page.
   const progressOpacity = useTransform(
     scrollYProgress,
-    [0, 0.04, ANIMATIONS_SETTLED - 0.08, ANIMATIONS_SETTLED],
+    [0, 0.04, TEXT_FADE_START, TEXT_FADE_START + (TEXT_FADE_END - TEXT_FADE_START) * 0.3],
     [0, 1, 1, 0],
   );
 
@@ -864,7 +865,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
 
   const nextCueOpacity = useTransform(
     scrollYProgress,
-    [ANIMATIONS_SETTLED - 0.02, ANIMATIONS_SETTLED + 0.05],
+    [TEXT_FADE_START + (TEXT_FADE_END - TEXT_FADE_START) * 0.3, TEXT_FADE_START + (TEXT_FADE_END - TEXT_FADE_START) * 0.75],
     [0, 1],
   );
   const nextCueTaps = useTransform(nextCueOpacity, (v) => (v < 0.2 ? 'none' : ''));
@@ -1194,86 +1195,24 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
           </Text>
         </MotionBox>
 
-        {/* "There is more below", the mark Alex picked (B7). A hairline ring
-            around a down arrow, bobbing, which is the one option in that set
-            that also reads as tappable. That matters: it appears after the
-            cinematic, on a completely still screen, and on a phone there is no
-            hover to suggest it does anything. So it IS a button.
+        {/* "There is more below" (ScrollCue). It comes up with the title and the
+            button, as the camera is landing, not after everything has stopped.
 
-            Bottom offset matches the viewfinder corners for the same reason
-            they use it, the sticky is 100lvh, so anything nearer the bottom
-            edge than ~100px sits behind iOS Safari's toolbar. Only rendered in
-            the full layout: in extracted-footer mode the footer is already
-            visible below the sticky, which makes the point by itself. */}
+            `100lvh - 100svh` IS the browser's toolbar, so it sits a fixed
+            distance above the part of the screen that is always visible. Only
+            in the full layout: in extracted-footer mode the button below the
+            hero already makes the point. */}
         {!size.extractFooter && (
           <MotionBox
-            as="button"
-            type="button"
-            onClick={scrollPastHero}
-            aria-label="Scroll to the rest of the page"
             position="absolute"
-            /**
-             * The same expression the scroll hint already uses, for the same
-             * reason and now for the same frame.
-             *
-             * This used to be a flat 84px off the bottom of a 100lvh sticky,
-             * which is a guess at how tall a toolbar is. Measured, it is not
-             * enough: with 140px of chrome the ring sits 56px BEHIND Safari's
-             * toolbar, so on the state Alex photographed the arrow he is being
-             * asked to tap is not on the screen at all. `100lvh - 100svh` IS
-             * the chrome by definition, so adding it back puts the ring a
-             * fixed 28px above the part of the screen that is always visible,
-             * on every device, with no measurement and no JavaScript.
-             *
-             * On a desktop the term is zero and this is the md value anyway.
-             */
-            bottom={{ base: '84px', md: '28px' }}
+            bottom={{ base: '84px', md: '24px' }}
             left="50%"
             zIndex={5}
-            display="flex"
-            alignItems="center"
-            justifyContent="center"
-            width="40px"
-            height="40px"
-            borderRadius="full"
-            border="1px solid"
-            borderColor="brand.accentBorder"
-            bg="transparent"
-            cursor="pointer"
-            transition="border-color 0.3s ease, background 0.3s ease"
-            _hover={{ borderColor: 'brand.accent', bg: 'rgba(201, 169, 110, 0.08)' }}
-            sx={{
-              WebkitTapHighlightColor: 'transparent',
-              /* `100lvh - 100svh` IS the chrome, so the ring sits a fixed 28px
-                 above the part of the screen that is always visible. The flat
-                 84px above was a guess at a toolbar's height: measured, the
-                 chrome on a 17 Pro Max in Safari is 214px, so the ring sat
-                 130px below the visible bottom and the arrow the visitor is
-                 asked to tap was not on the screen at all. Falls back to the
-                 84/28 above wherever svh cannot be parsed. */
-              '@supports (height: 100svh)': {
-                bottom: 'calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 28px)',
-              },
-            }}
-            // Same rule as the header and footer above: it is a real button,
-            // so it must not be tappable during the stretch of the cinematic
-            // where it is not on screen yet.
+            sx={{ '@supports (height: 100svh)': { bottom: 'calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 24px)' } }}
+            // Not tappable while it is still invisible, like the header and footer.
             style={{ opacity: nextCueOpacity, x: '-50%', pointerEvents: nextCueTaps }}
           >
-            <m.svg
-              width="12"
-              height="14"
-              viewBox="0 0 12 14"
-              fill="none"
-              stroke={brand.accent}
-              strokeWidth="1"
-              aria-hidden="true"
-              animate={{ y: [0, 3.5, 0] }}
-              transition={{ duration: 2.2, ease: 'easeInOut', repeat: Infinity }}
-            >
-              <path d="M6 1 L6 12" />
-              <path d="M1.6 7.8 L6 12.4 L10.4 7.8" />
-            </m.svg>
+            <ScrollCue onClick={scrollPastHero} />
           </MotionBox>
         )}
 
