@@ -813,6 +813,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
     cameraH: size.finalHeight,
     headerTop: vp.vh / 2 - headerBottomOffset - headerContentFor(vp.vw),
     buttonTop: size.extractFooter ? vp.vh : vp.vh / 2 + footerTopOffset,
+    visibleH: vp.vh,
   };
 
   const cornerOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);

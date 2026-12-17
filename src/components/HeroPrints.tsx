@@ -36,6 +36,8 @@ export interface PrintSpace {
   cameraH: number;
   headerTop: number;
   buttonTop: number;
+  /** The screen the visitor can actually see: without a phone browser's toolbars. */
+  visibleH: number;
 }
 
 interface Print { photo: number; x: number; y: number; w: number; tilt: number; layer: number; beat: number }
@@ -55,27 +57,15 @@ const noise = (n: number) => {
 };
 
 /** x is measured from the middle of the screen, y from its top. */
-function arrange({ vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop }: PrintSpace): Print[] {
+function arrange(space: PrintSpace): Print[] {
+  const { vw, vh, centreY, cameraW, cameraH, buttonTop } = space;
   const out: Print[] = [];
   const add = (x: number, y: number, w: number, layer: number) => {
     const n = out.length;
     out.push({ photo: n % photos.length, x, y, w, layer, tilt: (noise(n + 50) - 0.5) * 15, beat: noise(n + 90) });
   };
 
-  if (vw < 768) {
-    // A phone has no room beside the words, so they lean in from the edges.
-    const edge = vw / 2;
-    const s = Math.min(1.25, vw / 390);
-    add(-(edge - 12), headerTop - 4, 74 * s, 0);
-    add(edge - 8, headerTop + 4, 78 * s, 1);
-    add(-(edge - 22), centreY - cameraH * 0.3, 104 * s, 1);
-    add(edge - 14, centreY - cameraH * 0.12, 108 * s, 2);
-    add(-(edge - 10), centreY + cameraH * 0.26, 96 * s, 2);
-    add(edge - 26, centreY + cameraH * 0.4, 92 * s, 0);
-    add(-(edge - 50), buttonTop + 150 * s, 116 * s, 1);
-    add(edge - 44, buttonTop + 146 * s, 112 * s, 2);
-    return out;
-  }
+  if (vw < 768) return phone(space);
 
   const cell = Math.min(310, Math.max(168, vw / 8.6));
   const count = Math.max(3, Math.round((vh - 40) / (cell * 1.02)));
@@ -100,6 +90,76 @@ function arrange({ vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop }: Pr
         x += w + cell * (0.06 + noise(seed + c * 7 + 4) * 0.14);
       }
     }
+  return out;
+}
+
+/**
+ * A phone: a collage, every print whole on the screen (Alex, 2026-12-17: they
+ * were "only on the sides", half of each one past the edge, and few enough to
+ * look arranged). About fifteen, smaller, filling every gap around the words,
+ * the camera and the button, overlapping each other and tucking behind the
+ * camera's corners, the way prints pile up on a table. None over the words or
+ * the button, and none under the browser's toolbar.
+ */
+function phone({ vw, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH }: PrintSpace): Print[] {
+  const out: Print[] = [];
+  const s = Math.min(1.2, vw / 390);
+  const half = vw / 2;
+  // The camera's picture has clear margins: the body itself is about 74% of
+  // its frame each way (measured at 360, 390 and 430).
+  const camX = cameraW * 0.37;
+  const camTop = centreY - cameraH * 0.365;
+  const camBottom = centreY + cameraH * 0.365;
+  /** The bottom of the words, and of Book a Session. */
+  const wordsEnd = Math.min(camTop - 8, headerTop + 132);
+  // Book a Session is 258 wide and 64 tall on a phone.
+  const buttonEnd = buttonTop + 64;
+
+  /**
+   * side -1 hugs the left edge, 1 the right, 0 places it at x. y is the
+   * print's centre, clamped so the whole print, tilted and swaying, stays on
+   * the screen.
+   */
+  const add = (side: -1 | 0 | 1, x: number, y: number, width: number, layer: number, top = 78, bottom = visibleH - 8) => {
+    const n = out.length;
+    const w = width * s;
+    const h = (w - 6) / photos[n % photos.length].ratio + 6;
+    const tilt = (noise(n + 50) - 0.5) * 15;
+    const t = (Math.abs(tilt) * Math.PI) / 180;
+    // Half the tilted print's footprint, plus room for its sway.
+    const bw = (w * Math.cos(t) + h * Math.sin(t)) / 2 + 8;
+    const bh = (h * Math.cos(t) + w * Math.sin(t)) / 2 + 8;
+    const reach = half - bw;
+    const px = side === 0 ? Math.max(-reach, Math.min(reach, x)) : side * Math.max(0, reach - x);
+    const py = Math.max(top + bh, Math.min(bottom - bh, y));
+    out.push({ photo: n % photos.length, x: px, y: py, w, layer, tilt, beat: noise(n + 90) });
+  };
+
+  // Beside the name, small, in the corners under the header.
+  add(-1, 0, headerTop + 10, 60, 0, 78, wordsEnd - 70);
+  add(1, 2, headerTop + 18, 56, 1, 78, wordsEnd - 70);
+  // Between the words and the camera, leaning on its top corners.
+  add(0, -(camX + 4), camTop + 6, 92, 0, wordsEnd);
+  add(0, camX + 10, camTop + 18, 84, 1, wordsEnd);
+  // Down both sides of the camera, overlapping it and each other.
+  add(-1, 0, camTop + cameraH * 0.36, 100, 2, wordsEnd);
+  add(1, 0, camTop + cameraH * 0.5, 104, 2, wordsEnd);
+  add(-1, 10, camTop + cameraH * 0.8, 92, 1, wordsEnd, buttonTop + 10);
+  add(1, 8, camBottom + 4, 88, 0, wordsEnd, buttonTop + 12);
+  // Under the camera, above the button, where a taller phone has the room.
+  if (buttonTop - camBottom > 70) {
+    add(0, -(camX - 26), camBottom + 30, 84, 0, camBottom - 30, buttonTop + 6);
+    add(0, camX - 34, camBottom + 40, 76, 1, camBottom - 30, buttonTop + 6);
+  }
+  // Either side of the button, where there is a margin beside it.
+  if (half - 129 > 58) {
+    add(-1, 2, buttonTop + 34, 54, 2, buttonTop - 20, buttonEnd + 20);
+    add(1, 0, buttonTop + 26, 54, 1, buttonTop - 20, buttonEnd + 20);
+  }
+  // Under it, round the scroll cue.
+  add(-1, 0, buttonEnd + 90 * s, 104, 1, buttonEnd - 8);
+  add(1, 4, buttonEnd + 96 * s, 98, 2, buttonEnd - 8);
+  add(0, -14, buttonEnd + 120 * s, 90, 0, buttonEnd + 4);
   return out;
 }
 
@@ -143,7 +203,7 @@ const HeroPrints = ({ space, zoom, progress, settled, parted }: HeroPrintsProps)
   const partedRef = useRef(parted);
   partedRef.current = parted;
   const loaded = useRef(new Map<number, HTMLImageElement>());
-  const { vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop } = space;
+  const { vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH } = space;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -161,7 +221,7 @@ const HeroPrints = ({ space, zoom, progress, settled, parted }: HeroPrintsProps)
     const frameW = vw < 768 ? 3 : 5;
     // A little sharper than the screen on an ordinary monitor: they tilt.
     const grain = Math.max(1.5, density);
-    const sprites: Sprite[] = arrange({ vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop })
+    const sprites: Sprite[] = arrange({ vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH })
       .sort((a, b) => a.layer - b.layer)
       .map((print) => ({
         print,
@@ -360,7 +420,7 @@ const HeroPrints = ({ space, zoom, progress, settled, parted }: HeroPrintsProps)
       // Safari holds on to a canvas's memory until it is told to let go.
       sprites.forEach((s) => (s.art.width = 0));
     };
-  }, [vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop, zoom, progress, settled, navigate]);
+  }, [vw, vh, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH, zoom, progress, settled, navigate]);
 
   return (
     <Box aria-hidden="true" position="absolute" inset={0} zIndex={1} pointerEvents="none">
