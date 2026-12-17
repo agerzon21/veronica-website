@@ -7,7 +7,6 @@ import {
   Text,
   Input,
   Icon,
-  Image,
   InputGroup,
   InputRightElement,
   IconButton,
@@ -46,13 +45,9 @@ import FaHeart from '../icons/fa/FaHeart';
 import FaUsers from '../icons/fa/FaUsers';
 import FaUsersCog from '../icons/fa/FaUsersCog';
 import CTAButton from '../components/ui/CTAButton';
-import Reveal from '../components/ui/Reveal';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { SITE_HEADER_H } from '../components/siteHeader';
-import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
-import { pageHeroFallback, pageHeroSrcSet } from '../utils/heroSrcSet';
-import { prefersReducedMotion } from '../utils/motion';
+import SignInStage from '../components/SignInStage';
 import AdminDashboard, { type AdminPortalSummary } from '../components/AdminDashboard';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { type SameClientSeed } from '../components/AdminNewClient';
@@ -972,198 +967,121 @@ const Admin = () => {
         <title>Admin | Vero Photography</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
-      {/* Her own photographs, full size, with the greeting on them; the form
-          beside them on a computer and under them on a phone. */}
-      <Flex
-        direction={{ base: 'column', lg: 'row' }}
-        bg="white"
-        pt={`${SITE_HEADER_H}px`}
-        minH="100svh"
+      {/* The cursor starts in the email box, so typing does not stop the
+          photographs here: they would never move. */}
+      <SignInStage
+        eyebrow={today}
+        title={greeting}
+        pauseLabel={adminDict.auth.photosPause[loginLang]}
+        playLabel={adminDict.auth.photosPlay[loginLang]}
+        holdWhileTyping={false}
       >
-        <Flex
-          position="relative"
-          align="flex-end"
-          flex={{ lg: '1 1 0' }}
-          h={{ base: '38svh', lg: 'auto' }}
-          minH="250px"
-          overflow="hidden"
-          bg="#2b2520"
-        >
-          <LoginPhotos />
-          <Box position="absolute" inset={0} bg={FOOT_SHADE} />
-          <Box position="relative" px={{ base: 6, md: 10, xl: 14 }} pb={{ base: 6, md: 10, xl: 14 }} textShadow={FOOT_TEXT_SHADOW}>
-            <Text textStyle="eyebrow" color="white">{today}</Text>
-            <Text as="h1" textStyle="pageTitle" color="white" mt={{ base: 3, md: 5 }} mb={0}>
-              {greeting}
-            </Text>
-          </Box>
-        </Flex>
+        <Box px={{ base: 6, md: 10 }} py={{ base: 8, md: 10 }}>
+          <Text textStyle="eyebrow">{loginT.adminKicker}</Text>
+          <Text as="h2" textStyle="contentTitle" fontSize={{ base: '1.875rem', md: '2.25rem' }} mt={4} mb={0}>
+            {loginT.signInTitle}
+          </Text>
+          <Box w="40px" h="1px" bg="brand.accent" mt={5} mb={8} />
 
-        <Flex
-          align="center"
-          justify="center"
-          flex="none"
-          w={{ base: '100%', lg: 'clamp(420px, 38vw, 600px)' }}
-          px={{ base: 6, md: 12 }}
-          py={{ base: 10, lg: 14 }}
-        >
-          <Box w="100%" maxW="380px">
-            {/* `immediate`: an arrival fade. The gate inside Reveal matters
-                because this holds the password box: nothing here may take a
-                tap while it is still invisible. */}
-            <Reveal immediate from={{ opacity: 0, y: 16 }} duration={0.6}>
-              <Text textStyle="eyebrow">{loginT.adminKicker}</Text>
-              <Text as="h2" textStyle="contentTitle" fontSize={{ base: '1.875rem', md: '2.25rem' }} mt={4} mb={0}>
-                {loginT.signInTitle}
+          {/* Only when this browser remembers an email. The second line
+              clears it, so another person here has a way out. */}
+          {hasSavedEmail && email && (
+            <Box mb={6}>
+              <Text fontSize="sm" color="gray.700" wordBreak="break-word">
+                Welcome back, {email}
               </Text>
-              <Box w="40px" h="1px" bg="brand.accent" mt={5} mb={8} />
-
-              {/* Only when this browser remembers an email. The second line
-                  clears it, so another person here has a way out. */}
-              {hasSavedEmail && email && (
-                <Box mb={6}>
-                  <Text fontSize="sm" color="gray.700" wordBreak="break-word">
-                    Welcome back, {email}
-                  </Text>
-                  <Box
-                    as="button"
-                    type="button"
-                    onClick={handleClearSavedEmail}
-                    fontSize="sm"
-                    color="brand.accentText"
-                    py={1}
-                    _hover={{ textDecoration: 'underline' }}
-                    sx={{ WebkitTapHighlightColor: 'transparent' }}
-                  >
-                    Sign in as different user
-                  </Box>
-                </Box>
-              )}
-
-              <Box as="form" onSubmit={handleLogin} w="100%">
-                <VStack spacing={5} w="100%" align="stretch">
-                  <Box>
-                    <Text textStyle="fieldLabel" as="label" htmlFor="admin-email" display="block" mb={2}>
-                      {loginT.emailLabel}
-                    </Text>
-                    <Input
-                      id="admin-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={loginT.emailPlaceholder}
-                      autoFocus
-                      autoComplete="email"
-                      {...loginField}
-                    />
-                  </Box>
-                  <Box>
-                    <Text textStyle="fieldLabel" as="label" htmlFor="admin-password" display="block" mb={2}>
-                      {loginT.passwordLabel}
-                    </Text>
-                    <InputGroup>
-                      <Input
-                        id="admin-password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder={loginT.passwordPlaceholder}
-                        autoComplete="current-password"
-                        {...loginField}
-                        // Room for the reveal button, so a long password does
-                        // not run underneath it.
-                        pr="52px"
-                      />
-                      <InputRightElement h="52px" w="52px">
-                        <IconButton
-                          aria-label={showPassword ? loginT.hidePassword : loginT.showPassword}
-                          icon={<Icon as={showPassword ? FaEyeSlash : FaEye} boxSize={4} />}
-                          onClick={() => setShowPassword((v) => !v)}
-                          // Not a submit button: without this, Enter in the
-                          // password field would toggle visibility instead of
-                          // signing in.
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          minW="44px"
-                          h="44px"
-                          color="gray.600"
-                          _hover={{ color: 'brand.accentText', bg: 'transparent' }}
-                          sx={{ WebkitTapHighlightColor: 'transparent' }}
-                        />
-                      </InputRightElement>
-                    </InputGroup>
-                  </Box>
-                  {error && (
-                    <Text role="alert" fontSize="sm" color="red.600">
-                      {error}
-                    </Text>
-                  )}
-                  <CTAButton
-                    type="submit"
-                    variant="solid"
-                    size="lg"
-                    fullWidth
-                    isLoading={submitting}
-                    loadingText={loginT.signingIn}
-                  >
-                    {loginT.signInCta}
-                  </CTAButton>
-                </VStack>
+              <Box
+                as="button"
+                type="button"
+                onClick={handleClearSavedEmail}
+                fontSize="sm"
+                color="brand.accentText"
+                py={1}
+                _hover={{ textDecoration: 'underline' }}
+                sx={{ WebkitTapHighlightColor: 'transparent' }}
+              >
+                Sign in as different user
               </Box>
-            </Reveal>
+            </Box>
+          )}
+
+          <Box as="form" onSubmit={handleLogin} w="100%">
+            <VStack spacing={5} w="100%" align="stretch">
+              <Box>
+                <Text textStyle="fieldLabel" as="label" htmlFor="admin-email" display="block" mb={2}>
+                  {loginT.emailLabel}
+                </Text>
+                <Input
+                  id="admin-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={loginT.emailPlaceholder}
+                  autoFocus
+                  autoComplete="email"
+                  {...loginField}
+                />
+              </Box>
+              <Box>
+                <Text textStyle="fieldLabel" as="label" htmlFor="admin-password" display="block" mb={2}>
+                  {loginT.passwordLabel}
+                </Text>
+                <InputGroup>
+                  <Input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder={loginT.passwordPlaceholder}
+                    autoComplete="current-password"
+                    {...loginField}
+                    // Room for the reveal button, so a long password does
+                    // not run underneath it.
+                    pr="52px"
+                  />
+                  <InputRightElement h="52px" w="52px">
+                    <IconButton
+                      aria-label={showPassword ? loginT.hidePassword : loginT.showPassword}
+                      icon={<Icon as={showPassword ? FaEyeSlash : FaEye} boxSize={4} />}
+                      onClick={() => setShowPassword((v) => !v)}
+                      // Not a submit button: without this, Enter in the
+                      // password field would toggle visibility instead of
+                      // signing in.
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      minW="44px"
+                      h="44px"
+                      color="gray.600"
+                      _hover={{ color: 'brand.accentText', bg: 'transparent' }}
+                      sx={{ WebkitTapHighlightColor: 'transparent' }}
+                    />
+                  </InputRightElement>
+                </InputGroup>
+              </Box>
+              {error && (
+                <Text role="alert" fontSize="sm" color="red.600">
+                  {error}
+                </Text>
+              )}
+              <CTAButton
+                type="submit"
+                variant="solid"
+                size="lg"
+                fullWidth
+                isLoading={submitting}
+                loadingText={loginT.signingIn}
+              >
+                {loginT.signInCta}
+              </CTAButton>
+            </VStack>
           </Box>
-        </Flex>
-      </Flex>
+        </Box>
+      </SignInStage>
       <Footer />
     </>
   );
 };
-
-const LOGIN_PHOTOS = [
-  { src: '/assets/photos/weddings/newlyweds-running-sea.webp', position: 'center 40%' },
-  { src: '/assets/photos/portraits/sunset-sunflower-field-joy.webp', position: 'center 25%' },
-  { src: '/assets/photos/proposals/lantern-festival-kiss.webp', position: 'center 60%' },
-  { src: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp', position: '30% 50%' },
-];
-
-/** The sign-in page's photographs, one fading into the next every seven seconds. */
-function LoginPhotos() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) setN((v) => v + 1);
-    }, 7000);
-    return () => window.clearInterval(id);
-  }, []);
-  const at = n % LOGIN_PHOTOS.length;
-  return (
-    <>
-      {LOGIN_PHOTOS.map((photo, i) =>
-        // The next one is fetched while the current one is up.
-        i <= n + 1 ? (
-          <Image
-            key={photo.src}
-            src={pageHeroFallback(photo.src)}
-            srcSet={pageHeroSrcSet(photo.src)}
-            sizes="(min-width: 62em) 90vw, 120vw"
-            alt=""
-            position="absolute"
-            inset={0}
-            w="100%"
-            h="100%"
-            objectFit="cover"
-            objectPosition={photo.position}
-            opacity={i === at ? 1 : 0}
-            transform={i === at ? 'scale(1.05)' : 'none'}
-            transition="opacity 1.6s ease, transform 9s ease-out"
-          />
-        ) : null,
-      )}
-    </>
-  );
-}
 
 /**
  * Shared tab definitions, used by both the desktop tab strip and

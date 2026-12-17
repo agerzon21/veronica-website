@@ -126,6 +126,8 @@ const dict = {
     goodMorning: { en: 'Good morning', ru: 'Доброе утро' },
     goodAfternoon: { en: 'Good afternoon', ru: 'Добрый день' },
     goodEvening: { en: 'Good evening', ru: 'Добрый вечер' },
+    photosPause: { en: 'Hold the photographs still', ru: 'Остановить фотографии' },
+    photosPlay: { en: 'Let the photographs drift', ru: 'Запустить фотографии' },
     signInTitle: { en: 'Sign In', ru: 'Вход' },
     emailLabel: { en: 'Email', ru: 'Email' },
     emailPlaceholder: { en: 'you@example.com', ru: 'you@example.com' },
