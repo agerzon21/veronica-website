@@ -96,70 +96,95 @@ function arrange(space: PrintSpace): Print[] {
 /**
  * A phone: a collage, every print whole on the screen (Alex, 2026-12-17: they
  * were "only on the sides", half of each one past the edge, and few enough to
- * look arranged). About fifteen, smaller, filling every gap around the words,
- * the camera and the button, overlapping each other and tucking behind the
- * camera's corners, the way prints pile up on a table. None over the words or
- * the button, and none under the browser's toolbar.
+ * look arranged). The prints overlap each other the way prints pile up on a
+ * table, but NOTHING overlaps the name, the camera or Book a Session, with
+ * room to breathe around each (his second look: "too congested"). The scroll
+ * cue may sit over them. More of them below the camera than above it, where
+ * the name already fills the screen.
+ *
+ * Each print asks for a place and a size; one that would touch the words, the
+ * camera or the button shrinks until it fits, and is left out if it cannot.
  */
+interface Rect { l: number; t: number; r: number; b: number }
+
 function phone({ vw, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH }: PrintSpace): Print[] {
   const out: Print[] = [];
   const s = Math.min(1.2, vw / 390);
   const half = vw / 2;
+  /** Breathing room kept clear around the words, the camera and the button. */
+  const AIR = 16;
   // The camera's picture has clear margins: the body itself is about 74% of
   // its frame each way (measured at 360, 390 and 430).
   const camX = cameraW * 0.37;
   const camTop = centreY - cameraH * 0.365;
   const camBottom = centreY + cameraH * 0.365;
-  /** The bottom of the words, and of Book a Session. */
-  const wordsEnd = Math.min(camTop - 8, headerTop + 132);
   // Book a Session is 258 wide and 64 tall on a phone.
   const buttonEnd = buttonTop + 64;
+  // x from the middle of the screen, y from its top. The name is a narrow
+  // line of spaced capitals over a 309 wide, two line title.
+  const keepOut: Rect[] = [
+    { l: -122, t: headerTop - 8, r: 122, b: headerTop + 44 },
+    { l: -158, t: headerTop + 44, r: 158, b: headerTop + 128 },
+    { l: -camX, t: camTop, r: camX, b: camBottom },
+    { l: -130, t: buttonTop, r: 130, b: buttonEnd },
+  ].map((k) => ({ l: k.l - AIR, t: k.t - AIR, r: k.r + AIR, b: k.b + AIR }));
 
+  const used = new Set<number>();
   /**
-   * side -1 hugs the left edge, 1 the right, 0 places it at x. y is the
-   * print's centre, clamped so the whole print, tilted and swaying, stays on
-   * the screen.
+   * A print centred near (x, y), kept inside the band [top, bottom] it belongs
+   * to. `wide` takes the next landscape photograph, for the short gaps where a
+   * tall one would have to shrink to a stamp.
    */
-  const add = (side: -1 | 0 | 1, x: number, y: number, width: number, layer: number, top = 78, bottom = visibleH - 8) => {
+  const place = (x: number, y: number, width: number, layer: number, top: number, bottom: number, wide = false) => {
+    let photo = -1;
+    for (let i = 0; i < photos.length && photo < 0; i++)
+      if (!used.has(i) && (!wide || photos[i].ratio > 1.2)) photo = i;
+    if (photo < 0) return;
     const n = out.length;
-    const w = width * s;
-    const h = (w - 6) / photos[n % photos.length].ratio + 6;
-    const tilt = (noise(n + 50) - 0.5) * 15;
+    const ratio = photos[photo].ratio;
+    const tilt = (noise(n + 50) - 0.5) * (wide ? 9 : 14);
     const t = (Math.abs(tilt) * Math.PI) / 180;
-    // Half the tilted print's footprint, plus room for its sway.
-    const bw = (w * Math.cos(t) + h * Math.sin(t)) / 2 + 8;
-    const bh = (h * Math.cos(t) + w * Math.sin(t)) / 2 + 8;
-    const reach = half - bw;
-    const px = side === 0 ? Math.max(-reach, Math.min(reach, x)) : side * Math.max(0, reach - x);
-    const py = Math.max(top + bh, Math.min(bottom - bh, y));
-    out.push({ photo: n % photos.length, x: px, y: py, w, layer, tilt, beat: noise(n + 90) });
+    for (let w = width * s; w >= width * s * 0.55; w *= 0.93) {
+      const h = (w - 6) / ratio + 6;
+      // Half the tilted print's footprint, plus room for its sway.
+      const bw = (w * Math.cos(t) + h * Math.sin(t)) / 2 + 7;
+      const bh = (h * Math.cos(t) + w * Math.sin(t)) / 2 + 7;
+      if (bottom - top < bh * 2) continue;
+      const px = Math.max(-(half - bw), Math.min(half - bw, x));
+      const py = Math.max(top + bh, Math.min(bottom - bh, y));
+      const box = { l: px - bw, t: py - bh, r: px + bw, b: py + bh };
+      if (keepOut.some((k) => box.l < k.r && box.r > k.l && box.t < k.b && box.b > k.t)) continue;
+      used.add(photo);
+      out.push({ photo, x: px, y: py, w, layer, tilt, beat: noise(n + 90) });
+      return;
+    }
   };
 
-  // Beside the name, small, in the corners under the header.
-  add(-1, 0, headerTop + 10, 60, 0, 78, wordsEnd - 70);
-  add(1, 2, headerTop + 18, 56, 1, 78, wordsEnd - 70);
-  // Between the words and the camera, leaning on its top corners.
-  add(0, -(camX + 4), camTop + 6, 92, 0, wordsEnd);
-  add(0, camX + 10, camTop + 18, 84, 1, wordsEnd);
-  // Down both sides of the camera, overlapping it and each other.
-  add(-1, 0, camTop + cameraH * 0.36, 100, 2, wordsEnd);
-  add(1, 0, camTop + cameraH * 0.5, 104, 2, wordsEnd);
-  add(-1, 10, camTop + cameraH * 0.8, 92, 1, wordsEnd, buttonTop + 10);
-  add(1, 8, camBottom + 4, 88, 0, wordsEnd, buttonTop + 12);
-  // Under the camera, above the button, where a taller phone has the room.
-  if (buttonTop - camBottom > 70) {
-    add(0, -(camX - 26), camBottom + 30, 84, 0, camBottom - 30, buttonTop + 6);
-    add(0, camX - 34, camBottom + 40, 76, 1, camBottom - 30, buttonTop + 6);
-  }
-  // Either side of the button, where there is a margin beside it.
-  if (half - 129 > 58) {
-    add(-1, 2, buttonTop + 34, 54, 2, buttonTop - 20, buttonEnd + 20);
-    add(1, 0, buttonTop + 26, 54, 1, buttonTop - 20, buttonEnd + 20);
-  }
-  // Under it, round the scroll cue.
-  add(-1, 0, buttonEnd + 90 * s, 104, 1, buttonEnd - 8);
-  add(1, 4, buttonEnd + 96 * s, 98, 2, buttonEnd - 8);
-  add(0, -14, buttonEnd + 120 * s, 90, 0, buttonEnd + 4);
+  const titleEnd = headerTop + 128 + AIR;
+  const edge = visibleH - 6;
+  const side = (half + camX + AIR) / 2;
+  // Down both sides of the camera, overlapping each other, from just under the title.
+  const colTop = titleEnd;
+  const colEnd = buttonTop - AIR;
+  const col = (f: number) => colTop + (colEnd - colTop) * f;
+  place(-side, col(0.1), 84, 1, colTop, colEnd);
+  place(side, col(0.16), 82, 2, colTop, colEnd);
+  place(-side + 3, col(0.38), 88, 2, colTop, colEnd);
+  place(side - 2, col(0.46), 86, 0, colTop, colEnd);
+  place(-side - 2, col(0.66), 84, 0, colTop, colEnd);
+  place(side + 2, col(0.74), 84, 1, colTop, colEnd);
+  place(-side + 1, col(0.92), 80, 1, colTop, colEnd);
+  place(side, col(0.97), 78, 2, colTop, colEnd);
+  // Between the camera and the button: short, so wide photographs.
+  const gapTop = camBottom + AIR;
+  place(-half * 0.28, (gapTop + colEnd) / 2, 84, 1, gapTop, colEnd, true);
+  place(half * 0.24, (gapTop + colEnd) / 2 + 3, 80, 2, gapTop, colEnd, true);
+  // Under the button, across the screen and round the scroll cue.
+  const lowTop = buttonEnd + 12;
+  place(-half * 0.64, edge, 100, 1, lowTop, edge, true);
+  place(-half * 0.2, edge, 96, 0, lowTop, edge, true);
+  place(half * 0.24, edge, 98, 2, lowTop, edge, true);
+  place(half * 0.66, edge, 96, 1, lowTop, edge, true);
   return out;
 }
 
