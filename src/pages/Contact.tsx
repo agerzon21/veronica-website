@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, GridItem, Image, Input, Text, Textarea } from '@chakra-ui/react';
+import { Box, Flex, Grid, GridItem, Image, Input, Select, Text, Textarea } from '@chakra-ui/react';
 import { Helmet } from 'react-helmet-async';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -531,7 +531,7 @@ const Contact = () => {
       // the whole form to reach what they were sent to.
       const control =
         missing[0] === 'shoot_type'
-          ? target?.querySelector<HTMLElement>('button')
+          ? target?.querySelector<HTMLElement>('select')
           : (target as HTMLElement | null);
       control?.focus({ preventScroll: true });
       // Pressing submit again with the same fields missing produced a
@@ -906,80 +906,33 @@ const Contact = () => {
                   {typeHidden ? (
                     <input type="hidden" name="shoot_type" value={shootType} readOnly />
                   ) : (
-                    // A plain comment, NOT the {/* */} form: this is a ternary
-                    // branch, an expression position, where the braces open an
-                    // object literal and the JSX below is then read as a
-                    // less-than operator.
-                    //
-                    // A group with a name: the five buttons were otherwise
-                    // announced one by one with nothing saying what they were
-                    // choosing between.
-                    //
-                    // The name is typed out here instead of pointing at the
-                    // label span, because the asterisk is the only thing that
-                    // says "required" and it is aria-hidden. Putting the word
-                    // in the span would also put it in the page's text, where a
-                    // drag-select copies it and Cmd+F scrolls to a spot with
-                    // nothing visible on it. Cost of doing it this way: renaming
-                    // the visible "Type" means renaming it here too.
-                    <Box id="shoot_type_group" mb={6} role="group" aria-label="Type, required">
-                      <Text as="span" id="shoot_type_label" sx={labelSx}>
-                        Type <Text as="span" color="red.600" fontWeight="500" aria-hidden="true">*</Text>
+                    <Box id="shoot_type_group" mb={6}>
+                      <Text as="label" htmlFor="shoot_type" sx={labelSx}>
+                        Type of session <Text as="span" color="red.600" fontWeight="500" aria-hidden="true">*</Text>
                       </Text>
-                      <Flex
-                        wrap="wrap"
-                        gap={2}
-                        // The flagged control has to LOOK flagged. With only the
-                        // sentence beneath it turning red, a missing Type
-                        // scrolled the visitor to a chip row that looked exactly
-                        // as it had a moment earlier.
-                        sx={
-                          state.shoot_type === 'error'
-                            ? {
-                                outline: '1.5px solid #c53030',
-                                outlineOffset: '6px',
-                                boxShadow: '0 0 0 9px rgba(197, 48, 48, 0.07)',
-                              }
-                            : undefined
-                        }
-                      >
-                        {SHOOT_TYPES.map((t) => (
-                          <Box
-                            key={t.value}
-                            as="button"
-                            type="button"
-                            onClick={() => { setShootType(t.value); setState((s) => ({ ...s, shoot_type: '' })); }}
-                            aria-pressed={shootType === t.value}
-                            // Submit sends focus to the first chip, which was
-                            // the one flagged control whose error line named
-                            // nothing.
-                            {...describe('shoot_type')}
-                            display="flex"
-                            alignItems="center"
-                            minH={{ base: '44px', lg: '40px' }}
-                            px={4}
-                            fontSize="note"
-                            letterSpacing="0.1em"
-                            textTransform="uppercase"
-                            border="1px solid"
-                            borderColor={shootType === t.value ? 'brand.accentText' : 'brand.field'}
-                            bg={shootType === t.value ? 'brand.accentText' : 'white'}
-                            color={shootType === t.value ? 'white' : 'gray.700'}
-                            transition="background 0.2s, color 0.2s, border-color 0.2s"
-                            // Without a hover the chips do not read as
-                            // pressable until you have already pressed one.
-                            _hover={{ borderColor: 'brand.accentText' }}
-                            _focusVisible={{
-                              outline: '2px solid',
-                              outlineColor: 'brand.accentText',
-                              outlineOffset: '2px',
-                            }}
-                            sx={{ scrollMarginTop: '88px', scrollMarginBottom: '88px' }}
-                          >
-                            {t.label}
-                          </Box>
-                        ))}
-                      </Flex>
+                      <FieldWrap state={state.shoot_type}>
+                        {/* The phone's own picker, or the computer's own list. */}
+                        <Select
+                          id="shoot_type"
+                          name="shoot_type"
+                          value={shootType}
+                          onChange={(e) => {
+                            setShootType(e.target.value);
+                            setState((s) => ({ ...s, shoot_type: e.target.value ? 'valid' : '' }));
+                          }}
+                          isRequired
+                          isInvalid={state.shoot_type === 'error'}
+                          {...describe('shoot_type')}
+                          h="48px"
+                          iconColor="#8a6e35"
+                          sx={{ ...fieldSx('shoot_type'), ...(shootType ? {} : { color: 'brand.mutedText' }) }}
+                        >
+                          <option value="" disabled>Choose one</option>
+                          {SHOOT_TYPES.map((t) => (
+                            <option key={t.value} value={t.value}>{t.label}</option>
+                          ))}
+                        </Select>
+                      </FieldWrap>
                       {errorLine('shoot_type')}
                     </Box>
                   )}

@@ -94,12 +94,12 @@ const CategoryNav = ({ current }: { current: Category }) => (
           to={`/gallery/${c}`}
           aria-current={open ? 'page' : undefined}
           textStyle="ctaLabel"
-          color={open ? 'brand.accentText' : 'gray.600'}
+          color={open ? 'white' : 'whiteAlpha.800'}
           borderBottom="1px solid"
           borderColor={open ? 'brand.accent' : 'transparent'}
           py={2.5}
           transition="color 0.3s, border-color 0.3s"
-          _hover={{ color: 'brand.accentText' }}
+          _hover={{ color: 'white' }}
         >
           {categoryDetails[c].title}
         </Text>
@@ -159,7 +159,7 @@ const Gallery = () => {
           <meta property="og:image" content={`https://vero.photography${GALLERY_HERO_IMAGE}`} />
         </Helmet>
         <PhotoHero
-          photos={[{ src: GALLERY_HERO_IMAGE, alt: '', position: 'center 22%' }]}
+          photos={[{ src: GALLERY_HERO_IMAGE, alt: '', position: 'center 18%' }]}
           eyebrow="Portfolio"
           title="A collection of my recent work"
         />
@@ -200,9 +200,10 @@ const Gallery = () => {
             align="center"
             gap={2}
             py={2}
-            color="gray.600"
+            color="white"
+            sx={{ textShadow: '0 1px 8px rgba(12,9,5,0.7)' }}
             transition="color 0.3s"
-            _hover={{ color: 'brand.accentText' }}
+            _hover={{ color: 'brand.accentSoft' }}
           >
             <ArrowBackIcon />
             <Text textStyle="ctaLabel" display={{ base: 'none', md: 'block' }}>

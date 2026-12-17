@@ -1,30 +1,31 @@
-import { Box, Flex, Grid, Icon, Image, Link as ChakraLink, Text, type ResponsiveValue } from '@chakra-ui/react';
-import { useMemo } from 'react';
+import { Box, Flex, Icon, Image, Text, type ResponsiveValue } from '@chakra-ui/react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FaArrowRight from '../icons/fa/FaArrowRight';
-import Reveal, { useReveal } from './ui/Reveal';
 import { gridSrcSet } from '../utils/gridSrcSet';
 import { GALLERY_COMING_SOON, type GalleryCategory } from '../data/gallery-categories';
+import { SITE_HEADER_H } from './siteHeader';
 
 /**
- * The portfolio's front page: one photograph per category, in full colour,
- * with its name on white underneath.
+ * The portfolio's front page: one photograph per category, edge to edge, with
+ * its name on it. One list, laid out three ways:
  *
- * It was four tall panels and two bands, each under a 40% black film with the
- * name in the middle of somebody's face (until 2026-12). Every cover is a
- * landscape photograph, so the tall panels also cropped away most of each one.
+ * COMPUTER. A row of tall panels filling the screen. The one under the pointer
+ * (or holding keyboard focus) opens wide and the others make room. The picture
+ * inside never resizes, the panel uncovers more of it, so nothing stretches.
  *
- * THE LAYOUT. Three rows of a wide photograph and a narrower one, the wide
- * side changing each row. Both in a row are the same height, so the names line
- * up. Phones alternate one full width with a pair. The order in TILES is the
- * order on screen at every width.
+ * PHONE. A deck. Each photograph slides up over the one before and stops below
+ * it, leaving a strip of every earlier one with its name still showing, so the
+ * end of the page is all the galleries at once, each one tap away. Plain CSS
+ * `position: sticky`: every card is taller than the next by exactly one strip,
+ * so they all reach the end of the deck, and let go of it, together.
+ *
+ * TABLET (no pointer to open a panel with). A flush two by three grid.
  *
  * `sourceWidth` is the file's own pixel width, copied from
  * src/data/photo-dims.json (which scripts/measure-photos.mjs writes). It is
  * the last srcset candidate. Importing photo-dims.json here would pull 18KB
- * into the /gallery chunk to read a handful of numbers. If one of these
- * photographs is swapped, update the number with it; a wrong one only changes
- * which candidate the browser prefers.
+ * into the /gallery chunk to read a handful of numbers.
  *
  * `image: null` is a category with no cover yet. It shows as "Coming soon",
  * like any category on GALLERY_COMING_SOON (src/data/gallery-categories.ts).
@@ -34,11 +35,8 @@ interface Tile {
   title: string;
   image: string | null;
   sourceWidth: number;
+  /** The narrow closed panel shows the middle of this crop, so it centres the subject. */
   objectPosition: ResponsiveValue<string>;
-  /** Takes the wide side of its row (and the full width on phones). */
-  wide: boolean;
-  /** Full width on phones too, as a slim band: the last tile has no partner there. */
-  slimOnPhone?: boolean;
 }
 
 const TILES: Tile[] = [
@@ -47,118 +45,129 @@ const TILES: Tile[] = [
     title: 'Weddings',
     image: '/assets/photos/weddings/newlyweds-running-sea.webp',
     sourceWidth: 3500,
-    objectPosition: 'center 40%',
-    wide: true,
+    objectPosition: { base: '50% 40%', lg: '50% 40%' },
   },
   {
     name: 'portraits',
     title: 'Portraits',
     image: '/assets/photos/portraits/shadow-play-portrait.webp',
     sourceWidth: 3000,
-    objectPosition: '42% 50%',
-    wide: false,
+    objectPosition: { base: '42% 50%', lg: '40% 50%' },
   },
   {
     name: 'maternity',
     title: 'Maternity',
     image: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp',
     sourceWidth: 3000,
-    objectPosition: { base: '28% 50%', md: '34% 50%' },
-    wide: false,
+    objectPosition: { base: '28% 50%', lg: '22% 50%' },
   },
   {
     name: 'family',
     title: 'Family',
     image: '/assets/photos/family/elegant-family-studio-portrait-black.webp',
     sourceWidth: 3000,
-    objectPosition: 'center 40%',
-    wide: true,
+    objectPosition: { base: '50% 40%', lg: '50% 40%' },
   },
   {
     name: 'proposals',
     title: 'Proposals',
     image: '/assets/photos/proposals/lantern-festival-kiss.webp',
     sourceWidth: 2400,
-    objectPosition: 'center 60%',
-    wide: true,
+    objectPosition: { base: '50% 60%', lg: '50% 60%' },
   },
-  {
-    name: 'aerial',
-    title: 'Aerial',
-    image: null,
-    sourceWidth: 0,
-    objectPosition: 'center',
-    wide: false,
-    slimOnPhone: true,
-  },
+  { name: 'aerial', title: 'Aerial', image: null, sourceWidth: 0, objectPosition: 'center' },
 ];
-
-/**
- * The photograph's height on desktop. One value for the whole grid, so a
- * row's two photographs always end on the same line.
- */
-const PHOTO_H = { md: 'clamp(300px, 36vw, 620px)' };
-/** On phones a pair sits side by side in portrait, a single runs 3:2. */
-const PHOTO_RATIO = (tile: Tile) => ({ base: tile.slimOnPhone ? 5 / 2 : tile.wide ? 3 / 2 : 4 / 5, md: 'auto' });
-
-/**
- * What a tile asks its source for. The box is 36vw tall, and `cover` on these
- * 1.3 to 1.5 landscape files needs at most 36 * 1.5 = 54vw of source width,
- * which is also about what the wide side measures. On phones a pair is cropped
- * from its height: 57vw tall times 1.5 is 86vw, so both kinds ask for 100vw.
- */
-const SIZES = '(min-width: 48em) 58vw, 100vw';
 
 const isComingSoon = (tile: Tile) => tile.image === null || GALLERY_COMING_SOON.includes(tile.name);
 
+const PHONE = '@media (max-width: 47.99em)';
+const GRID = '@media (min-width: 48em)';
+const PANELS = '@media (min-width: 62em) and (hover: hover)';
+
+/** The strip of each card left showing in the phone deck. */
+const STRIP = 58;
+/** Cards in the deck. Coming-soon bands follow it and do not stick. */
+const DECK = TILES.filter((t) => !isComingSoon(t)).length;
+
+/**
+ * What a tile asks its source for. `cover` scales these 3:2 files by HEIGHT in
+ * every layout here: about 84vw on a laptop, more on a phone. 135vw is where a
+ * three-times phone screen still takes the 1600px file, not the 3000px one.
+ */
+const SIZES = '(min-width: 62em) 84vw, (min-width: 48em) 60vw, 135vw';
+
 const GalleryCategories = () => {
-  // One observer for every reveal. The tiles have to arrive as one staggered
-  // run; giving each its own observer would start them separately.
-  const { ref, shown } = useReveal({ amount: 'some' });
+  const [open, setOpen] = useState(0);
 
   return (
-    <Box ref={ref} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }} px={{ base: 4, md: 8, lg: 12 }}>
-      <Grid
-        maxW="1680px"
-        mx="auto"
-        templateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(12, minmax(0, 1fr))' }}
-        columnGap={{ base: 3, md: 6, lg: 8 }}
-        rowGap={{ base: 8, md: 14 }}
-      >
-        {TILES.map((tile, index) => (
-          <Box key={tile.name} gridColumn={{ base: tile.wide || tile.slimOnPhone ? '1 / -1' : 'auto', md: tile.wide ? 'span 7' : 'span 5' }} minW={0}>
-            <Reveal shown={shown} from={{ opacity: 0, y: 20 }} duration={0.7} delay={index * 0.08}>
-              {/* A coming-soon category is not a link: there is no gallery
-                  behind it yet, and a tile that looks tappable and goes
-                  nowhere is worse than one that says so. */}
-              {isComingSoon(tile) ? <ComingSoonTile tile={tile} /> : <PhotoTile tile={tile} />}
-            </Reveal>
-          </Box>
-        ))}
-      </Grid>
+    <Box
+      as="nav"
+      aria-label="Galleries"
+      bg="white"
+      pt="3px"
+      sx={{
+        [GRID]: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px' },
+        [PANELS]: {
+          display: 'flex',
+          height: `calc(100svh - ${SITE_HEADER_H}px)`,
+          minHeight: '540px',
+          maxHeight: '1000px',
+        },
+      }}
+    >
+      {TILES.map((tile, i) =>
+        isComingSoon(tile) ? (
+          <ComingSoonTile key={tile.name} tile={tile} />
+        ) : (
+          <PhotoTile key={tile.name} tile={tile} index={i} open={open === i} onOpen={() => setOpen(i)} />
+        ),
+      )}
     </Box>
   );
 };
 
-function Caption({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Flex align="baseline" justify="space-between" gap={3} pt={{ base: 3, md: 4 }}>
-      <Text as="h2" textStyle="sectionTitle" fontWeight="300">
-        {title}
-      </Text>
-      {children}
-    </Flex>
-  );
-}
-
-function PhotoTile({ tile }: { tile: Tile }) {
+function PhotoTile({ tile, index, open, onOpen }: { tile: Tile; index: number; open: boolean; onOpen: () => void }) {
   const image = tile.image as string;
   return (
-    <ChakraLink as={Link} to={`/gallery/${tile.name}`} display="block" data-group _hover={{ textDecoration: 'none' }}>
-      <Box h={PHOTO_H} sx={{ aspectRatio: PHOTO_RATIO(tile) }} overflow="hidden" bg="brand.surfaceSunken">
-        {/* alt is empty on purpose: the link is already named by the category
-            under it, and a described picture would prepend a second sentence
-            to every link name. */}
+    <Box
+      as={Link}
+      to={`/gallery/${tile.name}`}
+      data-group
+      data-testid={`gallery-tile-${tile.name}`}
+      onMouseEnter={onOpen}
+      onFocus={onOpen}
+      display="block"
+      position="relative"
+      overflow="hidden"
+      bg="#2b2520"
+      color="white"
+      _hover={{ textDecoration: 'none' }}
+      _focusVisible={{ outline: '2px solid white', outlineOffset: '-6px' }}
+      sx={{
+        WebkitTapHighlightColor: 'transparent',
+        [PHONE]: {
+          position: 'sticky',
+          top: `${SITE_HEADER_H + index * STRIP}px`,
+          height: `calc(max(300px, 100svh - ${SITE_HEADER_H + (DECK - 1) * STRIP}px) + ${(DECK - 1 - index) * STRIP}px)`,
+          borderTop: index ? '2px solid white' : 'none',
+        },
+        [GRID]: { height: '46vw' },
+        [PANELS]: {
+          height: 'auto',
+          flex: open ? '3.6 1 0' : '1 1 0',
+          transition: 'flex 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
+        },
+      }}
+    >
+      <Box
+        position="absolute"
+        inset={0}
+        sx={{
+          // As wide as the panel ever gets, so opening uncovers and never zooms.
+          [PANELS]: { insetInline: 'auto', left: '50%', width: '48vw', transform: 'translateX(-50%)' },
+        }}
+      >
+        {/* alt is empty on purpose: the link is already named by its category. */}
         <Image
           src={image}
           srcSet={gridSrcSet(image, tile.sourceWidth)}
@@ -169,68 +178,134 @@ function PhotoTile({ tile }: { tile: Tile }) {
           h="100%"
           objectFit="cover"
           objectPosition={tile.objectPosition}
-          transition="transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)"
-          _groupHover={{ transform: 'scale(1.03)' }}
         />
       </Box>
-      <Caption title={tile.title}>
-        <Flex align="center" gap={2.5} color="brand.accentText" flex="none">
-          {/* In the link's name at every width; phones show the arrow alone. */}
-          <Text
-            textStyle="ctaLabel"
-            sx={{
-              '@media (max-width: 47.99em)': {
-                position: 'absolute',
-                w: '1px',
-                h: '1px',
-                overflow: 'hidden',
-                clipPath: 'inset(50%)',
-                whiteSpace: 'nowrap',
-              },
-            }}
-          >
+
+      {/* The shade follows the name: the top of the card in the phone deck,
+          the foot of it everywhere else. */}
+      <Box
+        position="absolute"
+        inset={0}
+        pointerEvents="none"
+        sx={{
+          [PHONE]: {
+            background: 'linear-gradient(180deg, rgba(12,9,5,0.72) 0, rgba(12,9,5,0.46) 58px, rgba(12,9,5,0) 170px)',
+          },
+          [GRID]: {
+            background: 'linear-gradient(0deg, rgba(12,9,5,0.74) 0, rgba(12,9,5,0.4) 110px, rgba(12,9,5,0) 300px)',
+          },
+        }}
+      />
+
+      <Flex
+        position="absolute"
+        left={0}
+        right={0}
+        sx={{
+          textShadow: '0 1px 14px rgba(12,9,5,0.5)',
+          [PHONE]: { top: 0, height: `${STRIP}px`, alignItems: 'center', justifyContent: 'space-between', px: 5 },
+          [GRID]: { bottom: 0, flexDirection: 'column', alignItems: 'flex-start', p: 8 },
+          [PANELS]: { p: open ? 10 : 5, transition: 'padding 0.9s cubic-bezier(0.22, 1, 0.36, 1)' },
+        }}
+      >
+        <Text
+          as="h2"
+          fontFamily="heading"
+          fontWeight="400"
+          lineHeight="1.1"
+          whiteSpace="nowrap"
+          sx={{
+            fontSize: '1.625rem',
+            [GRID]: { fontSize: '2.25rem', fontWeight: 300 },
+            [PANELS]: {
+              fontSize: 'clamp(1.375rem, 1.9vw, 2rem)',
+              transformOrigin: '0 100%',
+              transform: open ? 'scale(1.6)' : 'none',
+              transition: 'transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
+            },
+          }}
+        >
+          {tile.title}
+        </Text>
+        <Flex
+          align="center"
+          gap={3}
+          sx={{
+            [GRID]: { mt: 4 },
+            [PANELS]: {
+              mt: open ? 5 : 0,
+              height: open ? '14px' : 0,
+              opacity: open ? 1 : 0,
+              transition: 'opacity 0.5s ease, height 0.6s ease, margin 0.6s ease',
+              transitionDelay: open ? '0.25s, 0s, 0s' : '0s',
+            },
+          }}
+        >
+          <Text textStyle="ctaLabel" whiteSpace="nowrap" display={{ base: 'none', md: 'block' }}>
             View gallery
           </Text>
           <Icon
             as={FaArrowRight}
-            boxSize={3}
-            color="brand.accent"
+            boxSize={3.5}
+            color={{ base: 'white', md: 'brand.accentSoft' }}
             transition="transform 0.3s ease"
             _groupHover={{ transform: 'translateX(4px)' }}
           />
         </Flex>
-      </Caption>
-    </ChakraLink>
+      </Flex>
+    </Box>
   );
 }
 
 /**
- * A category with no gallery yet: the same frame, with gold line work where
- * the photograph will go. Contour lines, the way a map draws land seen from
- * above. It sits beside a photograph of the same height, so it cannot read as
- * taller than its neighbour, which is what went wrong when it was a pale band
- * stacked under a dark one.
+ * A category with no gallery yet. Not a link: there is nothing behind it, and
+ * a tile that looks tappable and goes nowhere is worse than one that says so.
+ * Gold contour lines, the way a map draws land seen from above.
  */
 function ComingSoonTile({ tile }: { tile: Tile }) {
   return (
-    <Box data-testid={`coming-soon-${tile.name}`}>
-      <Box
-        h={PHOTO_H}
-        sx={{ aspectRatio: PHOTO_RATIO(tile) }}
-        overflow="hidden"
-        bg="brand.surface"
-        color="brand.accent"
-        aria-hidden
-      >
-        <Box h="100%" opacity={0.6}>
-          <Contours />
-        </Box>
+    <Box
+      data-testid={`coming-soon-${tile.name}`}
+      position="relative"
+      overflow="hidden"
+      bg="brand.surfaceDark"
+      color="white"
+      sx={{
+        [PHONE]: { height: '104px', borderTop: '2px solid white' },
+        [GRID]: { height: '46vw' },
+        [PANELS]: { height: 'auto', flex: '1 1 0' },
+      }}
+    >
+      <Box position="absolute" inset={0} color="brand.accent" opacity={0.42} aria-hidden>
+        <Contours />
       </Box>
-      <Caption title={tile.title}>
-        <Text textStyle="ctaLabel" color="brand.mutedText" flex="none">
+      <Flex
+        position="absolute"
+        left={0}
+        right={0}
+        sx={{
+          [PHONE]: { inset: 0, alignItems: 'center', justifyContent: 'space-between', px: 5 },
+          [GRID]: { bottom: 0, flexDirection: 'column', gap: 3, p: 8 },
+          [PANELS]: { p: 5 },
+        }}
+      >
+        <Text
+          as="h2"
+          fontFamily="heading"
+          fontWeight="400"
+          lineHeight="1.1"
+          sx={{
+            fontSize: '1.625rem',
+            [GRID]: { fontSize: '2.25rem', fontWeight: 300 },
+            [PANELS]: { fontSize: 'clamp(1.375rem, 1.9vw, 2rem)' },
+          }}
+        >
+          {tile.title}
+        </Text>
+        <Text textStyle="metaCaption" color="brand.accentSoft" whiteSpace="nowrap">
           Coming soon
         </Text>
-      </Caption>
+      </Flex>
     </Box>
   );
 }

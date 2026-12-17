@@ -663,6 +663,7 @@ const IndividualPhoto: React.FC = () => {
                         // the hover transform runs on the img.
                         '&:hover > div > img': {
                           transform: 'scale(1.03)',
+                          filter: 'brightness(0.85)',
                         },
                       }}
                     >
@@ -676,9 +677,42 @@ const IndividualPhoto: React.FC = () => {
                         imgObjectFit="cover"
                         spinnerSize="sm"
                         imgStyle={{
-                          transition: 'transform 0.8s ease',
+                          transition: 'transform 0.5s ease, filter 0.3s ease',
                         }}
                       />
+                      <Box
+                        position="absolute"
+                        inset={0}
+                        bgGradient="linear(to-t, rgba(0,0,0,0.55), rgba(0,0,0,0))"
+                        opacity={0}
+                        transition="opacity 0.3s ease"
+                        _groupHover={{ opacity: 1 }}
+                        // The scrim carries the title below it; both were
+                        // hover-only, so touch users got unlabelled thumbnails.
+                        sx={{ '@media (hover: none)': { opacity: 1 } }}
+                        pointerEvents="none"
+                      />
+                      <Text
+                        position="absolute"
+                        bottom={3}
+                        left={3}
+                        right={3}
+                        textStyle="metaCaption"
+                        color="white"
+                        opacity={0}
+                        transform="translateY(5px)"
+                        transition="all 0.3s ease"
+                        _groupHover={{ opacity: 1, transform: 'translateY(0)' }}
+                        sx={{
+                          '@media (hover: none)': {
+                            opacity: 1,
+                            transform: 'translateY(0)',
+                          },
+                        }}
+                        pointerEvents="none"
+                      >
+                        {rp.title.replace(' | Vero Photography', '')}
+                      </Text>
                     </Box>
                   ))}
                 </SimpleGrid>

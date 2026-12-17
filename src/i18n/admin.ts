@@ -123,6 +123,9 @@ const dict = {
   },
 
   auth: {
+    goodMorning: { en: 'Good morning', ru: 'Доброе утро' },
+    goodAfternoon: { en: 'Good afternoon', ru: 'Добрый день' },
+    goodEvening: { en: 'Good evening', ru: 'Добрый вечер' },
     signInTitle: { en: 'Sign In', ru: 'Вход' },
     emailLabel: { en: 'Email', ru: 'Email' },
     emailPlaceholder: { en: 'you@example.com', ru: 'you@example.com' },

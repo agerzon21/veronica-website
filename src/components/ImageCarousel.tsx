@@ -286,9 +286,8 @@ class MotionValueShim {
  * visible rather than a surprise. Every number is a real <button>, so it is
  * reachable by keyboard and announced, and pressing one jumps to that slide.
  *
- * The filling element is the line itself: its WIDTH animates from 0, which is
- * what pushes the later numbers along and reads as the dash growing. Keyed on
- * the index so it restarts cleanly on every change, including a manual jump.
+ * The line fills inside a track that is always there (see ui/SlideIndex), so
+ * the numbers never move.
  *
  * It renders inside the slide, so on the homepage it sits inside the element
  * the hero scales, travels with the photo, and shrinks with it. Past
@@ -306,10 +305,7 @@ const IndexRail: React.FC<{
   /**
    * Tighten everything so twelve numbers fit a phone.
    *
-   * Measured at the default sizes: the row spans 409px, which overflows BOTH
-   * edges of a 390px screen and is 89px too wide for a 320px one. The growing
-   * rule is most of the problem, since it adds up to 62px on its own, so it
-   * gets a shorter travel here as well.
+   * At the desktop sizes the row is wider than the screen.
    */
   compact: boolean;
   /** Measured width of the hero's Scroll cue, or 0 when there is not one. */
@@ -415,19 +411,14 @@ const IndexRail: React.FC<{
         pointerEvents: 'auto',
       }}
     >
-      {/* TWO EQUAL HALVES with the gap between them, not one centred run.
-          As one run the whole row was centred, so the growing line added width
-          to the left of the gap and pushed the gap to the RIGHT while the cue
-          stayed where it was. On a narrow phone that was enough for the last
-          number on the left to end up on top of the mouse icon. Each half now
-          takes half the width whatever is inside it, so the gap sits dead
-          centre and the cue sits in it. */}
+      {/* Two equal halves with the gap between them, so the gap sits dead
+          centre whatever is either side, and the Scroll cue sits in it. */}
       <Flex align="center" w="100%" px={compact ? 2 : 4}>
-        <Flex flex="1" minW={0} align="center" justify="flex-end" gap={compact ? '6px' : '14px'}>
+        <Flex flex="1" minW={0} align="center" justify="flex-end">
           {leftSlots}
         </Flex>
         <Box aria-hidden flexShrink={0} w={`${centreGap}px`} h="1px" />
-        <Flex flex="1" minW={0} align="center" justify="flex-start" gap={compact ? '6px' : '14px'}>
+        <Flex flex="1" minW={0} align="center" justify="flex-start">
           {rightSlots}
         </Flex>
       </Flex>

@@ -9,6 +9,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import CTAButton from '../components/ui/CTAButton';
 import PhotoHero from '../components/ui/PhotoHero';
+import PhotoReel from '../components/ui/PhotoReel';
+import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
 import {
   SlideIndexRail,
   WINDOW_SIZE,
@@ -37,13 +39,12 @@ import weddingData from '../data/wedding-page.json';
  * - HEROES: up to 6 photos Vero pins from the admin panel (Weddings tab).
  *   Constant across visits; they anchor the hero, the mid-page full-bleed,
  *   and the closing CTA background.
- * - SPRINKLES: everything in the admin-configured Drive folder. Shuffled
- *   client-side once per visit and dealt into fixed layout slots between
- *   sections, so the page recomposes itself on every reload without
- *   costing anything at build or render time (transform of an in-memory
- *   array). Prerendered HTML is unaffected; crawlers see the static copy.
+ * - REELS: everything in the admin-configured Drive folder. Shuffled
+ *   client-side once per visit and dealt into full-width moving rows between
+ *   sections (ui/PhotoReel): a wall of three under the opening words, single
+ *   rows further down. Prerendered HTML is unaffected.
  *
- * FALLBACK: with no folder configured (or Drive down), sprinkle bands
+ * FALLBACK: with no folder configured (or Drive down), the reels
  * simply don't render and the page leans on FEATURED, the six curated
  * gallery slugs below, which also keep real internal links to the photo
  * pages. The build guards FEATURED against renames
@@ -82,36 +83,14 @@ interface SelectedPhoto {
   zoom: number;
 }
 
-/** A print placed in the tapestry: the photo plus its jittered geometry. */
-interface PlacedPrint {
-  photo: WPhoto;
-  top?: string;
-  bottom?: string;
-  left?: string;
-  right?: string;
-  w: number;
-  rot: number;
+/** The folder's photographs, dealt into the page's moving rows. */
+interface Reels {
+  wall: WPhoto[][];
+  afterPackages: WPhoto[];
+  afterFaq: WPhoto[];
 }
 
-interface Tapestry {
-  approach: PlacedPrint[];
-  packages: PlacedPrint[];
-  journal: PlacedPrint[];
-  faq: PlacedPrint[];
-  vendors: PlacedPrint[];
-  selected: PlacedPrint[];
-  seams: WPhoto[][];
-}
-
-const EMPTY_TAPESTRY: Tapestry = {
-  approach: [],
-  packages: [],
-  journal: [],
-  faq: [],
-  vendors: [],
-  selected: [],
-  seams: [[], [], [], [], [], [], []],
-};
+const NO_REELS: Reels = { wall: [], afterPackages: [], afterFaq: [] };
 
 interface Vendor {
   name: string;
@@ -544,10 +523,9 @@ const Weddings = () => {
 
   // POSITIONAL pinned slots: 0-2 package cards, 3 FAQ, 4 quote background.
   const [pinned, setPinned] = useState<Array<PinnedPhoto | null>>([]);
-  // The whole tapestry is planned once per visit (photos AND geometry) in
-  // the fetch effect, never at module scope, where a random call would
-  // run during prerender.
-  const [tapestry, setTapestry] = useState<Tapestry>(EMPTY_TAPESTRY);
+  // Dealt once per visit, in the fetch effect: never at module scope, where a
+  // random call would run during prerender.
+  const [reels, setReels] = useState<Reels>(NO_REELS);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [featured, setFeatured] = useState<FeaturedItem[]>([]);
   const [selectedWork, setSelectedWork] = useState<SelectedPhoto[]>([]);
@@ -658,10 +636,7 @@ const Weddings = () => {
         const data = await res.json();
         if (cancelled || !res.ok || !data.success) return;
         setPinned(Array.isArray(data.pinned) ? data.pinned : []);
-        // Once per visit: shuffle the folder's photos AND re-roll every
-        // print's position, size and angle, so no two loads look alike.
-        const photos: WPhoto[] = Array.isArray(data.photos) ? data.photos : [];
-        setTapestry(planTapestry(shuffled(photos)));
+        setReels(dealReels(shuffled(Array.isArray(data.photos) ? data.photos : [])));
         setVendors(Array.isArray(data.vendors) ? data.vendors : []);
         setSelectedWork(Array.isArray(data.selectedWork) ? data.selectedWork : []);
 
@@ -762,9 +737,8 @@ const Weddings = () => {
         }
       />
 
-      {/* ─── Approach, tapestry prints live behind the words ─── */}
+      {/* ─── Approach ─── */}
       <Box bg="white" py={{ base: 16, md: 24 }} px={{ base: 8, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
-        <DecorPrints items={tapestry.approach} />
         <Flex justify="center" ref={introRef}>
           <Reveal shown={introShown} from={{ opacity: 0, y: 24 }} duration={0.7}>
             <VStack spacing={7} maxW="720px" textAlign="center">
@@ -806,16 +780,14 @@ const Weddings = () => {
 
       </Box>
 
-      <MobilePrintSeam photos={tapestry.seams[0]} />
+      {reels.wall.length > 0 && <PhotoReel rows={reels.wall} height={{ base: '37vw', md: '17vw' }} />}
 
-      {/* ─── Packages, cream section keeps its rhythm; prints peek from
-          the gutters behind the cards ─── */}
+      {/* ─── Packages ─── */}
       {/* id is the deep-link target: the contact page's package plate links
           back to /wedding-photography#packages so someone can change their
           mind without hunting for this section. scrollMarginTop keeps the
           heading clear of the sticky header when the browser jumps here. */}
       <Box id="packages" scrollMarginTop={{ base: '64px', md: '72px' }} bg="brand.surface" py={{ base: 16, md: 24 }} px={{ base: 6, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
-        <DecorPrints items={tapestry.packages} />
         <Box maxW="1200px" mx="auto">
           <VStack spacing={3} mb={{ base: 4, md: 6 }} textAlign="center">
             <Text as="h2" textStyle="eyebrow">Wedding Photography</Text>
@@ -869,12 +841,21 @@ const Weddings = () => {
                   transition="border-color 0.3s ease"
                   _hover={{ borderColor: 'brand.accent' }}
                 >
-                  {/* The photograph, full colour and clear of type, then the
-                      words. Zoom and focal point come from the admin editor. */}
-                  <Box h={{ base: '240px', md: '280px' }} overflow="hidden" flexShrink={0} bg="brand.surfaceSunken">
+                  {/* The photograph with the package's name on it. Zoom and focal
+                      point come from the admin editor. */}
+                  <Flex
+                    position="relative"
+                    align="flex-end"
+                    h={{ base: '300px', md: '340px' }}
+                    overflow="hidden"
+                    flexShrink={0}
+                    bg="#2b2520"
+                  >
                     <Image
                       src={packagePhoto}
                       alt={pin ? '' : fallback.alt}
+                      position="absolute"
+                      inset={0}
                       w="100%"
                       h="100%"
                       objectFit="cover"
@@ -883,20 +864,23 @@ const Weddings = () => {
                       transformOrigin={pin?.focus ?? 'center'}
                       loading="lazy"
                       transition="transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)"
-                      _groupHover={{ transform: `scale(${(pin?.zoom ?? 1) * 1.03})` }}
+                      _groupHover={{ transform: `scale(${(pin?.zoom ?? 1) * 1.04})` }}
                     />
-                  </Box>
+                    <Box position="absolute" inset={0} bg={FOOT_SHADE} />
+                    <Box position="relative" p={{ base: 6, md: 7 }} pb={{ base: 5, md: 6 }} textShadow={FOOT_TEXT_SHADOW}>
+                      <Text textStyle="eyebrow" color="white">{pkg.coverage}</Text>
+                      <Text as="h3" textStyle="contentTitle" fontSize={{ base: '1.875rem', md: '2.125rem' }} color="white" mt={3}>
+                        {pkg.name}
+                      </Text>
+                    </Box>
+                  </Flex>
                   <Flex direction="column" p={{ base: 6, md: 7 }} flex="1" position="relative" zIndex={1}>
-                    <Text textStyle="eyebrow">{pkg.coverage}</Text>
-                    <Text as="h3" textStyle="sectionTitle" fontWeight="300" mt={3}>
-                      {pkg.name}
-                    </Text>
                     <Text
                       fontFamily="heading"
                       fontSize="statementSmall"
                       fontWeight="300"
                       color="brand.accentText"
-                      mt={1}
+                      sx={{ fontVariantNumeric: 'lining-nums' }}
                     >
                       {pkg.price}
                     </Text>
@@ -973,14 +957,12 @@ const Weddings = () => {
 
 
 
-      <MobilePrintSeam photos={tapestry.seams[1]} />
+      {reels.afterPackages.length > 0 && <PhotoReel rows={[reels.afterPackages]} height={{ base: '50vw', md: '21vw' }} />}
 
-      {/* ─── From the Journal, the slow slideshow (Alex's pick), with
-          tapestry prints behind it. Per-entry focal points from the
-          admin keep faces in frame on stage and thumbs alike. ─── */}
+      {/* ─── From the Journal, the slow slideshow (Alex's pick).
+          Per-entry focal points from the admin keep faces in frame on stage and thumbs alike. ─── */}
       {featured.length > 0 && (
         <Box bg="white" py={{ base: 14, md: 20 }} px={{ base: 4, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
-          <DecorPrints items={tapestry.journal} />
           <VStack spacing={3} mb={{ base: 8, md: 10 }} textAlign="center">
             <Text as="h2" textStyle="eyebrow">From the Journal</Text>
             <Box w="35px" h="1px" bg="brand.accent" />
@@ -1294,13 +1276,10 @@ const Weddings = () => {
         </Box>
       )}
 
-      <MobilePrintSeam photos={tapestry.seams[2]} />
-
       {/* ─── FAQ, editorial split: a sticky intro column (with one ambient
           photograph and the ask-me-directly path) beside the numbered
           questions. On mobile the intro stacks above the list. ─── */}
       <Box bg="brand.surface" py={{ base: 16, md: 24 }} px={{ base: 6, md: 12 }} position="relative" overflowX="clip" sx={{ isolation: 'isolate' }}>
-        <DecorPrints items={tapestry.faq} />
         <Grid
           templateColumns={{ base: '1fr', lg: '5fr 7fr' }}
           gap={{ base: 10, lg: 16 }}
@@ -1365,12 +1344,11 @@ const Weddings = () => {
         </Grid>
       </Box>
 
-      <MobilePrintSeam photos={tapestry.seams[3]} />
+      {reels.afterFaq.length > 0 && <PhotoReel rows={[reels.afterFaq]} height={{ base: '50vw', md: '21vw' }} />}
 
       {/* ─── Recommended vendors ─── */}
       {vendors.length > 0 && (
         <Box bg="white" pb={{ base: 16, md: 24 }} pt={{ base: 4, md: 8 }} px={{ base: 6, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
-          <DecorPrints items={tapestry.vendors} />
           <Box maxW="1000px" mx="auto">
             <VStack spacing={3} mb={{ base: 8, md: 12 }} textAlign="center">
               <Text as="h2" textStyle="eyebrow">Recommended Vendors</Text>
@@ -1461,14 +1439,11 @@ const Weddings = () => {
         </Box>
       )}
 
-      {vendors.length > 0 && <MobilePrintSeam photos={tapestry.seams[4]} />}
-
       {/* ─── Selected work: admin-curated GALLERY photos, every tile a real
           link to its photo page. Deliberately separate from the ambient
           hero/folder pools, which are background and never clickable. Falls
           back to the built-in curated six until Vero picks her own. ─── */}
       <Box bg="white" py={{ base: 14, md: 20 }} px={{ base: 6, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
-        <DecorPrints items={tapestry.selected} />
         <VStack spacing={3} mb={{ base: 10, md: 14 }} textAlign="center">
           <Text as="h2" textStyle="eyebrow">Selected Work</Text>
           <Box w="35px" h="1px" bg="brand.accent" />
@@ -1620,12 +1595,18 @@ const Weddings = () => {
         </Flex>
       </Box>
 
-      <MobilePrintSeam photos={tapestry.seams[5]} />
-
-      {/* ─── CTA: her photograph on one side, the invitation on the other. ─── */}
-      <Grid ref={ctaRef} templateColumns={{ base: 'minmax(0, 1fr)', md: ctaPin ? '1fr 1fr' : 'minmax(0, 1fr)' }} bg="brand.surface">
+      {/* ─── CTA: the invitation, on her photograph. ─── */}
+      <Flex
+        ref={ctaRef}
+        position="relative"
+        align="flex-end"
+        justify="center"
+        minH={ctaPin ? { base: '560px', md: 'max(560px, 78vh)' } : undefined}
+        overflow="hidden"
+        bg={ctaPin ? '#2b2520' : 'brand.surface'}
+      >
         {ctaPin && (
-          <Box h={{ base: '62vw', md: 'auto' }} minH={{ md: '480px' }} position="relative" overflow="hidden" bg="brand.surfaceSunken">
+          <>
             <Image
               src={ctaPin.fullUrl}
               alt=""
@@ -1639,15 +1620,16 @@ const Weddings = () => {
               transformOrigin={ctaPin.focus}
               loading="lazy"
             />
-          </Box>
+            <Box position="absolute" inset={0} bg={FOOT_SHADE} />
+          </>
         )}
-        <Flex align="center" justify="center" py={{ base: 14, md: 24 }} px={{ base: 8, md: 12 }}>
+        <Box position="relative" py={{ base: 14, md: 20 }} px={{ base: 8, md: 12 }} textShadow={ctaPin ? FOOT_TEXT_SHADOW : undefined}>
           <Reveal shown={ctaShown} from={{ opacity: 0, y: 20 }} duration={0.7}>
-            <VStack spacing={6} textAlign="center" maxW="480px">
-              <Text as="h2" textStyle="contentTitle">
+            <VStack spacing={6} textAlign="center" maxW="560px">
+              <Text as="h2" textStyle="contentTitle" color={ctaPin ? 'white' : undefined}>
                 Tell me about your day
               </Text>
-              <Text textStyle="bodyLead">
+              <Text textStyle="bodyLead" color={ctaPin ? 'whiteAlpha.900' : undefined}>
                 Where you're getting married, roughly when, and how much of it you'd like
                 photographed. That's enough for me to come back with a recommendation.
               </Text>
@@ -1656,8 +1638,8 @@ const Weddings = () => {
               </CTAButton>
             </VStack>
           </Reveal>
-        </Flex>
-      </Grid>
+        </Box>
+      </Flex>
     </Box>
   );
 };
@@ -1730,84 +1712,6 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
 }
 
 
-/**
- * A tapestry slot: the base geometry of one background print inside a
- * section. Every value is a STARTING POINT, planTapestry jitters all of
- * them per visit, so reloading redeals both which photo appears and
- * exactly where, how big, and at what angle it sits.
- */
-interface DecorSlot {
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
-  w: number;
-  rot: number;
-}
-
-// Desktop gutters and the genuinely empty vertical gaps. Never behind a
-// paragraph: prints under text is what made the first mobile attempt ugly.
-const DECOR_SLOTS: Record<string, DecorSlot[]> = {
-  approach: [
-    { left: 1, top: 6, w: 195, rot: -6 },
-    { right: 2, top: 20, w: 230, rot: 4 },
-    { left: 7, top: 43, w: 145, rot: 3 },
-    { right: 10, bottom: 9, w: 165, rot: -3 },
-    { left: 2.5, bottom: 5, w: 155, rot: 2 },
-    { right: 3.5, top: 60, w: 135, rot: 6 },
-    { left: 12, top: 8, w: 120, rot: -4 },
-  ],
-  // Center slots sit ONLY in the band above the cards; the add-on
-  // footnotes below them are 720px of centered text and must stay clear.
-  packages: [
-    { left: -1, top: 2, w: 205, rot: -5 },
-    { right: -1, top: 7, w: 175, rot: 6 },
-    { left: 3, top: 30, w: 150, rot: 4 },
-    { right: 2, top: 38, w: 190, rot: -4 },
-    { left: 1, bottom: 6, w: 170, rot: 2 },
-    { right: 3, bottom: 4, w: 160, rot: -6 },
-    { left: 8, top: 14, w: 125, rot: 7 },
-    { right: 7, top: 16, w: 130, rot: -3 },
-    { left: 4.5, bottom: 26, w: 140, rot: 5 },
-    { right: 4, bottom: 24, w: 150, rot: -2 },
-  ],
-  journal: [
-    { left: 0.5, top: 8, w: 165, rot: -4 },
-    { right: 1, top: 24, w: 190, rot: 5 },
-    { left: 2, bottom: 9, w: 150, rot: 3 },
-    { right: 2.5, bottom: 5, w: 170, rot: -5 },
-    { left: 4, top: 47, w: 130, rot: 6 },
-    { right: 5.5, top: 60, w: 140, rot: -2 },
-    { left: 7, top: 20, w: 115, rot: 2 },
-  ],
-  faq: [
-    { right: 2, top: 3, w: 175, rot: 4 },
-    { left: 1.5, top: 33, w: 150, rot: -4 },
-    { right: 1, bottom: 20, w: 160, rot: 6 },
-    { left: 3, bottom: 3, w: 155, rot: -5 },
-    { right: 4.5, top: 50, w: 130, rot: 2 },
-    { left: 5.5, top: 14, w: 125, rot: 5 },
-    { right: 6, bottom: 4, w: 120, rot: -3 },
-  ],
-  vendors: [
-    { left: 1, top: 7, w: 155, rot: -4 },
-    { right: 2, top: 12, w: 170, rot: 3 },
-    { left: 2.5, bottom: 7, w: 145, rot: 5 },
-    { right: 1, bottom: 9, w: 180, rot: -3 },
-    { left: 6, top: 42, w: 125, rot: 6 },
-    { right: 6.5, top: 46, w: 120, rot: -5 },
-  ],
-  selected: [
-    { left: 0.5, top: 4, w: 170, rot: 5 },
-    { right: 1, top: 6, w: 155, rot: -4 },
-    { left: 1.5, bottom: 5, w: 160, rot: -6 },
-    { right: 2, bottom: 3, w: 145, rot: 4 },
-    { left: 4.5, top: 38, w: 125, rot: 3 },
-    { right: 3.5, top: 50, w: 135, rot: -5 },
-    { left: 6, top: 66, w: 115, rot: 6 },
-  ],
-};
-
 const MOBILE_HERO = '/assets/photos/weddings/ocean-vows-ceremony.webp';
 const DESKTOP_HERO = '/assets/photos/site/weddings-hero.webp';
 
@@ -1832,226 +1736,18 @@ const JOURNAL_SLIDE_MS = 4800;
  */
 const RAIL_CLEARANCE = { base: '68px', md: '63px' };
 
-const SEAM_COUNT = 7;
-const SEAM_SIZE = 4;
+/** Photographs per row. Ten at these heights is always wider than the screen. */
+const ROW = 10;
 
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
+/** Below this a row would show the same few faces side by side. */
+const MIN_PHOTOS = 6;
 
-/**
- * Plan one visit's tapestry: deal photos into every slot and jitter the
- * geometry so placement itself is random, not just which photo lands
- * where. Runs inside the fetch effect (never at import time). The pool
- * cycles, so a folder smaller than the slot count still fills the page
- * and a big folder shows a different subset each time.
- */
-function planTapestry(pool: WPhoto[]): Tapestry {
-  if (pool.length === 0) return EMPTY_TAPESTRY;
+/** Deals the shuffled folder into the rows, starting over when it runs out. */
+function dealReels(pool: WPhoto[]): Reels {
+  if (pool.length < MIN_PHOTOS) return NO_REELS;
   let cursor = 0;
-  const take = (n: number): WPhoto[] =>
-    Array.from({ length: n }, () => pool[cursor++ % pool.length]);
-
-  const place = (slots: DecorSlot[]): PlacedPrint[] =>
-    take(slots.length).map((photo, i) => {
-      const slot = slots[i];
-      const off = (v: number | undefined) =>
-        v === undefined ? undefined : `${Math.max(-2, v + rand(-3, 3)).toFixed(1)}%`;
-      return {
-        photo,
-        top: off(slot.top),
-        bottom: off(slot.bottom),
-        left: off(slot.left),
-        right: off(slot.right),
-        w: Math.round(slot.w * rand(0.82, 1.18)),
-        rot: Number((slot.rot + rand(-2.5, 2.5)).toFixed(1)),
-      };
-    });
-
-  return {
-    approach: place(DECOR_SLOTS.approach),
-    packages: place(DECOR_SLOTS.packages),
-    journal: place(DECOR_SLOTS.journal),
-    faq: place(DECOR_SLOTS.faq),
-    vendors: place(DECOR_SLOTS.vendors),
-    selected: place(DECOR_SLOTS.selected),
-    seams: Array.from({ length: SEAM_COUNT }, () => take(SEAM_SIZE)),
-  };
-}
-
-/**
- * The desktop tapestry. Absolutely positioned white-bordered prints at
- * zIndex -1 inside an isolated section: they paint ABOVE the section's
- * background but BELOW every piece of content, so the layout, spacing
- * and the page's white/cream rhythm never move. pointer-events none
- * throughout; a print that fails to load removes itself.
- */
-/**
- * The width of the widest text column any section here uses. Everything is
- * centred inside it, so the space a print can live in is whatever is left
- * over on each side.
- */
-const CONTENT_W = 1150;
-
-/** A print needs at least this much gutter before it is worth drawing. */
-const MIN_GUTTER = 128;
-
-/**
- * Live viewport width. The tapestry has to be measured, not guessed: its
- * whole problem was being positioned in percentages of the section while its
- * WIDTH was a fixed pixel number, so the two scaled against each other.
- */
-function useViewportWidth() {
-  const [w, setW] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
-  useEffect(() => {
-    let frame = 0;
-    const onResize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setW(window.innerWidth));
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return w;
-}
-
-/**
- * The tapestry, confined to the gutters.
- *
- * IT USED TO BE POSITIONED IN PERCENTAGES AND SIZED IN PIXELS, which is why
- * everything between the phone layout and a wide desktop was a mess: `left:
- * 4.5%` is 86px of a 1920px window but 40px of a 900px one, while the print
- * stayed 140px wide either way. On a wide screen it sat in the margin; on a
- * laptop it sat on the paragraph. The breakpoint could not save it either,
- * because the failure is continuous, not a step.
- *
- * Now the gutter is measured and the print is fitted INTO it: its offset is
- * the slot's percentage of the GUTTER rather than of the section, and its
- * width is capped so it can never reach the text column. Below MIN_GUTTER
- * there is nowhere for a print to be, so none are drawn and the in-flow seams
- * carry the collage instead, the same argument MobilePrintSeam already makes
- * for phones, applied at every width where it is true.
- */
-function DecorPrints({ items }: { items: PlacedPrint[] }) {
-  const vw = useViewportWidth();
-  const gutter = Math.max(0, (vw - CONTENT_W) / 2);
-  if (gutter < MIN_GUTTER) return null;
-
-  return (
-    <>
-      {items.map((item, i) => {
-        // planTapestry has already turned the slot numbers into CSS percentage
-        // STRINGS, so read the number back out. The value was always a hint
-        // about how far in the print sits; measured against the gutter instead
-        // of the section, that hint survives at any width.
-        const pct = parseFloat(item.left ?? item.right ?? '0') || 0;
-        const depth = Math.min(1, Math.max(0, pct / 8)); // slots run roughly 0-8%
-        const w = Math.min(item.w, gutter - 16);
-        if (w < 90) return null;
-        // Non-overlap is arithmetic here, not a tuned constant: the deepest a
-        // print may sit is whatever is left of the gutter once its own width
-        // is accounted for, so `inset + w` can never reach the text column.
-        const maxInset = Math.max(0, gutter - w - 8);
-        const inset = Math.min(gutter * depth * 0.55, maxInset);
-        return (
-        <Box
-          key={i}
-          data-print=""
-          position="absolute"
-          top={item.top}
-          bottom={item.bottom}
-          left={item.left !== undefined ? `${inset}px` : undefined}
-          right={item.right !== undefined ? `${inset}px` : undefined}
-          w={`${w}px`}
-          transform={`rotate(${item.rot}deg)`}
-          zIndex={-1}
-          pointerEvents="none"
-          bg="white"
-          p={2}
-          borderRadius="2px"
-          boxShadow="0 14px 30px -18px rgba(20, 15, 5, 0.4)"
-          aria-hidden="true"
-        >
-          {/* No forced aspect: the print takes the photo's own shape, so a
-              portrait stays a portrait and nothing gets cropped away. */}
-          <Box overflow="hidden" lineHeight={0}>
-            <Image
-              src={item.photo.url}
-              alt=""
-              w="100%"
-              h="auto"
-              display="block"
-              loading="lazy"
-              onError={(e) => {
-                const print = (e.target as HTMLImageElement).closest('[data-print]') as HTMLElement | null;
-                if (print) print.style.display = 'none';
-              }}
-            />
-          </Box>
-        </Box>
-        );
-      })}
-    </>
-  );
-}
-
-/**
- * The in-flow tapestry: a row of four small slanted prints woven BETWEEN
- * sections in normal flow. Absolute prints can never be collision-proof
- * on a narrow column (one landed on the FAQ), so phones get the collage
- * as seams instead, where overlap is structurally impossible. Hidden
- * from md up, where the gutters take over.
- */
-function MobilePrintSeam({ photos }: { photos: WPhoto[] }) {
-  const vw = useViewportWidth();
-  if (photos.length === 0) return null;
-  // Hidden exactly when the gutters are wide enough for real prints, so the
-  // two treatments hand over at the same point instead of overlapping or
-  // leaving a dead band between them.
-  if ((vw - CONTENT_W) / 2 >= MIN_GUTTER) return null;
-  const tilt = [-5, 2.5, -2, 4];
-  const lift = [5, -7, 6, -4];
-  return (
-    <Flex
-      justify="center"
-      align="center"
-      gap={2}
-      py={6}
-      px={3}
-      pointerEvents="none"
-      aria-hidden="true"
-    >
-      {photos.slice(0, 4).map((photo, i) => (
-        <Box
-          key={i}
-          data-print=""
-          bg="white"
-          p={1}
-          borderRadius="2px"
-          boxShadow="0 10px 22px -14px rgba(20, 15, 5, 0.45)"
-          transform={`rotate(${tilt[i % 4]}deg) translateY(${lift[i % 4]}px)`}
-          w="24%"
-          maxW="104px"
-        >
-          <Box overflow="hidden" lineHeight={0}>
-            <Image
-              src={photo.url}
-              alt=""
-              w="100%"
-              h="auto"
-              display="block"
-              loading="lazy"
-              onError={(e) => {
-                const print = (e.target as HTMLImageElement).closest('[data-print]') as HTMLElement | null;
-                if (print) print.style.display = 'none';
-              }}
-            />
-          </Box>
-        </Box>
-      ))}
-    </Flex>
-  );
+  const row = () => Array.from({ length: ROW }, () => pool[cursor++ % pool.length]);
+  return { wall: [row(), row(), row()], afterPackages: row(), afterFaq: row() };
 }
 
 export default Weddings;

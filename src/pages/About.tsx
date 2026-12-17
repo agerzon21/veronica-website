@@ -121,7 +121,7 @@ const HeroFacts = () => {
       mt={{ base: 4, md: 5 }}
       gap={{ base: 2.5, md: 4 }}
       align="center"
-      justify="center"
+      justify="flex-start"
       wrap="wrap"
       rowGap={2}
     >
@@ -140,7 +140,7 @@ const HeroFacts = () => {
                   fontWeight="400"
                   letterSpacing={{ base: '0.14em', md: '0.18em' }}
                   textTransform="uppercase"
-                  color="gray.600"
+                  color="whiteAlpha.900"
                   whiteSpace="nowrap"
                   sx={{ fontVariantNumeric: 'tabular-nums' }}
                 >
@@ -332,8 +332,8 @@ const About = () => {
         <meta property="og:image" content="https://vero.photography/assets/photos/site/vero-camera.webp" />
       </Helmet>
 
-      {/* ─── Hero: the camera portrait, full colour, then the title and the
-          three facts on white under it. ─── */}
+      {/* ─── Hero: the camera portrait, with the title on its open left side
+          and the three facts under it. ─── */}
       <PhotoHero
         photos={[
           {
@@ -343,7 +343,8 @@ const About = () => {
           },
         ]}
         eyebrow="About Me"
-        titleMaxW="30ch"
+        align="left"
+        titleMaxW="17ch"
         title="Creating images that feel as natural as the moment itself."
       >
         <HeroFacts />

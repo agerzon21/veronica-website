@@ -3,22 +3,18 @@ import { Box, Flex } from '@chakra-ui/react';
 import { m, AnimatePresence } from 'framer-motion';
 
 /**
- * The 01 02 03 rail: one numeral per slide, and a line that fills between the
- * current numeral and the next one as the slide runs, so the wait is visible
+ * The 01 02 03 rail: one numeral per slide, each with a short line after it.
+ * The current one's line fills as its slide runs, so the wait is visible
  * rather than a surprise.
  *
- * This file owns the SLOT, the numeral plus its growing rule, and nothing
- * else. It was lifted out of ImageCarousel when the weddings journal
- * slideshow asked for the same language, because the alternative was a second
- * copy of numbers that had already been tuned three times (the rule widths,
- * the 44px phone target, the paging window, the reduced-motion fallback) and
- * would have drifted from the homepage's within a release.
+ * NOTHING IN THE ROW MOVES. The line used to grow out of nothing and push the
+ * later numerals along with it; the owner asked for the spacing to be there
+ * from the start (2026-12-17). So every slot is the same width, the track is
+ * always drawn, faintly, and only the fill inside it changes.
  *
- * LAYOUT IS DELIBERATELY NOT HERE. The homepage rail is absolutely positioned
- * inside a element the hero scales, split into two halves around the scroll
- * cue, and faded out past a scale threshold; the journal rail is a plain row
- * at the bottom of a card. Those have nothing in common but the slot, so each
- * caller keeps its own container and only the slot is shared.
+ * This file owns the SLOT and the plain row. The homepage rail is absolutely
+ * positioned inside an element the hero scales and split around the scroll
+ * cue, so it lays its slots out itself.
  */
 
 /**
@@ -36,15 +32,8 @@ export const WINDOW_SIZE = 6;
 export const WINDOW_SIZE_NARROW = 4;
 export const NARROW_VW = 340;
 
-/** How far the rule travels while a slide runs. */
-const RULE_TRAVEL_PX = { compact: 26, full: 62 };
-/**
- * How far it travels when it is NOT a promise about time: reduced motion, or
- * a slideshow that is not currently advancing. Short, and it settles at once,
- * because a line that fills over five seconds when nothing is going to happen
- * in five seconds is a lie.
- */
-const RULE_STATIC_PX = { compact: 12, full: 26 };
+/** One numeral and its line. Shrinks where the row is tight (home, small phones). */
+const SLOT_W = { compact: 52, full: 80 };
 
 export interface SlideIndexSlotProps {
   /** Zero-based index of this slot. */
@@ -76,11 +65,7 @@ const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * One numeral, plus the growing line when it is the active one.
- *
- * The line lives INSIDE its own slot, so its width only ever pushes the
- * numerals that come after it. That is what stopped it moving the homepage's
- * centre gap and putting a number on top of the mouse icon.
+ * One numeral and its line, as one button, so the line is part of the target.
  */
 export const SlideIndexSlot: React.FC<SlideIndexSlotProps> = ({
   i,
@@ -94,85 +79,72 @@ export const SlideIndexSlot: React.FC<SlideIndexSlotProps> = ({
   label = (n, t) => `Show photo ${n + 1} of ${t}`,
 }) => {
   const active = i === index;
-  const reduced = prefersReducedMotion();
-  const still = reduced || !rotating;
-  const travel = still
-    ? compact
-      ? RULE_STATIC_PX.compact
-      : RULE_STATIC_PX.full
-    : compact
-      ? RULE_TRAVEL_PX.compact
-      : RULE_TRAVEL_PX.full;
+  // Not a promise about time when nothing is going to happen at the end of it
+  // (reduced motion, or a paused slideshow): then the line is simply full.
+  const still = prefersReducedMotion() || !rotating;
+  const numeral = String(i + 1).padStart(2, '0');
 
   return (
-    <>
-      <Box
-        as="button"
-        type="button"
-        onClick={() => onPick(i)}
-        aria-label={label(i, total)}
-        aria-current={active ? 'true' : undefined}
-        flexShrink={0}
-        bg="transparent"
-        border="none"
-        p={0}
-        cursor="pointer"
-        // Explicit, because the journal rail's wrapper sets pointerEvents
-        // none so its full-width band stops covering the slide underneath.
-        // The homepage rail's container already sets auto, so this changes
-        // nothing there.
-        pointerEvents="auto"
-        lineHeight="1"
-        minW={compact ? '34px' : undefined}
-        minH={compact ? '44px' : undefined}
-        display={compact ? 'inline-flex' : undefined}
-        alignItems={compact ? 'center' : undefined}
-        justifyContent={compact ? 'center' : undefined}
-        fontSize={compact ? '15px' : '17px'}
-        letterSpacing={compact ? '0.06em' : '0.16em'}
-        fontWeight="400"
-        color={active ? 'white' : 'rgba(255,255,255,0.55)'}
-        transition="color 0.35s ease"
-        _hover={{ color: 'white' }}
-        _focusVisible={{ outline: '2px solid white', outlineOffset: '3px' }}
-        sx={{ WebkitTapHighlightColor: 'transparent', textShadow: '0 1px 6px rgba(0,0,0,0.45)' }}
-      >
+    <Box
+      as="button"
+      type="button"
+      onClick={() => onPick(i)}
+      aria-label={label(i, total)}
+      aria-current={active ? 'true' : undefined}
+      flex={`0 1 ${compact ? SLOT_W.compact : SLOT_W.full}px`}
+      minW={0}
+      bg="transparent"
+      border="none"
+      p={0}
+      cursor="pointer"
+      // Explicit, because the journal rail's wrapper sets pointerEvents none so
+      // its full-width band stops covering the slide underneath.
+      pointerEvents="auto"
+      lineHeight="1"
+      minH={compact ? '44px' : '28px'}
+      display="flex"
+      alignItems="center"
+      gap={compact ? '6px' : '10px'}
+      pr={compact ? '6px' : '10px'}
+      fontSize={compact ? '15px' : '17px'}
+      letterSpacing="0.06em"
+      fontWeight="400"
+      color={active ? 'white' : 'rgba(255,255,255,0.62)'}
+      transition="color 0.35s ease"
+      _hover={{ color: 'white' }}
+      _focusVisible={{ outline: '2px solid white', outlineOffset: '3px' }}
+      sx={{ WebkitTapHighlightColor: 'transparent', textShadow: '0 1px 6px rgba(0,0,0,0.45)', fontVariantNumeric: 'tabular-nums' }}
+    >
+      <Box as="span" position="relative" flex="none" w={compact ? '20px' : '23px'} h="1em" textAlign="left">
         {swapNumerals ? (
-          <Box position="relative" w="100%" h="100%" display="flex" alignItems="center" justifyContent="center">
-            <AnimatePresence initial={false}>
-              <m.span
-                key={i}
-                initial={{ opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -7 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-                style={{ position: 'absolute', lineHeight: 1 }}
-              >
-                {String(i + 1).padStart(2, '0')}
-              </m.span>
-            </AnimatePresence>
-          </Box>
+          <AnimatePresence initial={false}>
+            <m.span
+              key={i}
+              initial={{ opacity: 0, y: 7 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -7 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              style={{ position: 'absolute', left: 0, lineHeight: 1 }}
+            >
+              {numeral}
+            </m.span>
+          </AnimatePresence>
         ) : (
-          String(i + 1).padStart(2, '0')
+          numeral
         )}
       </Box>
-      {active && (
-        <m.span
-          key={`rule-${index}`}
-          aria-hidden
-          initial={{ width: 0 }}
-          animate={{ width: travel }}
-          transition={still ? { duration: 0.25 } : { duration: slideMs / 1000, ease: 'linear' }}
-          style={{
-            height: 1,
-            background: 'rgba(255,255,255,0.9)',
-            boxShadow: '0 1px 6px rgba(0,0,0,0.45)',
-            display: 'block',
-            flexShrink: 0,
-          }}
-        />
-      )}
-    </>
+      <Box as="span" aria-hidden position="relative" flex="1 1 0" minW="6px" h="1px" bg="whiteAlpha.400" overflow="hidden">
+        {active && (
+          <m.span
+            key={`fill-${index}-${still}`}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={still ? { duration: 0.25 } : { duration: slideMs / 1000, ease: 'linear' }}
+            style={{ position: 'absolute', inset: 0, background: 'white', transformOrigin: '0 50%' }}
+          />
+        )}
+      </Box>
+    </Box>
   );
 };
 
@@ -192,17 +164,6 @@ export interface SlideIndexRailProps
 
 /**
  * A plain left-aligned row of slots.
- *
- * LEFT-ALIGNED, not centred or right-aligned, and that is the whole design.
- * The rule grows by up to 62px while a slide runs, so whichever edge the row
- * is anchored from is the edge that stays still and everything on the other
- * side of the active numeral walks. Anchored left, only the numerals AFTER
- * the active one move, which reads as the line pushing forward into the rest
- * of the set. Anchored right or centred, the numerals already behind you
- * drift, which reads as the row sliding.
- *
- * The homepage cannot use this: it has a scroll cue sitting in the middle of
- * its rail and solves the same problem by splitting into two fixed halves.
  *
  * IT PAGES, it does not slide. The same numerals sit still while the
  * highlight walks across them, and only when it reaches the end does the set
@@ -226,7 +187,7 @@ export const SlideIndexRail: React.FC<SlideIndexRailProps> = ({
   const count = windowed ? windowSize : total;
 
   return (
-    <Flex align="center" gap={compact ? '6px' : '14px'} justify="flex-start">
+    <Flex align="center" justify="flex-start">
       {Array.from({ length: count }, (_, k) => {
         const i = pageStart + k;
         return (

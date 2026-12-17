@@ -20,7 +20,7 @@ import type { ReactNode } from 'react';
  * Journal as the one that looked right.
  *
  * ON DARK
- * `onDark` switches the eyebrow to the light gold and the text to white. It is
+ * `onDark` switches the eyebrow and the text to white. It is
  * a single flag rather than colour props because every page that got to pick
  * its own colours is how the drift started.
  */
@@ -40,6 +40,8 @@ interface PageHeaderProps {
   as?: 'h1' | 'h2' | 'p';
   /** Step down to contentTitle: journal posts, policies, photo pages. */
   size?: 'page' | 'content';
+  /** Home only, where the eyebrow is her name rather than a label. */
+  largeEyebrow?: boolean;
   /** A longer measure, for a title that is a sentence or two. */
   titleMaxW?: string;
   children?: ReactNode;
@@ -54,6 +56,7 @@ const PageHeader = ({
   as = 'h1',
   size = 'page',
   titleMaxW,
+  largeEyebrow = false,
   children,
 }: PageHeaderProps) => {
   const centred = align === 'center';
@@ -64,7 +67,17 @@ const PageHeader = ({
       textAlign={centred ? 'center' : 'left'}
       w="100%"
     >
-      {eyebrow && <Text textStyle={onDark ? 'eyebrowOnDark' : 'eyebrow'}>{eyebrow}</Text>}
+      {eyebrow && (
+        <Text
+          textStyle="eyebrow"
+          // White, with the rule under it in gold: the light gold vanished on
+          // any photograph with a bright sky or a pale wall behind it.
+          color={onDark ? 'white' : undefined}
+          {...(largeEyebrow ? { fontSize: { base: '1rem', md: '1.125rem' }, letterSpacing: '0.26em', marginRight: '-0.26em' } : {})}
+        >
+          {eyebrow}
+        </Text>
+      )}
 
       {/* One width, one placement. Not a per-page decision any more. */}
       <Box w="40px" h="1px" bg="brand.accent" />
@@ -85,7 +98,7 @@ const PageHeader = ({
       {lead && (
         <Text
           textStyle="bodyLead"
-          color={onDark ? 'whiteAlpha.800' : undefined}
+          color={onDark ? 'whiteAlpha.900' : undefined}
           maxW="46ch"
           sx={{ textWrap: 'balance' }}
         >

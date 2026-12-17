@@ -10,7 +10,7 @@ import PageHeader from './ui/PageHeader';
 // visible. Measured across 691 widths: the rendered navbar is 68px at 320 and
 // 70px at exactly 992, never more than this.
 import { SITE_HEADER_H } from './siteHeader';
-import { scrollBehavior } from '../utils/motion';
+import { prefersReducedMotion, scrollBehavior } from '../utils/motion';
 // The scroll-hint dot and its glow are plain framer-motion inline styles, not
 // Chakra props, so they can't resolve a theme token by name. Importing the raw
 // palette keeps them on the same source of truth as everything else.
@@ -157,16 +157,28 @@ const FOOTER_GAP_PORTRAIT = 56;
 const MOBILE_CHROME_RESERVE = 104;
 const DESKTOP_CUE_RESERVE = 104;
 
+// On a SHORT phone both of those gaps tighten, and the camera gets the room:
+// an iPhone mini had 137px of camera under 160px of air, and a 568px screen
+// had no button on it at all. 76 still clears the cue's 40px ring at 28.
+const SHORT_PHONE_H = 640;
+const FULL_PHONE_H = 760;
+// Small because the upright camera's box already carries about 13% of empty
+// space under the body, which is the gap you actually see.
+const FOOTER_GAP_SHORT = 4;
+const CHROME_RESERVE_SHORT = 76;
+const byPhoneHeight = (vh: number, short: number, full: number) =>
+  Math.round(short + (full - short) * Math.min(1, Math.max(0, (vh - SHORT_PHONE_H) / (FULL_PHONE_H - SHORT_PHONE_H))));
+
 // The hero header is now the shared PageHeader (eyebrow → 40px rule →
 // pageTitle h1). pageTitle is 36 / 52 / 68px against the old hand-rolled
 // 18 / 24 / 30px, and it wraps to two lines inside PageHeader's 18ch measure,
 // so the reservation can no longer be one number, it has to step with
 // Chakra's md (48em) and lg (62em) breakpoints the way the type does.
-// Each value = eyebrow (11) + rule (1) + two title lines + the two VStack
+// Each value = eyebrow (16 / 18) + rule (1) + two title lines + the two VStack
 // gaps (16 base / 20 md+), plus a couple of px of slack.
-const HEADER_CONTENT_BASE = 120;
-const HEADER_CONTENT_MD = 162;
-const HEADER_CONTENT_LG = 195;
+const HEADER_CONTENT_BASE = 125;
+const HEADER_CONTENT_MD = 169;
+const HEADER_CONTENT_LG = 202;
 
 /**
  * 100svh and 100lvh, measured off a probe.
@@ -267,33 +279,130 @@ const layoutViewport = (): { vw: number; vh: number; chrome: number } => {
 const headerContentFor = (vw: number) =>
   vw >= 992 ? HEADER_CONTENT_LG : vw >= 768 ? HEADER_CONTENT_MD : HEADER_CONTENT_BASE;
 
-// The hero CTA is a camera focus point (Alex picked A3a): four gold brackets,
-// the same mark the viewfinder corners above make at viewport scale. Since
-// 2026-12-17 they stand around a soft gold plate: with nothing behind the words
-// the site's main button read as a caption. At rest the frame stands clear of
-// the plate; on hover it closes in on it, the way a focus point locks.
-// Only the two edges each corner draws carry a width, the other two are zeroed,
-// or the bracket closes into a box. `x`/`y` point from the corner to the plate.
-const FOCUS_CORNERS = [
-  { corner: 'tl', x: 1, y: 1, edges: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 } },
-  { corner: 'tr', x: -1, y: 1, edges: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 } },
-  { corner: 'bl', x: 1, y: -1, edges: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 } },
-  { corner: 'br', x: -1, y: -1, edges: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 } },
-] as const;
-// Frame edge to plate edge, and how far a bracket travels when it locks. It
-// stops 3px short: touching the filled plate, the corners merged into lumps.
-const FOCUS_GAP = 9;
-const FOCUS_TRAVEL = 4;
-const FOCUS_LOCKED = {
-  '& .focus-plate': { background: brand.accentText },
-  '& .focus-cnr': { transform: 'translate(var(--fx), var(--fy))', borderColor: brand.accentText },
-  '& .focus-label': { color: 'white' },
+/**
+ * Book a Session is a shutter release: the round button you press to take the
+ * picture, in a pill with the words beside it. It replaced the gold focus
+ * corners (2026-12-17), which read as a caption rather than something to press.
+ * Under the pointer the gold spreads out of the shutter and fills the pill; on
+ * a press, and once by itself as the camera settles, the shutter clicks.
+ */
+const SHUTTER = 50;
+const SHUTTER_INSET = 8;
+const SHUTTER_OPEN = {
+  color: 'white',
+  '& .shutter-fill': { transform: 'scale(13)' },
+  '& .shutter-ring': { borderColor: 'white' },
+  '& .shutter-disc': { background: 'white', transform: 'scale(0.82)' },
 };
 
+/** A flick arriving faster than this (px per ms) is caught. Slower ones stop themselves. */
+const HOLD_SPEED = 0.9;
+const HOLD_MIN_MS = 700;
+const HOLD_MAX_MS = 1300;
+
+/**
+ * Catches a fast scroll at the moment the hero has settled, so one hard flick
+ * no longer carries straight past the title and the button.
+ *
+ * WHY IT CANNOT BE SEEN. From that point the hero is pinned and still for
+ * another STABLE_SCROLL_VH of scrolling, so wherever in that stretch the flick
+ * is caught, the screen looks the same. Nothing jumps; the page just stops
+ * running for a moment. The browser's own scroll snapping was tried first:
+ * Chrome lets a hard fling sail over it.
+ *
+ * Only the visitor's own wheel or finger is ever held, never a jump the page
+ * makes itself (going back to a saved position), and only on the way DOWN. It
+ * arms again once they return to the top of the hero.
+ */
+function useHoldAt(stopRef: React.RefObject<HTMLElement>) {
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const root = document.documentElement;
+    let armed = false;
+    let lastY = window.scrollY;
+    let lastT = performance.now();
+    let inputAt = -Infinity;
+    let release: (() => void) | null = null;
+
+    const hold = (y: number) => {
+      const began = performance.now();
+      const touch = window.matchMedia('(hover: none)').matches;
+      let quietSince = began;
+      let lastDelta = Infinity;
+      let frame = 0;
+      const block = (e: Event) => {
+        if (e.cancelable) e.preventDefault();
+        if (!(e instanceof WheelEvent)) return;
+        const delta = Math.abs(e.deltaY);
+        // A trackpad's leftover momentum only ever fades. One that grows again
+        // is a new push, and a new push is let through.
+        if (delta > lastDelta * 1.6 && delta > 24 && performance.now() - began > 300) release?.();
+        lastDelta = delta;
+        quietSince = performance.now();
+      };
+      // Taking the overflow away is what ends a phone's momentum. Not on a
+      // computer, where it would also take the scrollbar and shift the page.
+      const prior = root.style.overflow;
+      if (touch) root.style.overflow = 'hidden';
+      const pin = () => {
+        const now = performance.now();
+        if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+        const done = now - began > HOLD_MIN_MS && (touch || now - quietSince > 120);
+        if (done || now - began > HOLD_MAX_MS) release?.();
+        else frame = requestAnimationFrame(pin);
+      };
+      release = () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('wheel', block);
+        window.removeEventListener('touchmove', block);
+        if (touch) root.style.overflow = prior;
+        release = null;
+      };
+      window.addEventListener('wheel', block, { passive: false });
+      window.addEventListener('touchmove', block, { passive: false });
+      pin();
+    };
+
+    const onInput = () => {
+      inputAt = performance.now();
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      const now = performance.now();
+      const speed = (y - lastY) / Math.max(1, now - lastT);
+      lastY = y;
+      lastT = now;
+      const el = stopRef.current;
+      if (!el || release) return;
+      const past = -el.getBoundingClientRect().top;
+      if (past < -window.innerHeight * 0.6) armed = true;
+      else if (armed && past >= 0) {
+        armed = false;
+        // How much further the hero stays still from here.
+        const still = el.offsetHeight;
+        if (speed > HOLD_SPEED && now - inputAt < 2500 && past < still + window.innerHeight * 0.5) {
+          hold(y - past + Math.min(past, still * 0.6));
+        }
+      }
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onInput, { passive: true });
+    window.addEventListener('touchmove', onInput, { passive: true });
+    window.addEventListener('touchend', onInput, { passive: true });
+    return () => {
+      release?.();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onInput);
+      window.removeEventListener('touchmove', onInput);
+      window.removeEventListener('touchend', onInput);
+    };
+  }, [stopRef]);
+}
+
 // Just the CTA now that the stats row lives on the About page. Raised from 64
-// when the CTA became the focus point above: that treatment carries real
-// padding inside its brackets (~75px tall at md against the old ~46px), and
-// this number is what stops the camera growing into it.
+// when the CTA grew to a 68px pill, and this number is what stops the camera
+// growing into it.
 const FOOTER_CONTENT = 84;
 const FOOTER_RESERVED = FOOTER_CONTENT + SAFE_BUFFER;
 
@@ -413,8 +522,12 @@ const computeCameraSize = (
   // Phone-shaped viewports only. A landscape phone is already in extracted-
   // footer mode, and a desktop window has no browser chrome overlaying it.
   const isPhonePortrait = isPortrait && vw < 768;
-  const footerGap = isPhonePortrait ? FOOTER_GAP_PORTRAIT : FOOTER_GAP;
-  const chromeReserve = isPhonePortrait ? MOBILE_CHROME_RESERVE : DESKTOP_CUE_RESERVE;
+  const footerGap = isPhonePortrait
+    ? byPhoneHeight(vh, FOOTER_GAP_SHORT, FOOTER_GAP_PORTRAIT)
+    : FOOTER_GAP;
+  const chromeReserve = isPhonePortrait
+    ? byPhoneHeight(vh, CHROME_RESERVE_SHORT, MOBILE_CHROME_RESERVE)
+    : DESKTOP_CUE_RESERVE;
   const bounds = isPortrait ? LCD_BOUNDS.mobile : LCD_BOUNDS.desktop;
   // width / height of the camera box. Matches the image's own aspect so
   // everything (natural size, scale-down math, LCD bounds) lines up with
@@ -483,6 +596,7 @@ const computeCameraSize = (
 
 const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const stopRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress: rawProgress } = useScroll({
     target: sectionRef,
@@ -500,10 +614,10 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // takes ~250ms more to finish catching up, half a second of visible
   // cinematic instead of a 200ms blur).
   const scrollYProgress = useSpring(rawProgress, {
-    stiffness: 130,
+    stiffness: 95,
     damping: 22,
     mass: 0.5,
-    restDelta: 0.0005,
+    restDelta: 0.0003,
   });
 
   // Viewport state, captured ONCE on mount and only refreshed on a real
@@ -639,7 +753,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   const CAMERA_ZOOM_VH = 180;
   const TEXT_FADE_START_VH = 150;
   const TEXT_FADE_DURATION_VH = 60;
-  const STABLE_SCROLL_VH = 40;
+  // How long the settled camera, the title and the button then hold still.
+  const STABLE_SCROLL_VH = 70;
 
   const ANIMATIONS_END_VH = Math.max(
     CAMERA_ZOOM_VH,
@@ -657,22 +772,49 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // animations finish and rides out with the sticky.
   const ANIMATIONS_SETTLED = ANIMATIONS_END_VH / PINNED_SCROLL_VH;
 
+  /**
+   * How far through the zoom-out we are, 0 to 1, for scale and offsets alike.
+   *
+   * NOT the scroll itself. Scale ran in a straight line from 1 to finalScale,
+   * and a straight line looks like slow, slow, then a rush: halving something
+   * already small takes a fraction of the distance. Here each bit of scroll
+   * shrinks the camera by the same PROPORTION, which the eye reads as one even
+   * glide, and it eases off as it arrives. Scale and offset stay tied together,
+   * so the screen of the camera keeps to exactly the path it always had.
+   */
+  const zoom = useTransform(scrollYProgress, (v) => {
+    const t = Math.min(1, Math.max(0, v / CAMERA_ZOOM_END));
+    const eased = 1 - Math.pow(1 - t, 1.5);
+    return (1 - Math.pow(finalScale, eased)) / (1 - finalScale);
+  });
+
   // Scale animates DOWN from 1 (full natural size, LCD covers viewport) to
   // finalScale (camera at small final size). Direction is critical for iOS.
-  const cameraScale = useTransform(scrollYProgress, [0, CAMERA_ZOOM_END], [1, finalScale]);
+  const cameraScale = useTransform(zoom, [0, 1], [1, finalScale]);
 
   // Offset (% of own width / height): puts LCD at viewport center at start,
   // body-centered at end.
-  const cameraOffsetX = useTransform(
-    scrollYProgress,
-    [0, CAMERA_ZOOM_END],
-    [`${lcdOffsetX}%`, '0%'],
-  );
-  const cameraOffsetY = useTransform(
-    scrollYProgress,
-    [0, CAMERA_ZOOM_END],
-    [`${lcdOffsetY}%`, `${verticalShiftPct}%`],
-  );
+  const cameraOffsetX = useTransform(zoom, [0, 1], [`${lcdOffsetX}%`, '0%']);
+  const cameraOffsetY = useTransform(zoom, [0, 1], [`${lcdOffsetY}%`, `${verticalShiftPct}%`]);
+
+  useHoldAt(stopRef);
+
+  // The shutter clicks once as everything lands: the camera's screen flashes
+  // and the button below it presses itself.
+  const [fired, setFired] = useState(false);
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let timer: number | undefined;
+    const stop = scrollYProgress.on('change', (v) => {
+      if (v < ANIMATIONS_SETTLED * 0.98 || timer !== undefined) return;
+      setFired(true);
+      timer = window.setTimeout(() => setFired(false), 700);
+    });
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+    };
+  }, [scrollYProgress, ANIMATIONS_SETTLED]);
 
   const cornerOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
   const headerOpacity = useTransform(scrollYProgress, [TEXT_FADE_START, TEXT_FADE_END], [0, 1]);
@@ -713,13 +855,14 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // linger over the rest of the page.
   const progressOpacity = useTransform(
     scrollYProgress,
-    [0, 0.04, 0.94, 1],
+    [0, 0.04, ANIMATIONS_SETTLED - 0.08, ANIMATIONS_SETTLED],
     [0, 1, 1, 0],
   );
 
   // Position of the moving thumb dot on the progress rail, tracks the
   // leading edge of the gold fill.
-  const progressThumbTop = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
+  const progressFill = useTransform(scrollYProgress, [0, ANIMATIONS_SETTLED], [0, 1]);
+  const progressThumbTop = useTransform(progressFill, [0, 1], ['0%', '100%']);
 
   const nextCueOpacity = useTransform(
     scrollYProgress,
@@ -766,11 +909,6 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
   // "Based in / Experience / Available" on the homepage AND there was
   // saying the same thing twice, and the zoom-out deserves to land on
   // one clear invitation rather than a table of facts.
-  // The stats row moved to the About page's closing band. What lands here
-  // instead is deliberately NOT the gold slab CTAButton renders: after a
-  // full-screen cinematic, a filled rectangle reads as a form control.
-  // This is the site's own vocabulary at hero scale, letterspaced label,
-  // gold hairline, the rule drawing itself across on hover.
   const footerContent = (
     <VStack spacing={0} align="center">
       <Box
@@ -778,62 +916,67 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
         to="/contact"
         // No role here: a role="group" once stopped this being a link to
         // anything reading the accessibility tree.
+        className={fired ? 'shutter-fired' : undefined}
         position="relative"
         display="inline-flex"
         alignItems="center"
-        justifyContent="center"
-        px={{ base: 8, md: 12 }}
-        py={{ base: 5, md: 6 }}
+        gap={4}
+        p={`${SHUTTER_INSET}px`}
+        pr={{ base: 7, md: 8 }}
+        border="1px solid"
+        borderColor="brand.accent"
+        borderRadius="full"
+        bg="white"
+        overflow="hidden"
+        color="gray.800"
+        transition="color 0.35s ease"
         sx={{
+          isolation: 'isolate',
           WebkitTapHighlightColor: 'transparent',
-          '@keyframes heroFocusHunt': {
-            '0%, 60%, 100%': { transform: 'none' },
-            '80%': { transform: 'translate(calc(var(--fx) * 0.6), calc(var(--fy) * 0.6))' },
+          '@keyframes shutterClick': {
+            '0%, 100%': { transform: 'none' },
+            '45%': { transform: 'scale(0.7)' },
           },
-          // Locked: the frame closes on the plate and the plate fills. Press and
-          // keyboard focus get it too, so a phone has the same answer to a tap.
-          '&:active, &:focus-visible': FOCUS_LOCKED,
-          '@media (hover: hover)': { '&:hover': FOCUS_LOCKED },
-          // There is no hover on a phone, so there the frame drifts in and out
-          // now and then, like a camera finding focus.
-          '@media (hover: none) and (prefers-reduced-motion: no-preference)': {
-            '&:not(:active) .focus-cnr': { animation: 'heroFocusHunt 4.5s ease-in-out infinite' },
-          },
+          '&.shutter-fired .shutter-disc': { animation: 'shutterClick 0.6s cubic-bezier(0.22, 1, 0.36, 1)' },
+          '&:active, &:focus-visible': SHUTTER_OPEN,
+          '@media (hover: hover)': { '&:hover': SHUTTER_OPEN },
         }}
       >
+        {/* The gold, resting exactly behind the shutter until it spreads. */}
         <Box
-          className="focus-plate"
+          className="shutter-fill"
           aria-hidden="true"
           position="absolute"
-          inset={`${FOCUS_GAP}px`}
-          bg="brand.surfaceGold"
-          transition="background 0.3s ease"
+          left={`${SHUTTER_INSET}px`}
+          top={`${SHUTTER_INSET}px`}
+          boxSize={`${SHUTTER}px`}
+          borderRadius="full"
+          bg="brand.accentText"
+          transform="scale(0)"
+          transition="transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)"
+          zIndex={-1}
         />
-        {FOCUS_CORNERS.map(({ corner, x, y, edges }) => (
-          <Box
-            key={corner}
-            className="focus-cnr"
-            position="absolute"
-            width="22px"
-            height="22px"
-            borderWidth="2px"
-            borderStyle="solid"
-            borderColor="brand.field"
-            transition="transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.3s ease"
-            sx={{ '--fx': `${x * FOCUS_TRAVEL}px`, '--fy': `${y * FOCUS_TRAVEL}px` }}
-            {...edges}
-          />
-        ))}
-        <Text
-          className="focus-label"
-          position="relative"
-          fontFamily="heading"
-          fontWeight="500"
-          fontSize="statementSmall"
-          letterSpacing="0.06em"
-          color="gray.800"
-          transition="color 0.3s ease"
+        <Box
+          className="shutter-ring"
+          aria-hidden="true"
+          flex="none"
+          boxSize={`${SHUTTER}px`}
+          display="grid"
+          placeItems="center"
+          border="2px solid"
+          borderColor="brand.accentText"
+          borderRadius="full"
+          transition="border-color 0.35s ease"
         >
+          <Box
+            className="shutter-disc"
+            boxSize="36px"
+            borderRadius="full"
+            bg="brand.accentText"
+            transition="transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease"
+          />
+        </Box>
+        <Text as="span" fontFamily="heading" fontWeight="500" fontSize={{ base: '1.5625rem', md: '1.75rem' }} lineHeight="1" letterSpacing="0.015em" whiteSpace="nowrap">
           Book a Session
         </Text>
       </Box>
@@ -859,6 +1002,18 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
       height={`${SECTION_HEIGHT_VH}lvh`}
       bg="white"
     >
+      {/* The stretch where the hero is settled and still: see useHoldAt. */}
+      <Box
+        ref={stopRef}
+        data-hero-stop
+        aria-hidden="true"
+        position="absolute"
+        top={`${ANIMATIONS_END_VH}lvh`}
+        left={0}
+        w="1px"
+        h={`${STABLE_SCROLL_VH}lvh`}
+        pointerEvents="none"
+      />
       <Box
         position="sticky"
         top={0}
@@ -915,7 +1070,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
                 PageHeader so it matches every other page's header exactly.
                 The vertical budget constants above were re-derived for the
                 larger pageTitle, see HEADER_CONTENT_*. */}
-            <PageHeader eyebrow="Veronika Polbina" title="Wedding & Portrait Photographer" />
+            <PageHeader eyebrow="Veronika Polbina" largeEyebrow title="Wedding & Portrait Photographer" />
           </MotionBox>
         </Box>
 
@@ -958,6 +1113,19 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
                   cannot do by itself is know when it has become too small to
                   read or to hit. */}
               <ImageCarousel images={images} height="100%" showIndex indexScale={cameraScale} />
+              {fired && (
+                <Box
+                  position="absolute"
+                  inset={0}
+                  bg="white"
+                  zIndex={7}
+                  pointerEvents="none"
+                  sx={{
+                    '@keyframes lcdFlash': { '0%': { opacity: 0 }, '18%': { opacity: 0.9 }, '100%': { opacity: 0 } },
+                    animation: 'lcdFlash 0.65s ease-out both',
+                  }}
+                />
+              )}
             </CameraBody>
           </MotionBox>
         </Box>
@@ -1064,7 +1232,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ images }) => {
               bg="brand.accent"
               borderRadius="full"
               style={{
-                scaleY: scrollYProgress,
+                scaleY: progressFill,
                 transformOrigin: '50% 0%',
                 boxShadow: '0 0 8px rgba(201, 169, 110, 0.55)',
               }}

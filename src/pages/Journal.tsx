@@ -1,12 +1,16 @@
 import ToastHost from '../components/ui/ToastHost';
-import {
-  Box, VStack, Text, Icon, Flex, Spinner, Image, Grid,
-} from '@chakra-ui/react';
+import { Box, Flex, Icon, Image, Spinner, Text } from '@chakra-ui/react';
+import { m, useScroll, type MotionValue } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import PhotoHero from '../components/ui/PhotoHero';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
+import FaArrowRight from '../icons/fa/FaArrowRight';
 import FaBookOpen from '../icons/fa/FaBookOpen';
+import { SITE_HEADER_H } from '../components/siteHeader';
+import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
+import { brand } from '../theme';
+import { prefersReducedMotion, scrollBehavior } from '../utils/motion';
 import CTAButton from '../components/ui/CTAButton';
 import { prefetchChunk } from '../components/ChunkErrorBoundary';
 import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
@@ -41,34 +45,13 @@ const warmPostReader = () => {
 };
 
 /**
- * What the timeline's photographs actually ask Drive for.
- *
- * Every preview url arrives from api/_drive.ts at a fixed sz=w800, which is
- * right for the lightbox and wrong for a strip cell painted 81px wide. Measured
- * at the Lighthouse mobile profile: Chrome loads 15 of these before any
- * scrolling, 2,825 KiB, and 12 of the 15 are strip cells at 81x121 CSS px.
- * api/_drive.ts is left alone, because its w2000 viewUrl and the admin preview
- * both depend on it. The ladder is chosen here instead, where the geometry is.
- *
- * w800 stays the top candidate on purpose. A lead frame at 573 CSS px on a DPR
- * 2 laptop already needs 1569 device px and gets 800, so w800 is not generous,
- * it is today's behaviour, and keeping it last means no frame on any device is
- * served smaller than it is today. Everything below it is new headroom.
- *
- * THE STRIP NUMBERS ARE COVER OVERSCALE, not cell width. The cells have no
- * fixed height: each grid row grows to the tallest frame in it, so a landscape
- * frame sharing a row with portraits is cropped hard, and object-fit: cover
- * then scales it by height. Measured worst cases: 191 CSS px of source for an
- * 81px mobile cell, 515 for a 174px desktop one. Hence 220 and 560 rather than
- * anything resembling the painted width.
+ * What the timeline's photographs ask Drive for. Every preview url arrives from
+ * api/_drive.ts at a fixed sz=w800; the ladder is chosen here, where the size
+ * on screen is known. `cover` scales by height, so a landscape frame needs more
+ * than the width it is painted at.
  */
-const THUMB_WIDTHS = [200, 400, 600, 800];
-const LEAD_SIZES = '(min-width: 48em) 800px, 100vw';
-// The middle range is not cosmetic. The strip cell scales continuously with
-// the viewport up to 48em, so a two-stop ladder served w400 where the frame
-// needs 443 to 763 device px between about 540 and 767 CSS px, which is a
-// softer photograph than today ships. Measured over 4,620 renders.
-const STRIP_SIZES = '(min-width: 48em) 560px, (min-width: 28em) 400px, 220px';
+const STAGE_WIDTHS = [600, 800, 1200, 1600];
+const STAGE_SIZES = '(min-width: 62em) 84vw, 105vw';
 
 /** Also the source for a 358x84 bar on the homepage, via CardBar. */
 const JOURNAL_HERO = '/assets/photos/site/journal-hero.webp';
@@ -80,14 +63,8 @@ const JOURNAL_HERO = '/assets/photos/site/journal-hero.webp';
  *   /journal          → the timeline index (this file's default)
  *   /journal/:slug    → the individual post (delegates to JournalPost)
  *
- * The timeline is a vertical center-rail on desktop with year markers
- * and cards alternating left/right off the rail, feels editorial and
- * distinctive, matches the site's understated gold-on-white palette.
- * On mobile it collapses to a single-column left-rail so the cards
- * get the full width instead of trying to squeeze into a half.
- *
- * Clicking a card inline-expands to reveal the excerpt + a
- * "Read full post →" link that navigates to /journal/:slug.
+ * The timeline is a run of full photographs, one per post, with the words on
+ * them, beside a line of dates that follows the scroll and jumps to any of them.
  */
 
 interface PreviewPhoto {
@@ -172,8 +149,6 @@ function JournalIndex() {
     })();
   }, []);
 
-  const grouped = groupByYear(posts ?? []);
-
   return (
     <>
       <Helmet>
@@ -204,431 +179,410 @@ function JournalIndex() {
         lead="Stories from recent sessions, and the occasional thought about photographing people."
       />
 
-      <Box bg="white" minH="100vh" pt={{ base: 12, md: 16 }} pb={{ base: 20, md: 24 }} px={4}>
-
-        {/* Timeline body */}
-        <Box maxW="1000px" mx="auto">
-          {error ? (
-            <ErrorState message={error} />
-          ) : posts === null ? (
-            <Flex justify="center" py={16}>
-              <Spinner color="brand.accent" />
-            </Flex>
-          ) : posts.length === 0 ? (
+      <Box bg="white" minH="100vh">
+        {error ? (
+          <ErrorState message={error} />
+        ) : posts === null ? (
+          <Flex justify="center" py={16}>
+            <Spinner color="brand.accent" />
+          </Flex>
+        ) : posts.length === 0 ? (
+          <Box py={16} px={4}>
             <EmptyState />
-          ) : (
-            <Timeline grouped={grouped} />
-          )}
-        </Box>
+          </Box>
+        ) : (
+          <Timeline posts={posts} />
+        )}
       </Box>
     </>
   );
 }
 
-/**
- * The vertical center-rail timeline. Desktop: rail down the middle
- * with cards alternating left/right. Mobile: rail on the left with
- * everything to the right (single column).
- */
-function Timeline({ grouped }: { grouped: Array<[number, PostSummary[]]> }) {
-  // Rail lives at 12px from the container's left edge on mobile and
-  // dead-center on desktop. Children (dots, year markers, cards) all
-  // position against this same origin, so no `pl` on the container,
-  // otherwise absolute-positioned children inside child Flexes end up
-  // shifted right by that padding and drift off the rail.
-  return (
-    <Box position="relative">
-      {/* The rail itself. Absolutely positioned so cards can flow past
-          it without disturbing layout. */}
-      <Box
-        position="absolute"
-        top={0}
-        bottom={0}
-        left="22px"
-        w="1px"
-        bg="rgba(201, 169, 110, 0.35)"
-        transform="none"
-        zIndex={0}
-      />
+/** How long each of a post's photographs stays up while that post is on screen. */
+const STAGE_MS = 2800;
+/** The phone's date bar, under the fixed header. */
+const DATE_BAR_H = 52;
 
-      {grouped.map(([year, yearPosts]) => (
-        <Box key={year} position="relative" pt={{ base: 8, md: 12 }} pb={2}>
-          <YearMarker year={year} />
-          <VStack spacing={0} align="stretch">
-            {yearPosts.map((post, i) => (
-              <Box key={post.slug}>
-                {/* A hairline between entries, never above the first. It sits
-                    inside the content column (pl matches the card) so the rail
-                    stays the only thing crossing the left gutter. */}
-                {i > 0 && (
-                  <Box
-                    pl={{ base: '52px', md: '76px' }}
-                    my={{ base: 7, md: 10 }}
-                  >
-                    <Box h="1px" bg="brand.accentBorder" />
-                  </Box>
-                )}
-                <TimelineEntry post={post} />
-              </Box>
-            ))}
-          </VStack>
-        </Box>
-      ))}
+const entryId = (slug: string) => `entry-${slug}`;
+
+/**
+ * The timeline. Computers get the dates down the left, held in place while the
+ * photographs go by; phones get them as a bar across the top. Either way the
+ * gold line fills as you go, the post on screen is the one marked, and any date
+ * takes you straight to its post.
+ */
+function Timeline({ posts }: { posts: PostSummary[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start center', 'end center'], layoutEffect: false });
+
+  // The post crossing the middle of the screen is the current one.
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting);
+        if (hit) setActive(Number((hit.target as HTMLElement).dataset.index));
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    root.querySelectorAll('[data-index]').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [posts]);
+
+  const jump = (i: number) => {
+    const el = document.getElementById(entryId(posts[i].slug));
+    if (!el) return;
+    const bar = window.matchMedia('(min-width: 62em)').matches ? 0 : DATE_BAR_H;
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - SITE_HEADER_H - bar,
+      behavior: scrollBehavior(),
+    });
+  };
+
+  return (
+    <Box
+      ref={ref}
+      // The serif's everyday figures are old-style, where 1 looks like a capital I.
+      sx={{ fontVariantNumeric: 'lining-nums' }}
+      display={{ base: 'block', lg: 'grid' }}
+      gridTemplateColumns={{ lg: '232px minmax(0, 1fr)' }}
+    >
+      <DateRail posts={posts} active={active} progress={scrollYProgress} onPick={jump} />
+      <DateBar posts={posts} active={active} progress={scrollYProgress} onPick={jump} />
+      <Flex direction="column" gap="3px" minW={0}>
+        {posts.map((post, i) => (
+          <Entry key={post.slug} post={post} index={i} active={i === active} />
+        ))}
+      </Flex>
     </Box>
   );
 }
 
-function YearMarker({ year }: { year: number }) {
-  // On mobile the badge sits centered ON the rail (at x=12px) so the
-  // rail visually threads through it. Absolute positioning + a -50%
-  // translate keeps the badge center pinned to the rail even as the
-  // badge width changes with year length ("2026" vs "2025", etc.).
-  // Desktop keeps the older flex-center behavior, the rail is at
-  // 50% and the badge naturally centers over it.
+interface DatesProps {
+  posts: PostSummary[];
+  active: number;
+  progress: MotionValue<number>;
+  onPick: (i: number) => void;
+}
+
+/** More than this many dates down the side and only the current one is written out. */
+const RAIL_LABELS_MAX = 24;
+
+function DateRail({ posts, active, progress, onPick }: DatesProps) {
+  const year = new Date(posts[active]?.published_at).getFullYear();
   return (
     <Flex
-      position="relative"
-      justify={{ base: 'flex-start', md: 'center' }}
-      mb={{ base: 6, md: 8 }}
-      align="center"
-      zIndex={1}
-      minH="28px"
+      as="nav"
+      aria-label="Posts by date"
+      display={{ base: 'none', lg: 'flex' }}
+      direction="column"
+      position="sticky"
+      top={`${SITE_HEADER_H}px`}
+      alignSelf="start"
+      h={`calc(100svh - ${SITE_HEADER_H}px)`}
+      pl={10}
+      pt={9}
+      pb={10}
     >
-      <Box
-        bg="white"
-        border="1px solid"
-        borderColor="rgba(201, 169, 110, 0.5)"
-        px={{ base: 3, md: 5 }}
-        py={{ base: 1, md: 1.5 }}
-        borderRadius="full"
-        position={{ base: 'absolute', md: 'static' }}
-        left={{ base: '22px', md: 'auto' }}
-        transform={{ base: 'translateX(-50%)', md: 'none' }}
-      >
-        <Text textStyle="eyebrow">{year}</Text>
+      <Text fontFamily="heading" fontWeight="300" fontSize="3.25rem" lineHeight="1" color="gray.800" h="3.25rem">
+        {Number.isFinite(year) ? year : ''}
+      </Text>
+      <Box position="relative" flex="1" minH={0} mt={7}>
+        <Box position="absolute" left={0} top={0} bottom={0} w="1px" bg="brand.accentBorder" />
+        <m.div
+          style={{
+            position: 'absolute', left: 0, top: 0, bottom: 0, width: 2,
+            background: brand.accent, transformOrigin: '50% 0', scaleY: progress,
+          }}
+        />
+        <Flex as="ol" direction="column" h="100%" m={0} p={0} sx={{ listStyle: 'none' }}>
+          {posts.map((post, i) => {
+            const on = i === active;
+            const date = markerDate(post.published_at);
+            return (
+              <Flex as="li" key={post.slug} flex="1 1 0" minH={0} maxH="44px">
+                <Flex
+                  as="button"
+                  type="button"
+                  onClick={() => onPick(i)}
+                  aria-label={`${date ? `${date.month} ${date.day}: ` : ''}${post.title}`}
+                  aria-current={on ? 'true' : undefined}
+                  title={post.title}
+                  data-group
+                  align="center"
+                  gap={3}
+                  w="100%"
+                  textAlign="left"
+                  color={on ? 'brand.accentText' : 'gray.600'}
+                  transition="color 0.3s ease"
+                  _hover={{ color: 'brand.accentText' }}
+                >
+                  <Box
+                    h="1px"
+                    w={on ? '34px' : '12px'}
+                    bg={on ? 'brand.accent' : 'brand.accentBorder'}
+                    transition="width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease"
+                    _groupHover={{ w: '34px', bg: 'brand.accent' }}
+                  />
+                  {(on || posts.length <= RAIL_LABELS_MAX) && (
+                    <Text
+                      fontFamily="heading"
+                      fontWeight={on ? '500' : '400'}
+                      fontSize={on ? '1.375rem' : '1rem'}
+                      lineHeight="1"
+                      whiteSpace="nowrap"
+                      transition="font-size 0.4s cubic-bezier(0.22, 1, 0.36, 1)"
+                    >
+                      {date ? `${date.month} ${date.day}` : 'Undated'}
+                    </Text>
+                  )}
+                </Flex>
+              </Flex>
+            );
+          })}
+        </Flex>
       </Box>
     </Flex>
   );
 }
 
-/**
- * A single post on the rail.
- *
- * This used to be a CENTRE-rail timeline with entries alternating left and
- * right at w="50%". That is the right shape for a company history or a CV
- * many short entries, where the alternation carries the eye. For six
- * photograph-led posts it meant half the page was blank on every row, by
- * construction, which is why the journal read as empty no matter how much the
- * spacing was tuned.
- *
- * The rail now runs down the left on every breakpoint and each entry takes the
- * full column, so the covers get roughly twice the width they had. The rail,
- * the dots and the year markers stay, that was the characterful part; the
- * alternation was the part costing half the canvas.
- */
-function TimelineEntry({ post }: { post: PostSummary }) {
-  const marked = markerDate(post.published_at);
-
-  return (
-    <Flex position="relative" align="stretch" zIndex={1}>
-      {/* A dated marker on the rail, not a 9px dot.
-          The dot said "something happened here"; it did not say WHEN, so the
-          rail read as decoration rather than a timeline. The day sits in the
-          disc and the month above it, the two together are what make the
-          spine legible as chronology while scrolling.
-
-          published_at is nullable, so a post without one falls back to a plain
-          dot rather than printing a wrong-but-plausible date. */}
-      <Flex
-        position="absolute"
-        top={0}
-        left="22px"
-        transform="translateX(-50%)"
-        direction="column"
-        align="center"
-        zIndex={2}
-      >
-        {marked ? (
-          <>
-            <Text
-              textStyle="metaCaption"
-              color="brand.accentText"
-              fontSize="micro"
-              letterSpacing="0.1em"
-              mr="-0.1em"
-              mb={1}
-              bg="white"
-              px={1}
-            >
-              {marked.month}
-            </Text>
-            <Flex
-              w={{ base: '34px', md: '38px' }}
-              h={{ base: '34px', md: '38px' }}
-              borderRadius="full"
-              bg="white"
-              border="1px solid"
-              borderColor="brand.accent"
-              align="center"
-              justify="center"
-            >
-              <Text
-                fontFamily="heading"
-                fontSize={{ base: '1rem', md: '1.125rem' }}
-                fontWeight="400"
-                lineHeight={1}
-                color="brand.accentText"
-              >
-                {marked.day}
-              </Text>
-            </Flex>
-          </>
-        ) : (
-          <Box
-            mt="18px"
-            w="9px"
-            h="9px"
-            borderRadius="full"
-            bg="brand.accent"
-            border="2px solid white"
-          />
-        )}
-      </Flex>
-
-      {/* pl clears the 44px marker with a gutter. */}
-      <Box w="100%" pl={{ base: '52px', md: '76px' }}>
-        <TimelineCard post={post} />
-      </Box>
-    </Flex>
-  );
-}
-/**
- * One post: a dense cluster of its photographs, then the words.
- *
- * This replaced an accordion. Each post ships FIVE photos in the list payload
- * and the card showed one, the other four sat behind a chevron, so a page
- * about photography displayed six photographs and a lot of cream.
- *
- * The reference site Alex keeps pointing at (jovanarikalo.com) is dense:
- * "minimal spacing between grid items, creating a dense, compact
- * presentation". That is the thing his does that ours did not. Six posts now
- * put thirty photographs on the page at a 2px gutter, which reads as one
- * composed block per post rather than a row of cards floating in space.
- *
- * The accordion is gone entirely. It existed to preview without navigating,
- * but the cluster IS the preview, and the whole block is one link to the post.
- */
-function TimelineCard({ post }: { post: PostSummary }) {
-  const photos = post.photos ?? [];
-  const lead = photos[0];
-  // Up to four supporting frames. Fewer is fine, the grid just gets shorter,
-  // and a post with a single photo still reads correctly as one image.
-  const rest = photos.slice(1, 5);
+function DateBar({ posts, active, progress, onPick }: DatesProps) {
+  const row = useRef<HTMLDivElement>(null);
+  // Keeps the current date in the middle. Scrolls the ROW, never the page.
+  useEffect(() => {
+    const el = row.current;
+    const item = el?.children[active] as HTMLElement | undefined;
+    if (!el || !item) return;
+    el.scrollTo({ left: item.offsetLeft - (el.clientWidth - item.offsetWidth) / 2, behavior: scrollBehavior() });
+  }, [active]);
 
   return (
     <Box
-      as={RouterLink}
-      to={`/journal/${post.slug}`}
-      display="block"
-      textDecoration="none"
-      // data-group, NOT role="group": this renders as an <a>, and an
-      // explicit ARIA role overrides the implicit link role, dropping every
-      // card out of a screen reader's links list. Chakra's _groupHover matches
-      // data-group just as well, the pattern already used elsewhere here.
-      data-group
-      _hover={{ textDecoration: 'none' }}
-      // The reader's chunk, started on intent rather than on click. A pointer
-      // arriving over a card (or a finger landing on one) precedes the
-      // navigation by long enough that the chunk is usually already there.
-      onPointerEnter={warmPostReader}
-      onPointerDown={warmPostReader}
+      as="nav"
+      aria-label="Posts by date"
+      display={{ base: 'block', lg: 'none' }}
+      position="sticky"
+      top={`${SITE_HEADER_H}px`}
+      zIndex={5}
+      bg="white"
     >
-      {/* The cluster. 2px gutters on purpose: at this spacing the photographs
-          read as one object, which is what stops the page feeling scattered. */}
-      {lead && (
-        <Flex
-          gap="2px"
-          mb={4}
-          align="stretch"
-          // Column on phones. Side by side, the four supporting frames would
-          // share the 38% left over from the lead, roughly 60px each on a
-          // 375px screen, which is a swatch rather than a photograph. Stacked,
-          // the lead runs full width and the rest become a strip beneath it at
-          // about 85px.
-          direction={{ base: 'column', md: 'row' }}
-        >
-          <Box
-            flex={{ base: '1 1 auto', md: rest.length ? '0 0 62%' : '1 1 100%' }}
-            overflow="hidden"
-            bg="gray.100"
-            sx={{ aspectRatio: '4 / 3' }}
-          >
-            <Image
-              src={thumbAt(lead.url, 800, true)}
-              srcSet={driveThumbSrcSet(lead.url, THUMB_WIDTHS, true)}
-              sizes={LEAD_SIZES}
-              alt={lead.alt ?? post.title}
-              w="100%"
-              h="100%"
-              objectFit="cover"
-              loading="lazy"
-              transition="transform 0.7s ease"
-              _groupHover={{ transform: 'scale(1.03)' }}
-            />
-          </Box>
-
-          {rest.length > 0 && (
-            <Grid
-              flex="1 1 auto"
-              // Full width on phones, and columns allowed to shrink below the
-              // photos' natural size. Without both, WebKit (Safari, and Chrome on
-              // iPhone) sized the strip from the images and its aspect ratio
-              // instead of the card: 600px wide in a 306px card, so the whole
-              // Journal page scrolled sideways on every iPhone (found 2026-12-14).
-              // Chrome on a computer fitted it either way.
-              w={{ base: '100%', md: 'auto' }}
-              minW={0}
-              // A strip across the bottom on phones, a block beside the lead
-              // from md up. On phones its height comes from the cells' 2:3.
-              templateColumns={{
-                base: `repeat(${rest.length}, minmax(0, 1fr))`,
-                md: rest.length > 2 ? 'repeat(2, 1fr)' : '1fr',
-              }}
-              gap="2px"
+      <Flex
+        ref={row}
+        position="relative"
+        h={`${DATE_BAR_H}px`}
+        px="42vw"
+        overflowX="auto"
+        sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, WebkitTapHighlightColor: 'transparent' }}
+      >
+        {posts.map((post, i) => {
+          const on = i === active;
+          const date = markerDate(post.published_at);
+          return (
+            <Box
+              key={post.slug}
+              as="button"
+              type="button"
+              flex="none"
+              px={3.5}
+              onClick={() => onPick(i)}
+              aria-label={`${date ? `${date.month} ${date.day}: ` : ''}${post.title}`}
+              aria-current={on ? 'true' : undefined}
+              fontFamily="heading"
+              fontSize={on ? '1.375rem' : '1.0625rem'}
+              fontWeight={on ? '500' : '400'}
+              lineHeight="1"
+              whiteSpace="nowrap"
+              color={on ? 'brand.accentText' : 'gray.600'}
+              transition="color 0.3s ease, font-size 0.3s ease"
             >
-              {rest.map((ph, i) => (
-                <Box
-                  key={i}
-                  overflow="hidden"
-                  bg="gray.100"
-                  minH={0}
-                  // On phones each frame is 2:3, the shape of the thumbnails,
-                  // which is the strip Chrome already drew: it sized the row
-                  // from the photos and ignored the old strip-level 16:3 ratio.
-                  // WebKit honoured that ratio instead and widened the strip to
-                  // 600px to keep it, which is what pushed the page sideways.
-                  // Stating the cell shape gives both engines the same 113px.
-                  sx={{ '@media (max-width: 47.99em)': { aspectRatio: '2 / 3' } }}
-                >
-                  {/* Hidden from assistive tech, not from sight. The list
-                      endpoint hands every supporting frame the post title as
-                      its alt, so a screen reader reading this link announced
-                      that title five times over. The lead frame and the h2
-                      below already name the link, and an aria-hidden subtree
-                      is left out of name-from-contents.
-
-                      alt itself stays exactly as it is: Chrome keys its
-                      broken-image painting on whether alt is empty, and an
-                      empty one would outline all four cells with a hairline
-                      border whenever Drive rate-limits the thumbnails. */}
-                  <Image
-                    src={thumbAt(ph.url, 800, true)}
-                    srcSet={driveThumbSrcSet(ph.url, THUMB_WIDTHS, true)}
-                    sizes={STRIP_SIZES}
-                    alt={ph.alt ?? ''}
-                    aria-hidden="true"
-                    w="100%"
-                    h="100%"
-                    objectFit="cover"
-                    loading="lazy"
-                    transition="transform 0.7s ease"
-                    _groupHover={{ transform: 'scale(1.03)' }}
-                  />
-                </Box>
-              ))}
-            </Grid>
-          )}
-        </Flex>
-      )}
-
-      {/* The words sit under the pictures, held to a readable measure rather
-          than stretching the full width of the cluster. */}
-      {/* Full width of the cluster, and it has been narrowed twice before:
-          first to a 46ch reading measure, then to the lead frame's 62%. Both
-          still stopped short of the photographs above, which is what reads as
-          an arbitrary cut. Measured on the live page: the cluster is 924px at
-          every viewport from 1280 up, and at 62% the text ran 573px, which put
-          a long title onto two lines with an orphan while a third of the row
-          sat empty beside it.
-
-          The reading-measure objection is real but does not apply here. 924px
-          is about 116 characters per line, past the comfortable 45-75, EXCEPT
-          that every excerpt in the database is 160-166 characters, so it sets
-          as one or two lines rather than a paragraph. A teaser is scanned, not
-          read. If excerpts ever get long, this is the first thing to revisit. */}
-      <Box maxW="100%">
-        {post.session_type && (
-          <Text textStyle="metaCaption" color="brand.accentText" mb={1.5}>
-            {post.session_type}
-          </Text>
-        )}
-
-        <Text
-          as="h2"
-          textStyle="cardTitle"
-          m={0}
-          mb={2}
-          transition="color 0.3s"
-          _groupHover={{ color: 'brand.accentText' }}
-        >
-          {post.title}
-        </Text>
-
-        {/* No clamp on the excerpt. Every one in the database is 126-151
-            characters, which fits in two or three lines at this measure, the
-            ellipsis was truncating text that had room to finish. */}
-        {post.excerpt && (
-          <Text textStyle="bodyCopy" mb={3}>
-            {post.excerpt}
-          </Text>
-        )}
-
-        {/* Reads as the whole block's affordance, not a link inside it.
-            On a pointer device it is driven by _groupHover on the card
-            wrapper, so hovering the photographs, or the title, or anywhere
-            else in the entry, slides the arrow in and draws the rule. The
-            movement is what says the whole block is the target.
-            
-            TOUCH HAS NO HOVER, so that reveal never fires on a phone, which
-            is exactly where the large tap target matters most. Under
-            (hover: none) the arrow and rule are simply drawn at rest instead
-same affordance, no interaction needed to see it. Querying hover
-            capability rather than width is the point: a small laptop window
-            still gets the animation, a large tablet still gets the static
-            version. */}
-        <Flex
-          align="center"
-          gap={2}
-          color="brand.accentText"
-          transition="gap 0.3s ease"
-          _groupHover={{ gap: 3 }}
-          sx={{ '@media (hover: none)': { gap: 'var(--chakra-space-3)' } }}
-        >
-          <Text textStyle="ctaLabel">Read the post</Text>
-          <Box
-            h="1px"
-            bg="currentColor"
-            w={0}
-            opacity={0.5}
-            transition="width 0.35s ease, opacity 0.35s ease"
-            _groupHover={{ w: '38px', opacity: 1 }}
-            sx={{ '@media (hover: none)': { width: '28px', opacity: 1 } }}
-          />
-          <Box
-            as="span"
-            fontSize="note"
-            lineHeight={1}
-            transform="translateX(-4px)"
-            opacity={0}
-            transition="transform 0.35s ease, opacity 0.35s ease"
-            _groupHover={{ transform: 'translateX(0)', opacity: 1 }}
-            sx={{ '@media (hover: none)': { transform: 'translateX(0)', opacity: 1 } }}
-            aria-hidden
-          >
-            →
-          </Box>
-        </Flex>
+              {date ? `${date.month} ${date.day}` : 'Undated'}
+            </Box>
+          );
+        })}
+      </Flex>
+      <Box position="relative" h="2px" bg="brand.surfaceSunken">
+        <m.div style={{ position: 'absolute', inset: 0, background: brand.accent, transformOrigin: '0 50%', scaleX: progress }} />
       </Box>
+    </Box>
+  );
+}
+
+/**
+ * One post: its photograph, with its date and its words on it.
+ *
+ * While it is the one on screen it turns through the rest of the post's
+ * photographs by itself. On a computer the five small frames in the corner pick
+ * one; on a phone the five short lines across the top show where it is up to.
+ * The other four are only fetched once the post has been on screen.
+ */
+function Entry({ post, index, active }: { post: PostSummary; index: number; active: boolean }) {
+  const photos = (post.photos ?? []).slice(0, 5);
+  const [shown, setShown] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const date = markerDate(post.published_at);
+  const label = post.session_type === 'article' ? 'Advice' : post.session_type;
+
+  useEffect(() => {
+    if (active) setSeen(true);
+    else {
+      setShown(0);
+      setHeld(false);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || held || photos.length < 2 || prefersReducedMotion()) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) setShown((n) => (n + 1) % photos.length);
+    }, STAGE_MS);
+    return () => window.clearInterval(id);
+  }, [active, held, photos.length]);
+
+  return (
+    <Box
+      as="article"
+      id={entryId(post.slug)}
+      data-index={index}
+      data-group
+      position="relative"
+      h={{ base: `max(440px, calc(100svh - ${SITE_HEADER_H + DATE_BAR_H + 64}px))`, lg: `clamp(520px, calc(100svh - ${SITE_HEADER_H + 64}px), 980px)` }}
+      overflow="hidden"
+      bg="#2b2520"
+      color="white"
+    >
+      {photos.map((photo, i) =>
+        i === 0 || seen ? (
+          <Image
+            key={photo.url}
+            src={thumbAt(photo.url, 800, true)}
+            srcSet={driveThumbSrcSet(photo.url, STAGE_WIDTHS, true)}
+            sizes={STAGE_SIZES}
+            // The endpoint gives every frame the post's title as its alt, and
+            // the heading already says it, so only the first one speaks.
+            alt={i === 0 ? photo.alt ?? '' : ''}
+            aria-hidden={i === 0 ? undefined : true}
+            loading={i === 0 ? 'lazy' : undefined}
+            decoding="async"
+            position="absolute"
+            inset={0}
+            w="100%"
+            h="100%"
+            objectFit="cover"
+            objectPosition="center 24%"
+            opacity={i === shown ? 1 : 0}
+            transform={active && i === shown ? 'scale(1.05)' : 'none'}
+            transition="opacity 1s ease, transform 6s cubic-bezier(0.22, 1, 0.36, 1)"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.visibility = 'hidden';
+            }}
+          />
+        ) : null,
+      )}
+      <Box position="absolute" inset={{ base: '30% 0 0', lg: '34% 0 0' }} bg={FOOT_SHADE} pointerEvents="none" />
+      <Box
+        position="absolute"
+        inset="0 0 auto"
+        h="190px"
+        bg="linear-gradient(180deg, rgba(12,9,5,0.5) 0%, rgba(12,9,5,0.28) 50%, rgba(12,9,5,0) 100%)"
+        pointerEvents="none"
+      />
+
+      {/* The whole photograph is the link; the small frames sit above it. */}
+      <Flex
+        as={RouterLink}
+        to={`/journal/${post.slug}`}
+        onPointerEnter={warmPostReader}
+        onPointerDown={warmPostReader}
+        position="absolute"
+        inset={0}
+        direction="column"
+        justify="space-between"
+        px={{ base: 5, md: 10, xl: 14 }}
+        pt={{ base: 8, md: 10 }}
+        pb={{ base: 8, md: 10, xl: 12 }}
+        textShadow={FOOT_TEXT_SHADOW}
+        _hover={{ textDecoration: 'none' }}
+        _focusVisible={{ outline: '2px solid white', outlineOffset: '-8px' }}
+        sx={{ WebkitTapHighlightColor: 'transparent' }}
+      >
+        <Box as="time" dateTime={post.published_at ?? undefined} display="block">
+          {date && (
+            <>
+              <Text fontFamily="heading" fontWeight="300" fontSize={{ base: '4rem', md: '6rem' }} lineHeight="0.82">
+                {date.day}
+              </Text>
+              <Text textStyle="eyebrow" color="white" mt={{ base: 3, md: 4 }}>
+                {date.longMonth}
+              </Text>
+            </>
+          )}
+        </Box>
+        <Box maxW={{ base: '100%', lg: 'calc(100% - 330px)' }}>
+          {label && <Text textStyle="eyebrow" color="brand.accentSoft" mb={3}>{label}</Text>}
+          <Text as="h2" textStyle="contentTitle" color="white" m={0} maxW="24ch" sx={{ textWrap: 'balance' }}>
+            {post.title}
+          </Text>
+          {post.excerpt && (
+            <Text textStyle="bodyCopy" color="whiteAlpha.900" mt={3} maxW="58ch" noOfLines={{ base: 2, md: 3 }}>
+              {post.excerpt}
+            </Text>
+          )}
+          <Flex align="center" gap={3} mt={{ base: 4, md: 5 }}>
+            <Text textStyle="ctaLabel">Read the post</Text>
+            <Icon as={FaArrowRight} boxSize={3} color="brand.accentSoft" transition="transform 0.3s ease" _groupHover={{ transform: 'translateX(5px)' }} />
+          </Flex>
+        </Box>
+      </Flex>
+
+      {photos.length > 1 && (
+        <>
+          <Flex display={{ base: 'flex', lg: 'none' }} position="absolute" top={3} left={5} right={5} gap={1.5} aria-hidden pointerEvents="none">
+            {photos.map((photo, i) => (
+              <Box key={photo.url} flex="1" h="2px" bg={i === shown ? 'white' : 'whiteAlpha.500'} transition="background 0.4s ease" />
+            ))}
+          </Flex>
+          <Flex
+            display={{ base: 'none', lg: 'flex' }}
+            position="absolute"
+            right={{ lg: 10, xl: 14 }}
+            bottom={{ lg: 10, xl: 12 }}
+            gap="6px"
+            onMouseLeave={() => setHeld(false)}
+          >
+            {photos.map((photo, i) => (
+              <Box
+                key={photo.url}
+                as="button"
+                type="button"
+                aria-label={`Show photo ${i + 1} of ${photos.length}`}
+                aria-pressed={i === shown}
+                onMouseEnter={() => {
+                  setSeen(true);
+                  setHeld(true);
+                  setShown(i);
+                }}
+                onClick={() => {
+                  setSeen(true);
+                  setHeld(true);
+                  setShown(i);
+                }}
+                w="54px"
+                h="76px"
+                overflow="hidden"
+                opacity={i === shown ? 1 : 0.72}
+                outline="1px solid"
+                outlineColor={i === shown ? 'white' : 'whiteAlpha.500'}
+                transition="opacity 0.3s ease, outline-color 0.3s ease"
+              >
+                <Image src={thumbAt(photo.url, 200, true)} alt="" loading="lazy" w="100%" h="100%" objectFit="cover" />
+              </Box>
+            ))}
+          </Flex>
+        </>
+      )}
     </Box>
   );
 }
@@ -688,35 +642,20 @@ function ErrorState({ message }: { message: string }) {
 // ── helpers ────────────────────────────────────────────────
 
 /**
- * Group posts by year, preserving newest-first order within each
- * year (posts come in sorted DESC from the endpoint).
- */
-function groupByYear(posts: PostSummary[]): Array<[number, PostSummary[]]> {
-  const map = new Map<number, PostSummary[]>();
-  for (const p of posts) {
-    const year = new Date(p.published_at).getFullYear();
-    if (!Number.isFinite(year)) continue;
-    if (!map.has(year)) map.set(year, []);
-    map.get(year)!.push(p);
-  }
-  // Years descending, newest year first.
-  return [...map.entries()].sort((a, b) => b[0] - a[0]);
-}
-
-/**
- * The rail marker's month and day.
+ * A post's date, for the dates and the photograph.
  *
  * journal_posts.published_at is NULLABLE. `new Date(null)` is the epoch rather
  * than Invalid Date, so an unset date would quietly render "JAN / 1", a wrong
  * answer that looks like a right one. Both return null instead, and the marker
- * falls back to a plain dot.
+ * says Undated.
  */
-function markerDate(iso: string | null | undefined): { month: string; day: string } | null {
+function markerDate(iso: string | null | undefined): { month: string; longMonth: string; day: string } | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return {
-    month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    month: d.toLocaleDateString('en-US', { month: 'short' }),
+    longMonth: d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
     day: String(d.getDate()),
   };
 }
