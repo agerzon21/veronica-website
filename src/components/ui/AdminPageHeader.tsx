@@ -1,6 +1,6 @@
+import { LineRefresh } from '../../icons/adminLine';
 import { Box, Flex, HStack, Text } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
-import FaSyncAlt from '../../icons/fa/FaSyncAlt';
 import AdminBackButton from './AdminBackButton';
 import AdminIconButton from './AdminIconButton';
 
@@ -23,8 +23,8 @@ interface Props {
  */
 const AdminPageHeader = ({ title, sub, onBack, backLabel, onRefresh, refreshLabel, children }: Props) => {
   return (
-  // Wraps before it breaks a word: "Сообщения" beside three controls on a phone.
-  <Flex align="center" justify="space-between" flexWrap="wrap" columnGap={3} rowGap={2} mb={{ base: 4, md: 6 }}>
+  // Wraps before it breaks a word.
+  <Flex align="center" justify="space-between" flexWrap="wrap" columnGap={3} rowGap={2} mb={{ base: 5, md: 7 }}>
     <Flex align={sub ? 'flex-start' : 'center'} gap={{ base: 0, md: 2 }} flex="1 1 0" minW="min-content">
       {onBack && (
         // The button pulls itself 8px left to line its chevron up; this is what it pulls against.
@@ -37,7 +37,7 @@ const AdminPageHeader = ({ title, sub, onBack, backLabel, onRefresh, refreshLabe
           {title}
         </Text>
         {sub && (
-          <Text fontSize="sm" color="gray.500" mt={0.5}>
+          <Text fontSize="sm" color="gray.500" mt={1}>
             {sub}
           </Text>
         )}
@@ -45,7 +45,7 @@ const AdminPageHeader = ({ title, sub, onBack, backLabel, onRefresh, refreshLabe
     </Flex>
     {(children || onRefresh) && (
       <HStack spacing={{ base: 1, md: 2 }} flexShrink={0}>
-        {onRefresh && <AdminIconButton icon={FaSyncAlt} label={refreshLabel || 'Refresh'} onClick={onRefresh} />}
+        {onRefresh && <AdminIconButton icon={LineRefresh} iconSize={5} label={refreshLabel || 'Refresh'} onClick={onRefresh} />}
         {children}
       </HStack>
     )}

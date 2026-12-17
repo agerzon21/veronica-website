@@ -1,15 +1,14 @@
+import { LineDownload, LineTrash } from '../icons/adminLine';
 import {
   Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Textarea, Select, Stack,
 } from '@chakra-ui/react';
 import { useEffect, useState, type ReactNode } from 'react';
-import FaDownload from '../icons/fa/FaDownload';
 import FaCalendarAlt from '../icons/fa/FaCalendarAlt';
 import FaCamera from '../icons/fa/FaCamera';
 import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaEnvelope from '../icons/fa/FaEnvelope';
 import FaMapMarkerAlt from '../icons/fa/FaMapMarkerAlt';
 import FaReply from '../icons/fa/FaReply';
-import FaTrash from '../icons/fa/FaTrash';
 import FaUser from '../icons/fa/FaUser';
 import CTAButton from './ui/CTAButton';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
@@ -229,7 +228,7 @@ const AdminLeads = ({ adminPassword, adminLevel }: Props) => {
         onRefresh={loadItems}
         refreshLabel={t.leads.refreshAria}
       >
-        <AdminIconButton icon={FaDownload} label={t.leads.exportAria}
+        <AdminIconButton icon={LineDownload} label={t.leads.exportAria}
             onClick={() => exportCsv(items ?? [])}
             isDisabled={!items || items.length === 0} />
       </AdminPageHeader>
@@ -346,29 +345,9 @@ function LeadCard({
             <StatusBadge status={row.status} />
           </HStack>
 
-          <HStack spacing={2} wrap="wrap" fontSize="xs" color="gray.500" fontWeight="400">
-            <Text>{row.email}</Text>
-            {row.shoot_type && (
-              <>
-                <Text>·</Text>
-                <Text>{row.shoot_type}</Text>
-              </>
-            )}
-            {/* Name only here. The full string carries coverage and price,
-                which would swamp a one-line summary; the drawer shows it whole. */}
-            {row.package && (
-              <>
-                <Text>·</Text>
-                <Text>{row.package.split(';')[0]}</Text>
-              </>
-            )}
-            {row.preferred_date && (
-              <>
-                <Text>·</Text>
-                <Text>{formatDate(row.preferred_date, lang)}</Text>
-              </>
-            )}
-          </HStack>
+          <Text fontSize="xs" color="gray.500" overflowWrap="anywhere">
+            {[row.email, row.shoot_type, row.package?.split(';')[0], row.preferred_date && formatDate(row.preferred_date, lang)].filter(Boolean).join(' · ')}
+          </Text>
 
           {messagePreview && (
             <Text
@@ -384,7 +363,7 @@ function LeadCard({
           )}
 
           <Text fontSize="xs" color="gray.500" fontWeight="400" pt={0.5}>
-            {formatRelative(row.created_at)}
+            {formatRelative(row.created_at, lang)}
           </Text>
         </VStack>
 
@@ -717,7 +696,7 @@ function LeadEditorModal({
             </Text>
             <CTAButton
               onClick={onRequestDelete}
-              icon={FaTrash}
+              icon={LineTrash}
               variant="outline"
               size="sm"
               isDisabled={saving}
@@ -895,19 +874,19 @@ function formatDateTime(iso: string): string {
 // Coarse-grained relative time. Precise-to-the-minute isn't the point on
 // a lead card, "3 days ago" vs "2 days ago" is enough. For anything
 // older than a month we show the actual date instead.
-function formatRelative(iso: string): string {
+function formatRelative(iso: string, lang: AdminLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const nowMs = Date.now();
   const diff = Math.max(0, nowMs - d.getTime());
   const min = Math.floor(diff / 60_000);
-  if (min < 1) return 'Just now';
-  if (min < 60) return `${min} min ago`;
+  const rel = new Intl.RelativeTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { numeric: 'auto' });
+  if (min < 60) return rel.format(-min, 'minute');
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} ${hr === 1 ? 'hr' : 'hrs'} ago`;
+  if (hr < 24) return rel.format(-hr, 'hour');
   const day = Math.floor(hr / 24);
-  if (day < 30) return `${day} ${day === 1 ? 'day' : 'days'} ago`;
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  if (day < 30) return rel.format(-day, 'day');
+  return formatDate(iso, lang);
 }
 
 function buildMailto(lead: LeadRow): string {

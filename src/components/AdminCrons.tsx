@@ -1,10 +1,10 @@
+import { LineClock } from '../icons/adminLine';
 import {
   Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Collapse,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaChevronUp from '../icons/fa/FaChevronUp';
-import FaClock from '../icons/fa/FaClock';
 import FaPlay from '../icons/fa/FaPlay';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -344,7 +344,7 @@ function CronCard({
           justify="center"
           flexShrink={0}
         >
-          <Icon as={FaClock} boxSize={4} />
+          <Icon as={LineClock} boxSize={4} />
         </Flex>
 
         <VStack align="flex-start" spacing={1} flex={1} minW={0}>
@@ -635,7 +635,7 @@ function EmptyState() {
       borderRadius="sm"
     >
       <VStack spacing={3} maxW="480px" mx="auto">
-        <Icon as={FaClock} boxSize={8} color="gray.400" />
+        <Icon as={LineClock} boxSize={8} color="gray.400" />
         <Text as="h2" textStyle="adminSection" m={0}>
           {t.crons.emptyTitle}
         </Text>

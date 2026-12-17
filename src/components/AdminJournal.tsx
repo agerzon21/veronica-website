@@ -1,10 +1,8 @@
+import { LineOut, LinePen, LinePlus } from '../icons/adminLine';
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, } from '@chakra-ui/react';
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, } from '@chakra-ui/react';
 import { useEffect, useState, type MouseEvent } from 'react';
 import FaBookOpen from '../icons/fa/FaBookOpen';
-import FaEdit from '../icons/fa/FaEdit';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaPlus from '../icons/fa/FaPlus';
 import CTAButton from './ui/CTAButton';
 import RebuildSiteButton from './ui/RebuildSiteButton';
 import AdminJournalEditor from './AdminJournalEditor';
@@ -117,7 +115,7 @@ const AdminJournal = ({ adminPassword, adminLevel }: Props) => {
       >
         <CTAButton
             onClick={() => setView({ kind: 'editor', id: null })}
-            icon={FaPlus}
+            icon={LinePlus}
             variant="solid"
             size="sm"
           >
@@ -172,9 +170,9 @@ function PostRow({
   post: JournalPostSummary;
   onEdit: () => void;
 }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
   const formatDate = (iso: string): string =>
-    new Date(iso).toLocaleDateString('en-US', {
+    new Date(iso).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -256,29 +254,28 @@ function PostRow({
           fontSize={{ base: 'sm', md: 'md' }}
           fontWeight="500"
           color="gray.800"
-          noOfLines={1}
+          noOfLines={2}
           w="100%"
         >
           {post.title}
         </Text>
         {post.excerpt && (
-          <Text fontSize="xs" color="gray.500" fontWeight="400" noOfLines={1} w="100%">
+          <Text fontSize="xs" color="gray.500" fontWeight="400" noOfLines={1} w="100%" display={{ base: 'none', md: '-webkit-box' }}>
             {post.excerpt}
           </Text>
         )}
         {/* Wrap (not HStack) so on narrow mobile the "Photos linked · Updated…"
             bits break to a second line instead of overflowing the card */}
-        <Wrap spacing={3} color="gray.500" fontWeight="400">
-          <Text fontSize={{ base: 'xs', md: '2xs' }} color={post.drive_folder_url ? 'gray.500' : 'orange.600'}>
+        <Flex wrap="wrap" columnGap={3} rowGap={0.5} color="gray.500">
+          <Text fontSize="xs" color={post.drive_folder_url ? 'gray.500' : 'orange.600'}>
             {post.drive_folder_url ? t.journal.photosLinked : t.journal.noPhotosYet}
           </Text>
-          <Text fontSize={{ base: 'xs', md: '2xs' }}>·</Text>
-          <Text fontSize={{ base: 'xs', md: '2xs' }}>
+          <Text fontSize="xs">
             {post.status === 'published' && post.published_at
               ? t.journal.publishedOn(formatDate(post.published_at))
               : t.journal.updatedOn(formatDate(post.updated_at))}
           </Text>
-        </Wrap>
+        </Flex>
       </VStack>
 
       {/* Actions, the whole card triggers Edit, so:
@@ -305,11 +302,11 @@ function PostRow({
             py={1}
             sx={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            <Icon as={FaExternalLinkAlt} boxSize={3.5} />
+            <Icon as={LineOut} boxSize={4} />
           </Box>
         )}
         <Box display={{ base: 'none', md: 'inline-flex' }}>
-          <CTAButton onClick={onEdit} icon={FaEdit} variant="outline" size="sm">
+          <CTAButton onClick={onEdit} icon={LinePen} variant="outline" size="sm">
             {t.common.edit}
           </CTAButton>
         </Box>
@@ -364,7 +361,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       <Text fontSize="sm" color="gray.500" fontWeight="400" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
         {t.journal.emptyDescription}
       </Text>
-      <CTAButton onClick={onNew} icon={FaPlus} variant="solid" size="sm">
+      <CTAButton onClick={onNew} icon={LinePlus} variant="solid" size="sm">
         {t.journal.newPost}
       </CTAButton>
     </Box>

@@ -1,12 +1,11 @@
-import { Box, VStack, HStack, Stack, Text, Flex, Icon, Badge, IconButton, useToast } from '@chakra-ui/react';
+import { LineOut, LineRefresh } from '../icons/adminLine';
+import { Box, Grid, VStack, HStack, Stack, Text, Flex, Icon, Badge, IconButton, useToast } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaCopy from '../icons/fa/FaCopy';
 import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaInstagram from '../icons/fa/FaInstagram';
 import FaWhatsapp from '../icons/fa/FaWhatsapp';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
 import FaTerminal from '../icons/fa/FaTerminal';
 import CTAButton from './ui/CTAButton';
 import RebuildSiteButton from './ui/RebuildSiteButton';
@@ -47,13 +46,15 @@ const AdminIntegrations = ({ adminPassword }: Props) => {
 
       {/* The sales tax cards moved to Menu, Taxes (AdminTax.tsx). One line
           here so the old place still points at the new one. */}
-      <Text fontSize="sm" color="gray.500" mt={4}>
+      <Text fontSize="sm" color="gray.500" mb={5}>
         {t.integrations.taxMoved}
       </Text>
-      <InstagramCard adminPassword={adminPassword} />
-      <WhatsAppCard adminPassword={adminPassword} />
-      <RebuildCard adminPassword={adminPassword} />
-      <ConfigHealthCard adminPassword={adminPassword} />
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }} gap={5} alignItems="start" sx={{ '& > *': { maxW: 'none', mt: 0, mb: 0, minW: 0 } }}>
+        <InstagramCard adminPassword={adminPassword} />
+        <WhatsAppCard adminPassword={adminPassword} />
+        <RebuildCard adminPassword={adminPassword} />
+        <ConfigHealthCard adminPassword={adminPassword} />
+      </Grid>
     </Box>
   );
 };
@@ -171,7 +172,7 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
   );
 
   return (
-    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 5, md: 7 }} maxW="720px" mt={4}>
+    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 5, md: 7 }}>
       <Flex align="center" justify="space-between" mb={4} wrap="wrap" gap={3}>
         <HStack spacing={3}>
           <Flex
@@ -197,7 +198,7 @@ function WhatsAppCard({ adminPassword }: { adminPassword: string }) {
               {badge.label}
             </Badge>
           )}
-          <AdminIconButton icon={FaSyncAlt} label={t.integrations.whatsappRefreshAria} iconSize={3}
+          <AdminIconButton icon={LineRefresh} label={t.integrations.whatsappRefreshAria} iconSize={5}
             isLoading={loading}
             onClick={() => void load()}
           />
@@ -331,8 +332,6 @@ function RebuildCard({ adminPassword }: { adminPassword: string }) {
       borderColor="gray.200"
       borderRadius="sm"
       p={{ base: 5, md: 7 }}
-      maxW="720px"
-      mt={6}
     >
       <Text as="h2" textStyle="adminSection" mb={4} mt={0}>
         {t.rebuild.title}
@@ -465,7 +464,7 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
         : t.integrations.configOptional;
 
   return (
-    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 4, md: 6 }} mt={4}>
+    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 4, md: 6 }}>
       <Flex justify="space-between" align="flex-start" gap={3} mb={2}>
         <Box minW={0}>
           <HStack spacing={2} mb={1} flexWrap="wrap">
@@ -602,7 +601,7 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
             </Box>
           )}
         </Box>
-        <AdminIconButton icon={FaSyncAlt} label={t.integrations.configRefreshAria} iconSize={3.5}
+        <AdminIconButton icon={LineRefresh} label={t.integrations.configRefreshAria} iconSize={5}
           onClick={load}
         />
       </Flex>
@@ -669,7 +668,7 @@ function ConfigHealthCard({ adminPassword }: { adminPassword: string }) {
             </CTAButton>
             {broken.length > 0 && (
               <CTAButton
-                variant="outline" size="sm" icon={FaExternalLinkAlt}
+                variant="outline" size="sm" icon={LineOut}
                 href={VERCEL_ENV_LINK} newTab
               >
                 Vercel
@@ -783,7 +782,6 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
       borderColor="gray.200"
       borderRadius="sm"
       p={{ base: 5, md: 7 }}
-      maxW="720px"
     >
       {/* Card header, Instagram icon + label + live status badge */}
       <Flex align="center" justify="space-between" mb={5} wrap="wrap" gap={3}>
@@ -941,7 +939,7 @@ function InstagramCard({ adminPassword }: { adminPassword: string }) {
           href={VERCEL_ENV_LINK}
           newTab
           wrapText
-          icon={FaExternalLinkAlt}
+          icon={LineOut}
           variant="outline"
           size="sm"
           fullWidth={{ base: true, md: false }}

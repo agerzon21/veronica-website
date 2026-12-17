@@ -162,13 +162,11 @@ const HeroFacts = () => {
 };
 
 /**
- * The three small photos on each button. They come from the wedding collage
- * Drive folder: its portrait frames were the only ones that fit the 2:3 slots
- * without heavy cropping, and the twelve were then chosen by eye
- * (2026-09-17). Local files, 96x144, so the buttons do not wait on Drive.
+ * The three small photos on each button, 192x288, cut from photographs in the
+ * public gallery. Small files of their own, so the buttons wait on nothing.
  */
 const tabThumbs = (key: 'work' | 'journal' | 'wedding' | 'book') =>
-  [1, 2, 3].map((n) => `/assets/photos/site/about-tabs/about-tab-${key}-${n}.webp`);
+  [1, 2, 3].map((n) => `/assets/photos/site/about-tabs/fan-${key}-${n}.webp`);
 
 /** Two rows of her work, none of it twice. The list is the sign-in wall's. */
 const ROW_ONE = wall.photos.slice(0, 11);
@@ -182,7 +180,7 @@ const Label = ({ children, centred = false }: { children: string; centred?: bool
 );
 
 const Tab = ({ to, set, children }: { to: string; set: Parameters<typeof tabThumbs>[0]; children: string }) => (
-  <Box w="100%" maxW="460px" mt={8}>
+  <Box w="100%" maxW={{ base: '400px', md: '520px' }} mt={{ base: 10, md: 12 }}>
     <CTAButton to={to} variant="photoTab" thumbs={tabThumbs(set)}>{children}</CTAButton>
   </Box>
 );

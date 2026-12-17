@@ -13,12 +13,12 @@
  * PA Revenue and Scranton's own pages, for the person who files.
  */
 
+import { LineOut } from '../icons/adminLine';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Box, Flex, Icon, ListItem, Spinner, Text, UnorderedList, VStack } from '@chakra-ui/react';
 import CTAButton from './ui/CTAButton';
 import { useAdminLang } from '../i18n/admin';
 import FaCheck from '../icons/fa/FaCheck';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import { SalesTaxLicenseCard, SalesTaxReportCard } from './AdminTaxCards';
 import { TAX_DEADLINES, daysBetween, deadlineIsDone, easternToday, type TaxDeadline } from '../data/tax-calendar';
 import { TAX_GUIDE } from '../data/tax-guide';
@@ -121,7 +121,7 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
   const listRunsOut = daysBetween(today, lastListed) < 120;
 
   return (
-    <Box maxW="860px" mx="auto">
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '54rem' } }}>
       <AdminPageHeader
         title={t.tax.tabTitle}
         sub={t.tax.subtitle}
@@ -221,7 +221,7 @@ export default function AdminTax({ adminPassword }: { adminPassword: string }) {
               {sec.links && sec.links.length > 0 && (
                 <Flex gap={2} flexWrap="wrap" mt={3}>
                   {sec.links.map((l) => (
-                    <CTAButton key={l.href} href={l.href} variant="outline" size="sm" icon={FaExternalLinkAlt} wrapText fullWidth={{ base: true, sm: false }}>
+                    <CTAButton key={l.href} href={l.href} variant="outline" size="sm" icon={LineOut} wrapText fullWidth={{ base: true, sm: false }}>
                       {pick(l.label)}
                     </CTAButton>
                   ))}
@@ -279,7 +279,7 @@ function DeadlineRow({
       )}
       <Flex gap={2} mt={2} flexWrap="wrap" align="center">
         {d.link && (
-          <CTAButton href={d.link.href} variant="outline" size="sm" icon={FaExternalLinkAlt}>
+          <CTAButton href={d.link.href} variant="outline" size="sm" icon={LineOut}>
             {d.link.label[lang]}
           </CTAButton>
         )}

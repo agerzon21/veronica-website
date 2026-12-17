@@ -2,6 +2,7 @@ import ToastHost from '../components/ui/ToastHost';
 import { Box, Flex, Icon, Image, Spinner, Text, useBreakpointValue } from '@chakra-ui/react';
 import { m, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
+import { FirstScreenCue } from '../components/ui/ScrollCue';
 import PhotoHero from '../components/ui/PhotoHero';
 import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
@@ -181,6 +182,7 @@ function JournalIndex() {
         title="Behind the lens"
         lead="Stories from recent sessions, and the occasional thought about photographing people."
       />
+      <FirstScreenCue />
 
       <Box bg="white" minH="100vh">
         {error ? (

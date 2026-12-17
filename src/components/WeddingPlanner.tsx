@@ -298,7 +298,7 @@ const WeddingPlanner = ({ photoFor }: { photoFor: (packageName: string) => { pac
             />
           </Box>
 
-          <Flex as="label" htmlFor={`${ids}-second`} justify="space-between" align="center" gap={4} cursor={quote.secondPrice ? 'pointer' : 'default'}>
+          <Flex as="label" htmlFor={`${ids}-second`} justify="space-between" align="center" gap={4} cursor={quote.secondPrice ? 'pointer' : 'default'} userSelect="none" sx={{ WebkitTapHighlightColor: 'transparent', WebkitTouchCallout: 'none' }}>
             <Box>
               <Text textStyle="fieldLabel">Second photographer</Text>
               <Text as="div" fontSize="sm" color="gray.600" mt={0.5}>
@@ -311,7 +311,12 @@ const WeddingPlanner = ({ photoFor }: { photoFor: (packageName: string) => { pac
               isChecked={withSecond}
               isDisabled={!quote.secondPrice}
               onChange={(e) => setSecond(e.target.checked)}
-              sx={{ '.chakra-switch__track[data-checked]': { bg: 'brand.chosen' } }}
+              sx={{
+                WebkitTapHighlightColor: 'transparent',
+                '.chakra-switch__track[data-checked]': { bg: 'brand.chosen' },
+                // The ring is for the keyboard only; a click or a tap draws nothing around it.
+                '.chakra-switch__track[data-focus]:not([data-focus-visible])': { boxShadow: 'none' },
+              }}
             />
           </Flex>
 

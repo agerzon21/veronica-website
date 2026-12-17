@@ -1,0 +1,294 @@
+import { Box, Flex, Grid, Icon, SimpleGrid, Text } from '@chakra-ui/react';
+import { useState } from 'react';
+import { LineArrow, LineCheck, LineMoney, LinePen, LinePhotos } from '../icons/adminLine';
+import { useAdminLang } from '../i18n/admin';
+import CTAButton from './ui/CTAButton';
+import AdminPageHeader from './ui/AdminPageHeader';
+import { PhonePlus } from './AdminNav';
+import { todoAmount, todoItems, useFollowUp, type TodoItem } from './adminFollowUps';
+import {
+  balanceOf, countFilters, eventDayUtc, formatDate, formatMoney, isSetAside, relativeDay, todayDayUtc,
+  type ActionReason, type AdminPortalSummary, type ClientFilter,
+} from './adminClients';
+import type { ConversationSummary } from './AdminMessages';
+
+/**
+ * The page the admin opens on: what is waiting, with the one button that deals
+ * with it, then who wrote, then what is coming. Anything else is a page away.
+ */
+interface Props {
+  portals: AdminPortalSummary[];
+  /** Unread threads, newest first. Null until the first answer. */
+  unread: ConversationSummary[] | null;
+  onOpenPortal: (id: string) => void;
+  onOpenConversation: (id: string) => void;
+  onOpenMessages: () => void;
+  onOpenCalendar: () => void;
+  onOpenClients: (filter: ClientFilter) => void;
+  onFollowUp: (portalId: string, prompt: string) => Promise<void> | void;
+  onNewClient: () => void;
+}
+
+const ICONS: Record<ActionReason, React.ElementType> = { deposit: LineMoney, balance: LineMoney, unsigned: LinePen, deliver: LinePhotos };
+/** Rows before "Show more": a long list is a wall, not a plan. */
+const FIRST_ROWS = 6;
+
+const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenMessages, onOpenCalendar, onOpenClients, onFollowUp, onNewClient }: Props) => {
+  const { t, lang } = useAdminLang();
+  const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = t.auth[hour < 12 ? 'goodMorning' : hour < 18 ? 'goodAfternoon' : 'goodEvening'];
+  const date = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  const todo = todoItems(portals);
+  const waiting = todo.filter((i) => !i.done).length;
+  const [all, setAll] = useState(false);
+  const shown = all ? todo : todo.slice(0, FIRST_ROWS);
+  const { busy, start } = useFollowUp(portals, onFollowUp);
+
+  const today = todayDayUtc();
+  const ahead = portals
+    .filter((p) => !isSetAside(p) && (eventDayUtc(p.event_date) ?? -1) >= today)
+    .sort((a, b) => (eventDayUtc(a.event_date) as number) - (eventDayUtc(b.event_date) as number));
+  const counts = countFilters(portals);
+  const owed = portals.reduce((sum, p) => (isSetAside(p) ? sum : sum + Math.max(0, balanceOf(p) ?? 0)), 0);
+
+  return (
+    <Box maxW="admin" mx="auto" data-testid="admin-today">
+      <AdminPageHeader title={greeting} sub={`${date[0].toUpperCase()}${date.slice(1)}. ${t.today.sub(waiting)}`}>
+        {/* A computer has this in the side menu already. */}
+        <PhonePlus onClick={onNewClient} />
+      </AdminPageHeader>
+
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1.65fr) minmax(0, 1fr)' }} gap={{ base: 4, md: 5 }} alignItems="start">
+        <Flex direction="column" gap={{ base: 4, md: 5 }} minW={0}>
+        <Panel title={t.today.needsYou} action={{ label: t.today.allClients, onClick: () => onOpenClients('all') }}>
+          {todo.length === 0 ? (
+            <Flex align="center" gap={4} py={5}>
+              <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg="#e6f2ea" color="#1d6139" flexShrink={0}>
+                <Icon as={LineCheck} boxSize="22px" />
+              </Flex>
+              <Text color="gray.600">{t.today.clear}</Text>
+            </Flex>
+          ) : (
+            <Box data-testid="follow-ups">
+              {shown.map((item) => (
+                <TodoRow
+                  key={item.portal.id}
+                  item={item}
+                  busy={busy === item.portal.id}
+                  onOpen={() => onOpenPortal(item.portal.id)}
+                  onFollowUp={() => item.reason !== 'deliver' && void start(item.portal, item.reason)}
+                />
+              ))}
+              {!all && todo.length > FIRST_ROWS && (
+                <Box pt={3}>
+                  <CTAButton variant="ghost" size="sm" onClick={() => setAll(true)}>{t.today.showAll(todo.length - FIRST_ROWS)}</CTAButton>
+                </Box>
+              )}
+            </Box>
+          )}
+        </Panel>
+        <SimpleGrid columns={3} spacing={{ base: 2.5, md: 5 }}>
+          <Figure value={String(counts.upcoming)} label={t.today.figures.upcoming} onClick={() => onOpenClients('upcoming')} />
+          <Figure value={formatMoney(owed)} label={t.today.figures.owed} onClick={() => onOpenClients('owes')} />
+          <Figure value={String(counts.deliver)} label={t.today.figures.deliver} onClick={() => onOpenClients('deliver')} />
+        </SimpleGrid>
+        </Flex>
+
+        <Flex direction="column" gap={{ base: 4, md: 5 }} minW={0}>
+          <Panel title={t.today.messages} action={{ label: t.today.allMessages, onClick: onOpenMessages }}>
+            {unread === null ? (
+              <Box h="64px" borderRadius="12px" bg="gray.50" />
+            ) : unread.length === 0 ? (
+              <Text color="gray.500" py={2}>{t.today.noMessages}</Text>
+            ) : (
+              unread.slice(0, 4).map((c) => (
+                <RowButton key={c.id} onClick={() => onOpenConversation(c.id)} testId="today-message">
+                  <Box flex="1" minW={0}>
+                    <Flex gap={3} justify="space-between" align="baseline">
+                      <Text fontWeight="500" color="gray.800" noOfLines={1}>{c.linked_client_display_name || c.contact_name || c.contact_handle || c.external_user_id}</Text>
+                      {c.last_message_at && (
+                        <Text fontSize="xs" color="gray.500" flexShrink={0}>{shortWhen(c.last_message_at, locale)}</Text>
+                      )}
+                    </Flex>
+                    {c.last_message_preview && <Text fontSize="sm" color="gray.600" noOfLines={2} mt={0.5}>{c.last_message_preview}</Text>}
+                  </Box>
+                </RowButton>
+              ))
+            )}
+          </Panel>
+
+          <Panel title={t.today.comingUp} action={{ label: t.today.openCalendar, onClick: onOpenCalendar }}>
+            {ahead.length === 0 ? (
+              <Text color="gray.500" py={2}>{t.today.noSessions}</Text>
+            ) : (
+              ahead.slice(0, 5).map((p) => {
+                const at = new Date(eventDayUtc(p.event_date) as number);
+                return (
+                  <RowButton key={p.id} onClick={() => onOpenPortal(p.id)} testId="today-session">
+                    <Flex direction="column" align="center" justify="center" w="52px" h="56px" flexShrink={0} borderRadius="14px" bg="admin.tint" color="gray.800">
+                      <Text fontFamily="heading" fontSize="1.625rem" lineHeight="1" sx={{ fontVariantNumeric: 'lining-nums' }}>{at.getUTCDate()}</Text>
+                      <Text fontSize="0.75rem" lineHeight="1" mt="3px">{at.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }).replace('.', '')}</Text>
+                    </Flex>
+                    <Box flex="1" minW={0}>
+                      <Text fontWeight="500" color="gray.800" noOfLines={1}>{p.client_display_name || p.client_email || t.clients.unnamed}</Text>
+                      <Text fontSize="sm" color="gray.500" noOfLines={1}>{[p.session_type, relativeDay(p.event_date, t.clients.when)].filter(Boolean).join(', ')}</Text>
+                    </Box>
+                  </RowButton>
+                );
+              })
+            )}
+          </Panel>
+        </Flex>
+      </Grid>
+    </Box>
+  );
+};
+
+const shortWhen = (iso: string, locale: string): string => {
+  const d = new Date(iso);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return d.toLocaleString(locale, sameDay ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' });
+};
+
+function Panel({ title, action, children }: { title: string; action: { label: string; onClick: () => void }; children: React.ReactNode }) {
+  return (
+    <Box bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200" px={{ base: 4, md: 6 }} pt={{ base: 4, md: 5 }} pb={{ base: 3, md: 4 }} minW={0}>
+      <Flex align="center" justify="space-between" gap={3} mb={2}>
+        <Text as="h2" textStyle="adminSection">{title}</Text>
+        <Box
+          as="button"
+          type="button"
+          onClick={action.onClick}
+          fontSize="sm"
+          color="brand.accentText"
+          minH="36px"
+          whiteSpace="nowrap"
+          _hover={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}
+          sx={{ WebkitTapHighlightColor: 'transparent' }}
+        >
+          {action.label}
+        </Box>
+      </Flex>
+      {children}
+    </Box>
+  );
+}
+
+function TodoRow({ item, busy, onOpen, onFollowUp }: { item: TodoItem; busy: boolean; onOpen: () => void; onFollowUp: () => void }) {
+  const { t, lang } = useAdminLang();
+  const { portal: p, reason, done } = item;
+  const amount = todoAmount(p, reason);
+  const why =
+    reason === 'deliver' ? t.today.deliverWhy
+    : reason === 'deposit' ? t.clients.followUps.why.deposit(amount ?? '')
+    : reason === 'balance' ? t.clients.followUps.why.balance(amount ?? '')
+    : p.pending_invite ? t.clients.followUps.why.invite
+    : t.clients.followUps.why.unsigned;
+  return (
+    <Flex
+      direction={{ base: 'column', sm: 'row' }}
+      align={{ base: 'stretch', sm: 'center' }}
+      gap={{ base: 3, md: 4 }}
+      py={3.5}
+      borderTop="1px solid"
+      borderColor="gray.100"
+      data-testid="follow-up-row"
+      data-state={done ? 'today' : 'due'}
+    >
+      <Flex
+        as="button"
+        type="button"
+        onClick={onOpen}
+        flex="1"
+        minW={0}
+        align="center"
+        gap={{ base: 3, md: 4 }}
+        textAlign="left"
+        opacity={done ? 0.6 : 1}
+        role="group"
+        sx={{ WebkitTapHighlightColor: 'transparent' }}
+      >
+        <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg={done ? '#e6f2ea' : 'admin.tint'} color={done ? '#1d6139' : 'brand.accentText'} flexShrink={0}>
+          <Icon as={done ? LineCheck : ICONS[reason]} boxSize="21px" />
+        </Flex>
+        <Box flex="1" minW={0}>
+          <Text fontWeight="500" color="gray.800" lineHeight="1.35" _groupHover={{ color: 'brand.accentText' }}>
+            {p.client_display_name || p.client_email || t.clients.unnamed}
+          </Text>
+          <Text fontSize="sm" color="gray.600" lineHeight="1.4" mt="1px">{why}</Text>
+          {formatDate(p.event_date) && (
+            <Text fontSize="xs" color="gray.500" mt="1px">
+              {formatDate(p.event_date, lang)}, {relativeDay(p.event_date, t.clients.when).toLowerCase()}
+            </Text>
+          )}
+        </Box>
+      </Flex>
+      {/* Under the words on a phone, in line with them. */}
+      <Box flexShrink={0} pl={{ base: '56px', sm: 0 }}>
+        {done ? (
+          <Text fontSize="sm" fontWeight="500" color="brand.success" data-testid="followed-up-today">{t.today.followedUp}</Text>
+        ) : reason === 'deliver' ? (
+          <CTAButton onClick={onOpen} variant="solid" size="sm">{p.drive_url ? t.today.sendPhotos : t.today.addPhotos}</CTAButton>
+        ) : (
+          <CTAButton onClick={onFollowUp} variant="solid" size="sm" isLoading={busy}>{t.today.followUp}</CTAButton>
+        )}
+      </Box>
+    </Flex>
+  );
+}
+
+const RowButton = ({ onClick, testId, children }: { onClick: () => void; testId: string; children: React.ReactNode }) => (
+  <Flex
+    as="button"
+    type="button"
+    onClick={onClick}
+    data-testid={testId}
+    w="calc(100% + 16px)"
+    mx="-8px"
+    px="8px"
+    py={2.5}
+    minH="56px"
+    align="center"
+    gap={4}
+    textAlign="left"
+    borderRadius="14px"
+    transition="background 0.15s"
+    _hover={{ bg: 'gray.50' }}
+    sx={{ WebkitTapHighlightColor: 'transparent' }}
+  >
+    {children}
+  </Flex>
+);
+
+const Figure = ({ value, label, onClick }: { value: string; label: string; onClick: () => void }) => (
+  <Box
+    as="button"
+    type="button"
+    onClick={onClick}
+    data-testid="today-figure"
+    role="group"
+    position="relative"
+    textAlign="left"
+    bg="white"
+    border="1px solid"
+    borderColor="gray.200"
+    borderRadius="lg"
+    px={{ base: 3, md: 6 }}
+    py={{ base: 3.5, md: 5 }}
+    minW={0}
+    transition="border-color 0.15s"
+    _hover={{ borderColor: 'brand.accent' }}
+    sx={{ WebkitTapHighlightColor: 'transparent' }}
+  >
+    <Text fontFamily="heading" fontSize={{ base: '1.75rem', md: '2.5rem' }} lineHeight="1" color="gray.800" sx={{ fontVariantNumeric: 'lining-nums' }}>
+      {value}
+    </Text>
+    <Text fontSize={{ base: 'xs', md: 'sm' }} color="gray.600" mt={2} lineHeight="1.3">{label}</Text>
+    <Icon as={LineArrow} display={{ base: 'none', md: 'block' }} position="absolute" right={5} top={5} boxSize="18px" color="gray.400" _groupHover={{ color: 'brand.accentText' }} />
+  </Box>
+);
+
+export default AdminToday;

@@ -14,7 +14,7 @@ import type { IconType } from 'react-icons';
  */
 
 interface Props {
-  label: string;
+  label: React.ReactNode;
   isActive: boolean;
   onClick: () => void;
   icon?: IconType;

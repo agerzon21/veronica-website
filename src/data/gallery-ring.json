@@ -1,0 +1,158 @@
+[
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/newlyweds-running-sea.webp",
+    "ratio": 1.5,
+    "tint": "rgb(128, 162, 189)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/elegant-bride-flowing-veil.webp",
+    "ratio": 1.483,
+    "tint": "rgb(150, 132, 100)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/winged-couple-fantasy-portrait.webp",
+    "ratio": 0.637,
+    "tint": "rgb(107, 105, 83)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/loving-wedding-embrace-bw.webp",
+    "ratio": 1.593,
+    "tint": "rgb(97, 92, 91)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/sparkler-tunnel-exit.webp",
+    "ratio": 0.667,
+    "tint": "rgb(174, 121, 84)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/lotus-pond-reflection-newlyweds.webp",
+    "ratio": 1.5,
+    "tint": "rgb(128, 124, 92)"
+  },
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/passionate-kiss-by-sea.webp",
+    "ratio": 0.826,
+    "tint": "rgb(130, 123, 137)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/elegant-black-woman-red-flower.webp",
+    "ratio": 0.667,
+    "tint": "rgb(93, 55, 42)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/shadow-play-portrait.webp",
+    "ratio": 1.319,
+    "tint": "rgb(154, 129, 115)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/blue-gown-majesty-glacier.webp",
+    "ratio": 0.636,
+    "tint": "rgb(107, 120, 129)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/red-gown-poppy-field.webp",
+    "ratio": 1.028,
+    "tint": "rgb(134, 98, 85)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/ocean-swimming-joy.webp",
+    "ratio": 0.667,
+    "tint": "rgb(83, 95, 99)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/eye-connection-girl-horse.webp",
+    "ratio": 1.081,
+    "tint": "rgb(75, 52, 39)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/magnolia-pink-sweater.webp",
+    "ratio": 0.667,
+    "tint": "rgb(183, 154, 155)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/couples-beach-baby-bump-moment.webp",
+    "ratio": 1.499,
+    "tint": "rgb(140, 128, 148)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/pregnant-silhouette-bw.webp",
+    "ratio": 0.65,
+    "tint": "rgb(9, 9, 9)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/pregnant-friends-colorful-dresses.webp",
+    "ratio": 1.474,
+    "tint": "rgb(110, 118, 154)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/husband-hugging-pregnant-red-dress.webp",
+    "ratio": 0.667,
+    "tint": "rgb(150, 102, 96)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/maternity-lace-dress-ocean.webp",
+    "ratio": 0.64,
+    "tint": "rgb(189, 199, 205)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/elegant-family-studio-portrait-black.webp",
+    "ratio": 1.384,
+    "tint": "rgb(80, 65, 59)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/mother-brushing-daughters-hair.webp",
+    "ratio": 0.772,
+    "tint": "rgb(138, 113, 99)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/daughters-kissing-mom-autumn.webp",
+    "ratio": 1.5,
+    "tint": "rgb(179, 124, 69)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/newborn-peace-basket.webp",
+    "ratio": 0.937,
+    "tint": "rgb(139, 126, 121)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/jungle-family-adventure.webp",
+    "ratio": 0.667,
+    "tint": "rgb(126, 110, 75)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/father-son-hot-dog-fun.webp",
+    "ratio": 1.5,
+    "tint": "rgb(196, 133, 61)"
+  },
+  {
+    "category": "proposals",
+    "src": "/assets/photos/proposals/lantern-festival-kiss.webp",
+    "ratio": 1.5,
+    "tint": "rgb(34, 13, 7)"
+  }
+]

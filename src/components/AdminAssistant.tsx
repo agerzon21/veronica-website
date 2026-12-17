@@ -1,8 +1,6 @@
-import SubTabButton from './ui/SubTabButton';
-import { Box, Flex, FormControl, FormLabel, Select, Text, } from '@chakra-ui/react';
+import Segmented from './ui/Segmented';
+import { Box, Flex, Select, Text } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
-import FaComments from '../icons/fa/FaComments';
-import FaDatabase from '../icons/fa/FaDatabase';
 import AdminAssistantChat from './AdminAssistantChat';
 import AdminAssistantData from './AdminAssistantData';
 import { useAdminLang } from '../i18n/admin';
@@ -94,48 +92,41 @@ const AdminAssistant = ({ adminPassword }: Props) => {
     c.contact_name || c.contact_handle || c.external_user_id;
 
   return (
-    <Box maxW="admin" mx="auto">
-      <AdminPageHeader
-        title={t.assistant.tabTitle}
-        sub={t.assistant.subtitle}
-      />
-
-      {/* Sub-tab strip. Full-width flex on mobile so each tab gets an
-          equal (bigger) tap target and thumbs don't need to aim at a
-          text label. */}
-      <Flex borderBottom="1px solid" borderColor="gray.200" mb={{ base: 4, md: 6 }} gap={1}>
-        <SubTabButton
-          active={subTab === 'chat'}
-          icon={FaComments}
-          label={t.assistant.subtabChat}
-          onClick={() => setSubTab('chat')}
+    <Flex
+      direction="column"
+      maxW="admin"
+      mx="auto"
+      // The chat fills what the page leaves it, so the box she types in is always on the screen.
+      h={subTab === 'chat' ? { base: 'calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom))', md: 'calc(100dvh - 68px)' } : undefined}
+      minH={subTab === 'chat' ? { base: '440px', md: '520px' } : undefined}
+    >
+      <AdminPageHeader title={t.assistant.tabTitle} sub={<Box as="span" display={{ base: 'none', md: 'inline' }}>{t.assistant.subtitle}</Box>}>
+        <Segmented
+          options={[
+            { value: 'chat', label: t.assistant.subtabChat },
+            { value: 'data', label: t.assistant.subtabData },
+          ] as const}
+          value={subTab}
+          onChange={setSubTab}
         />
-        <SubTabButton
-          active={subTab === 'data'}
-          icon={FaDatabase}
-          label={t.assistant.subtabData}
-          onClick={() => setSubTab('data')}
-        />
-      </Flex>
+      </AdminPageHeader>
 
       {subTab === 'chat' ? (
         <>
           {/* Hidden entirely when there is nothing to pick, so a fresh
               install does not show an empty control. */}
           {conversations !== null && conversations.length > 0 && (
-            /* Capped rather than full bleed: a 1200px wide dropdown holding one
-               name reads as a page header, not as a control. */
-            <FormControl mb={{ base: 3, md: 4 }} maxW={{ base: '100%', md: '420px' }}>
-              <FormLabel fontSize="xs" fontWeight="500" color="gray.700" mb={1}>
-                {t.assistant.conversationLabel}
-              </FormLabel>
+            <Flex align="center" gap={3} mb={3} flexShrink={0}>
+              <Text as="label" htmlFor="assistant-about" fontSize="sm" color="gray.600" whiteSpace="nowrap">{t.assistant.conversationLabel}</Text>
               <Select
+                id="assistant-about"
                 value={conversationId ?? ''}
                 onChange={(e) => setConversationId(e.target.value || null)}
-                size={{ base: 'md', md: 'sm' } as any}
-                fontSize={{ base: 'md', md: 'sm' } as any}
+                fontSize={{ base: '16px', md: 'sm' }}
+                h="44px"
                 bg="white"
-                aria-label={t.assistant.conversationLabel}
+                maxW={{ md: '320px' }}
+                title={t.assistant.conversationHint}
               >
                 <option value="">{t.assistant.conversationNone}</option>
                 {conversations.map((c) => (
@@ -144,31 +135,21 @@ const AdminAssistant = ({ adminPassword }: Props) => {
                   </option>
                 ))}
               </Select>
-              {/* Desktop only. On a phone this wraps to two lines, and the
-                  chat plus composer already have to fit above the bottom nav;
-                  the control says what it does without the sentence. */}
-              <Text
-                fontSize="xs"
-                color="gray.500"
-                fontWeight="400"
-                mt={1}
-                display={{ base: 'none', md: 'block' }}
-              >
-                {t.assistant.conversationHint}
-              </Text>
-            </FormControl>
+            </Flex>
           )}
           {/* Deliberately NOT keyed on the conversation. The chat already
               handles a scope switch itself: it reloads the transcript on a
               conversationId change and parks the half-typed composer text
               under the scope it was typed in. Remounting would skip that
               parking step and throw her draft away. */}
-          <AdminAssistantChat adminPassword={adminPassword} conversationId={conversationId} />
+          <Box flex="1" minH={0} bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
+            <AdminAssistantChat adminPassword={adminPassword} conversationId={conversationId} />
+          </Box>
         </>
       ) : (
         <AdminAssistantData adminPassword={adminPassword} />
       )}
-    </Box>
+    </Flex>
   );
 };
 

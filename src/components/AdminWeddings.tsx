@@ -1,5 +1,6 @@
+import { LinePen, LinePlus, LineTrash } from '../icons/adminLine';
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Input, Textarea, Stack,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Input, Textarea, Stack, SimpleGrid,
   Slider, SliderTrack, SliderFilledTrack, SliderThumb,
 } from '@chakra-ui/react';
 import {
@@ -14,11 +15,8 @@ import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaChevronLeft from '../icons/fa/FaChevronLeft';
 import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaChevronUp from '../icons/fa/FaChevronUp';
-import FaEdit from '../icons/fa/FaEdit';
 import FaImage from '../icons/fa/FaImage';
-import FaPlus from '../icons/fa/FaPlus';
 import FaTimes from '../icons/fa/FaTimes';
-import FaTrash from '../icons/fa/FaTrash';
 import FaUserFriends from '../icons/fa/FaUserFriends';
 import CTAButton from './ui/CTAButton';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
@@ -455,17 +453,9 @@ function PinnedCard({
 
       {error && <ErrorBox message={error} />}
 
-      <VStack spacing={5} align="stretch">
+      <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={{ base: 6, md: 6 }}>
         {entries.map((entry, i) => (
-          <Box key={i}>
-            <Text textStyle="fieldLabel"
-              color="brand.accentText"
-            >
-              {t.weddings.pinnedSlotLabels[i]}
-            </Text>
-            <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.5" mt={0.5} mb={1.5}>
-              {t.weddings.pinnedSlotDescs[i]}
-            </Text>
+          <PinnedSlot key={i} label={t.weddings.pinnedSlotLabels[i]} desc={t.weddings.pinnedSlotDescs[i]} entry={entry}>
             <Input
               value={entry.url}
               onChange={(e) => setUrl(i, e.target.value)}
@@ -485,9 +475,9 @@ function PinnedCard({
                 />
               </Box>
             )}
-          </Box>
+          </PinnedSlot>
         ))}
-      </VStack>
+      </SimpleGrid>
 
       <Flex justify="flex-end" mt={4}>
         <CTAButton
@@ -501,6 +491,35 @@ function PinnedCard({
         </CTAButton>
       </Flex>
     </SectionCard>
+  );
+}
+
+/** One pinned photograph as it stands. Its link and crop open under it, one at a time, not all five at once. */
+function PinnedSlot({ label, desc, entry, children }: {
+  label: string;
+  desc: string;
+  entry: { url: string; focus: string; zoom: number };
+  children: ReactNode;
+}) {
+  const { t } = useAdminLang();
+  const url = entry.url.trim();
+  const [open, setOpen] = useState(!url);
+  return (
+    <Box minW={0}>
+      {!open && (
+        <Box borderRadius="sm" overflow="hidden" bg="gray.100" sx={{ aspectRatio: '3 / 2' }} mb={3}>
+          <Box as="img" src={toPreviewUrl(url)} alt="" w="100%" h="100%" objectFit="cover" objectPosition={entry.focus} transform={`scale(${entry.zoom})`} transformOrigin={entry.focus} />
+        </Box>
+      )}
+      <Text fontWeight="500" color="gray.800">{label}</Text>
+      <Text fontSize="sm" color="gray.500" lineHeight="1.5" mt={0.5} mb={2.5}>{desc}</Text>
+      {open && children}
+      {url !== '' && (
+        <Box mt={open ? 3 : 0}>
+          <CTAButton variant="outline" size="sm" onClick={() => setOpen((o) => !o)}>{open ? t.common.close : t.weddings.pinnedChange}</CTAButton>
+        </Box>
+      )}
+    </Box>
   );
 }
 
@@ -1508,7 +1527,7 @@ function SearchableAddPicker({
                     <Text flex={1} minW={0} fontSize="sm" fontWeight="400" color="gray.700" noOfLines={1}>
                       {highlightMatches(item.title, query.trim())}
                     </Text>
-                    <AdminIconButton icon={FaPlus} label={addAria} iconSize={3.5}
+                    <AdminIconButton icon={LinePlus} label={addAria} iconSize={5}
                       onClick={() => onAdd(item.slug)}
                       isDisabled={atCap}
                     />
@@ -1706,7 +1725,7 @@ function VendorsCard({
       headerRight={
         <CTAButton
           onClick={() => setEditor({ mode: 'create' })}
-          icon={FaPlus}
+          icon={LinePlus}
           variant="solid"
           size="sm"
         >
@@ -1858,11 +1877,11 @@ function VendorCardRow({
         </VStack>
 
         <HStack spacing={2} flexShrink={0} align="flex-start">
-          <CTAButton onClick={onEdit} icon={FaEdit} variant="outline" size="sm">
+          <CTAButton onClick={onEdit} icon={LinePen} variant="outline" size="sm">
             <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.common.edit}</Box>
           </CTAButton>
           {adminLevel === 'super' && (
-            <AdminIconButton icon={FaTrash} label={t.weddings.deleteVendorAria} iconSize={3.5} danger
+            <AdminIconButton icon={LineTrash} label={t.weddings.deleteVendorAria} iconSize={5} danger
               onClick={onDelete}
             />
           )}

@@ -210,7 +210,7 @@ const AdminNewGalleryOnly = ({ adminPassword, onCancel, onCreated, prefill }: Pr
 
   // ─── Form ──────────────────────────────────────────────────────────
   return (
-    <Box maxW="640px" mx="auto" px={{ base: 0, md: 0 }}>
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '40rem' } }}>
       <AdminPageHeader
         title={t.newGallery.heading}
         sub={t.newGallery.intro}
@@ -467,7 +467,7 @@ function SuccessScreen({ state, onDone }: { state: SuccessState; onDone: () => v
   };
 
   return (
-    <Box maxW="640px" mx="auto">
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '40rem' } }}>
       <VStack align="flex-start" spacing={1} mb={6}>
         <Text textStyle="fieldLabel" color="brand.accentText">
           {t.newGallery.doneKicker}

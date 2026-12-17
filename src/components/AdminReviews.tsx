@@ -1,26 +1,23 @@
+import { LineOut, LinePen, LinePlus, LineTrash } from '../icons/adminLine';
 import {
-  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Wrap, Switch, Input, Textarea, Select, Stack, InputGroup, InputRightElement,
+  Box, VStack, HStack, Text, Flex, Icon, Badge, useToast, Spinner, Switch, Input, Textarea, Select, Stack, InputGroup, InputRightElement,
 } from '@chakra-ui/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FaCamera from '../icons/fa/FaCamera';
 import FaCheckCircle from '../icons/fa/FaCheckCircle';
 import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
-import FaEdit from '../icons/fa/FaEdit';
 import FaEnvelope from '../icons/fa/FaEnvelope';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaGoogle from '../icons/fa/FaGoogle';
 import FaImage from '../icons/fa/FaImage';
 import FaInstagram from '../icons/fa/FaInstagram';
-import FaPlus from '../icons/fa/FaPlus';
 import FaStar from '../icons/fa/FaStar';
 import FaTimes from '../icons/fa/FaTimes';
-import FaTrash from '../icons/fa/FaTrash';
 import FaUser from '../icons/fa/FaUser';
 import FaYelp from '../icons/fa/FaYelp';
 import CTAButton from './ui/CTAButton';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import ConfirmDialog from './ui/ConfirmDialog';
-import { useAdminLang } from '../i18n/admin';
+import { useAdminLang, type AdminLang } from '../i18n/admin';
 import { toDirectImageUrl, isDriveUrl, driveFileId } from '../utils/driveImage';
 import { isGooglePhotoCdnUrl, isHttpsUrl, verifyLabel } from '../utils/reviewSource';
 import AdminPageHeader from './ui/AdminPageHeader';
@@ -251,7 +248,7 @@ const AdminReviews = ({ adminPassword, adminLevel }: Props) => {
       >
         <CTAButton
             onClick={() => setEditor({ mode: 'create' })}
-            icon={FaPlus}
+            icon={LinePlus}
             variant="solid"
             size="sm"
           >
@@ -337,7 +334,7 @@ const AdminReviews = ({ adminPassword, adminLevel }: Props) => {
 // enabled when both fields are valid AND dirty, nudges the admin
 // toward "leave it alone unless something actually changed."
 function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
   const toast = useToast();
   const [ratingInput, setRatingInput] = useState('');
   const [countInput, setCountInput] = useState('');
@@ -402,7 +399,7 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
     const d = new Date(updatedAt);
     if (Number.isNaN(d.getTime())) return t.reviews.aggregateNeverUpdated;
     return t.reviews.aggregateUpdatedAt(
-      d.toLocaleString(undefined, {
+      d.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -410,7 +407,7 @@ function GoogleAggregateCard({ adminPassword }: { adminPassword: string }) {
         minute: '2-digit',
       }),
     );
-  }, [updatedAt, t]);
+  }, [updatedAt, t, lang]);
 
   const handleSave = async () => {
     if (!ratingValid) {
@@ -582,7 +579,7 @@ function ReviewCard({
   onDelete: () => void;
   onToggle: (field: 'visible' | 'featured', value: boolean) => void;
 }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
 
   return (
     <Box
@@ -611,7 +608,7 @@ function ReviewCard({
             <StarRow rating={row.rating} />
             {row.publish_date && (
               <Text fontSize="xs" color="gray.500" fontWeight="400">
-                {formatDate(row.publish_date)}
+                {formatDate(row.publish_date, lang)}
               </Text>
             )}
             {(row.photo_urls?.length ?? 0) > 0 && (
@@ -624,14 +621,14 @@ function ReviewCard({
             )}
             {row.review_url ? (
               <HStack spacing={1} color="gray.500">
-                <Icon as={FaExternalLinkAlt} boxSize={2.5} />
+                <Icon as={LineOut} boxSize={4} />
                 <Text fontSize="xs" fontWeight="400">
                   {t.reviews.linked}
                 </Text>
               </HStack>
             ) : (
               <HStack spacing={1} color="orange.600">
-                <Icon as={FaExternalLinkAlt} boxSize={2.5} />
+                <Icon as={LineOut} boxSize={4} />
                 <Text fontSize="xs" fontWeight="400">
                   {t.reviews.noLink}
                 </Text>
@@ -654,7 +651,7 @@ function ReviewCard({
 
           {/* Inline switches, always thumb-reachable so Vero can flip
               a review's visibility without opening the modal. */}
-          <Wrap spacing={4} pt={1}>
+          <HStack spacing={5} pt={1} wrap="wrap">
             <HStack spacing={2}>
               <Switch
                 isChecked={row.visible}
@@ -677,18 +674,18 @@ function ReviewCard({
                 {t.reviews.featured}
               </Text>
             </HStack>
-          </Wrap>
+          </HStack>
         </VStack>
 
         {/* Actions, Edit CTA on every breakpoint (matches AdminGallery
             behavior, which also always shows the edit button); trash
             icon only visible to super. */}
-        <HStack spacing={2} flexShrink={0} align="flex-start">
-          <CTAButton onClick={onEdit} icon={FaEdit} variant="outline" size="sm">
-            <Box as="span" display={{ base: 'none', md: 'inline' }}>{t.common.edit}</Box>
+        <HStack spacing={2} flexShrink={0} align="flex-start" w={{ base: '100%', md: 'auto' }} pl={{ base: '56px', md: 0 }}>
+          <CTAButton onClick={onEdit} icon={LinePen} variant="outline" size="sm">
+            {t.common.edit}
           </CTAButton>
           {adminLevel === 'super' && (
-            <AdminIconButton icon={FaTrash} label={t.reviews.deleteAria} iconSize={3.5} danger
+            <AdminIconButton icon={LineTrash} label={t.reviews.deleteAria} iconSize={5} danger
               onClick={onDelete}
             />
           )}
@@ -990,7 +987,7 @@ function ReviewEditorModal({
             <Flex align="center" gap={3} wrap="wrap">
               <CTAButton
                 onClick={addPhoto}
-                icon={FaPlus}
+                icon={LinePlus}
                 variant="outline"
                 size="sm"
                 isDisabled={form.photos.length >= MAX_PHOTOS}
@@ -1044,7 +1041,7 @@ function ReviewEditorModal({
             </Text>
             <CTAButton
               onClick={onRequestDelete}
-              icon={FaTrash}
+              icon={LineTrash}
               variant="outline"
               size="sm"
               isDisabled={saving}
@@ -1452,7 +1449,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       <Text fontSize="sm" color="gray.500" fontWeight="400" mb={6} maxW="380px" mx="auto" lineHeight="1.7">
         {t.reviews.emptyDescription}
       </Text>
-      <CTAButton onClick={onNew} icon={FaPlus} variant="solid" size="sm">
+      <CTAButton onClick={onNew} icon={LinePlus} variant="solid" size="sm">
         {t.reviews.newReview}
       </CTAButton>
     </Box>
@@ -1490,10 +1487,10 @@ function isoToDateInput(iso: string): string {
   return `${y}-${m}-${day}`;
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, lang: AdminLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

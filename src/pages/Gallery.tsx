@@ -3,13 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Helmet } from 'react-helmet-async';
-import PhotoHero, { HERO_MIN_H } from '../components/ui/PhotoHero';
-import GalleryCategories from '../components/GalleryCategories';
+import PhotoHero from '../components/ui/PhotoHero';
+import GalleryRing from '../components/GalleryRing';
 import GalleryGrid from '../components/GalleryGrid';
 import NotFound from './NotFound';
-import { prefersReducedMotion } from '../utils/motion';
-import ScrollCue from '../components/ui/ScrollCue';
-import { SITE_HEADER_H } from '../components/siteHeader';
 import { useSmartBack } from '../components/ui/useSmartBack';
 import { GALLERY_COMING_SOON, isGalleryCategory, type GalleryCategory } from '../data/gallery-categories';
 
@@ -34,11 +31,8 @@ interface PublicPhoto {
   height: number | null;
 }
 
-const GALLERY_HERO_PHONE = '/assets/photos/portraits/sunset-sunflower-field-joy.webp';
-/** Wide by nature, with open water in the middle for the title. */
-const GALLERY_HERO_WIDE = '/assets/photos/site/gallery-hero.webp';
-/** Fifteen percent shorter than other pages on a phone, so it ends at her hand. */
-const GALLERY_HERO_H = { base: `max(230px, calc(34.4vh - ${Math.round(SITE_HEADER_H * 0.85)}px))`, md: HERO_MIN_H.md };
+/** What a shared link to /gallery shows. The page itself opens on the ribbon. */
+const GALLERY_SHARE = '/assets/photos/site/gallery-hero.webp';
 
 /**
  * Each category's page: its hero, and the copy behind it. A coming-soon
@@ -107,41 +101,8 @@ const CategoryNav = ({ current }: { current: Category }) => (
   </Flex>
 );
 
-/** The same order as the tiles on /gallery. */
+/** The same order as the names on /gallery. */
 const NAV_ORDER: Category[] = ['weddings', 'portraits', 'maternity', 'family', 'proposals', 'aerial'];
-
-/**
- * The home page's scroll cue, on screen from the first moment on a phone: the
- * deck of galleries fills the screen exactly, so nothing else says there is
- * more under it (Alex, 2026-12-17). It leaves once the page has moved.
- */
-const PhoneCue = () => {
-  const [top, setTop] = useState(true);
-  useEffect(() => {
-    const onScroll = () => setTop(window.scrollY < 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-  return (
-    <Flex
-      display={{ base: 'flex', md: 'none' }}
-      position="fixed"
-      left={0}
-      right={0}
-      bottom="calc(env(safe-area-inset-bottom, 0px) + 22px)"
-      justify="center"
-      zIndex={5}
-      pointerEvents="none"
-      opacity={top ? 1 : 0}
-      visibility={top ? 'visible' : 'hidden'}
-      transition="opacity 0.35s ease, visibility 0.35s"
-      sx={{ '& > button': { pointerEvents: top ? 'auto' : 'none' } }}
-    >
-      <ScrollCue onClick={() => window.scrollBy({ top: window.innerHeight * 0.75, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })} />
-    </Flex>
-  );
-};
 
 const Gallery = () => {
   const back = useSmartBack({ to: '/gallery', label: 'Back' });
@@ -188,21 +149,9 @@ const Gallery = () => {
     return (
       <Box minH="100vh" bg="white">
         <Helmet>
-          <meta property="og:image" content={`https://vero.photography${GALLERY_HERO_WIDE}`} />
+          <meta property="og:image" content={`https://vero.photography${GALLERY_SHARE}`} />
         </Helmet>
-        <PhotoHero
-          photos={[
-            { src: GALLERY_HERO_PHONE, alt: '', display: { base: 'block', md: 'none' } },
-            { src: GALLERY_HERO_WIDE, alt: '', display: { base: 'none', md: 'block' } },
-          ]}
-          minH={GALLERY_HERO_H}
-          // Lower on a phone, so the words are on her dress and not on her face.
-          title={<Box as="span" display="block" pt={{ base: '68px', md: 0 }}>A collection of my recent work</Box>}
-        />
-
-        {/* Categories */}
-        <GalleryCategories />
-        <PhoneCue />
+        <GalleryRing />
       </Box>
     );
   }

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Icon, Spinner } from '@chakra-ui/react';
+import { Box, Icon, Spinner, useTheme } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import type { IconType } from 'react-icons';
+import { GOLD_PLATE } from './goldPlate';
 
 // Single source of truth for every CTA on the site. Adding new buttons by
 // hand-rolling Box/Link with copy-pasted styles is what got us into the
@@ -291,49 +292,55 @@ const variantStyles = (variant: Variant, tone: Tone): Record<string, any> => {
     };
   }
 
+  // The warm white pill of the site's main buttons, with three of her prints
+  // standing a little taller than it and the gold arrow of Book a Session
+  // (Alex, 2026-12-17: the square tab was too small on a computer, and plain).
   if (variant === 'photoTab') {
     return {
       position: 'relative',
       w: '100%',
       justifyContent: 'flex-start',
-      gap: { base: 4, md: 5 },
-      minH: { base: '70px', md: '66px' },
-      px: { base: '14px', md: '16px' },
+      gap: { base: 3, md: 6 },
+      minH: { base: '72px', md: '96px' },
+      pl: { base: '20px', md: '30px' },
+      pr: { base: '11px', md: '16px' },
       py: 2,
       bg: 'white',
       color: WARM_INK,
-      fontWeight: 500,
-      fontSize: 'xs',
-      letterSpacing: '0.16em',
+      fontFamily: 'heading',
+      fontWeight: 400,
+      fontSize: { base: 'clamp(1.25rem, 5.9vw, 1.5rem)', md: '2.125rem' },
+      letterSpacing: '0.005em',
+      textTransform: 'none',
       // Labels wrap on the narrowest phones (320px) instead of pushing the
-      // arrow out past the border.
+      // arrow out past the edge.
       whiteSpace: 'normal',
-      lineHeight: 1.4,
+      lineHeight: 1.1,
       border: '1px solid',
       borderColor: GOLD_BORDER,
+      borderRadius: 'full',
+      boxShadow: '0 18px 40px -26px rgba(84, 62, 20, 0.6)',
       _hover: {
         borderColor: GOLD,
-        color: GOLD_TEXT,
-        transform: 'translateY(-2px)',
-        boxShadow: '0 12px 26px -20px rgba(20, 15, 5, 0.5)',
+        boxShadow: '0 26px 50px -24px rgba(84, 62, 20, 0.62)',
         textDecoration: 'none',
       },
-      _active: { bg: SUNKEN, transform: 'translateY(0)' },
+      _active: { bg: '#fdf9f0' },
       sx: {
         ...flutterKeyframes,
-        '& .cta-arrow': { transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)' },
+        '& .cta-arrow': { transform: 'translateX(-50%)', transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)' },
         // Hover only where hover exists; on a phone :hover sticks after a tap.
         '@media (hover: hover)': {
           '&:hover': flutterRules,
-          '&:hover .cta-arrow': { transform: 'translateX(5px)' },
+          '&:hover .cta-arrow': { transform: 'translateX(0)' },
         },
         '&[data-play="true"]': {
           ...flutterRules,
-          '& .cta-arrow': { transform: 'translateX(5px)' },
+          '& .cta-arrow': { transform: 'translateX(0)' },
         },
         '&:active': {
           ...fanRules(FAN_SPREAD),
-          '& .cta-arrow': { transform: 'translateX(5px)' },
+          '& .cta-arrow': { transform: 'translateX(0)' },
         },
         '@media (prefers-reduced-motion: reduce)': {
           '& .cta-fan *, & .cta-arrow': { transition: 'none', animation: 'none !important' },
@@ -386,9 +393,46 @@ const variantStyles = (variant: Variant, tone: Tone): Record<string, any> => {
   };
 };
 
+/**
+ * The admin's version of a button (src/theme/admin.ts sets `buttonLook`):
+ * round, sentence case, a weight up, no jump on hover. Same variants, same
+ * call sites; only the outline changes fill, because a hairline on the admin's
+ * tinted ground does not read as a button.
+ */
+const softStyles = (variant: Variant, size: Size): Record<string, any> => ({
+  borderRadius: 'full',
+  textTransform: 'none',
+  letterSpacing: 0,
+  fontWeight: 500,
+  fontSize: size === 'lg' ? '1rem' : '0.9375rem',
+  transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
+  py: 0,
+  ...(size === 'lg'
+    ? { px: 7 }
+    : size === 'sm'
+      ? { px: 4, minH: { base: '44px', md: '38px' } }
+      : { px: 5, minH: { base: '48px', md: '44px' } }),
+  ...(variant === 'outline'
+    ? {
+        bg: 'white',
+        color: 'gray.800',
+        borderColor: 'gray.300',
+        _hover: { bg: 'white', borderColor: GOLD_TEXT, color: GOLD_TEXT, textDecoration: 'none' },
+        _active: { bg: 'gray.100' },
+      }
+    : {}),
+  ...(variant === 'ghost' ? { color: 'gray.600', _hover: { bg: 'gray.100', color: 'gray.800', textDecoration: 'none' } } : {}),
+  ...(variant === 'solid' ? { _hover: { bg: GOLD_TEXT_DEEP, borderColor: GOLD_TEXT_DEEP, textDecoration: 'none' } } : {}),
+  ...(variant === 'danger'
+    ? { bg: 'white', borderColor: '#e9b8b2', _hover: { bg: '#fdf1ef', borderColor: DANGER, color: DANGER_ACTIVE, textDecoration: 'none' }, _active: { bg: '#fbe3df' } }
+    : {}),
+});
+
 const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
   // pl offsets the first photo's negative margin, so the fan starts flush.
-  <Box className="cta-fan" as="span" display="flex" flex="none" pl="10px" aria-hidden="true">
+  // The prints are taller than the pill on purpose; the negative margin keeps
+  // them from making it taller.
+  <Box className="cta-fan" as="span" display="flex" flex="none" pl={{ base: '12px', md: '16px' }} my="-12px" aria-hidden="true">
     {thumbs.slice(0, 3).map((src, i) => (
       // Outer span: the pose (rest or spread), eased by a transition.
       <Box
@@ -398,7 +442,7 @@ const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
         display="block"
         position="relative"
         zIndex={i === 1 ? 1 : 0}
-        ml="-10px"
+        ml={{ base: '-12px', md: '-16px' }}
         transform={FAN_REST[i]}
         transition="transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)"
       >
@@ -407,10 +451,10 @@ const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
           as="span"
           className="cta-fan-print"
           display="block"
-          w="32px"
-          h="48px"
+          w={{ base: '38px', md: '62px' }}
+          h={{ base: '57px', md: '93px' }}
           bg={SUNKEN}
-          border="2px solid white"
+          border="3px solid white"
           boxShadow="0 5px 12px -5px rgba(20, 15, 5, 0.55)"
           overflow="hidden"
         >
@@ -418,8 +462,8 @@ const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
             as="img"
             src={src}
             alt=""
-            width={32}
-            height={48}
+            width={62}
+            height={93}
             loading="lazy"
             decoding="async"
             display="block"
@@ -433,22 +477,29 @@ const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
   </Box>
 );
 
-const ThinArrow = () => (
+/** Two arrows in a row inside the gold circle: one leaves as the other arrives. */
+const FlyingArrow = () => (
   <Box
-    as="svg"
-    className="cta-arrow"
-    viewBox="0 0 20 10"
-    w="20px"
-    h="10px"
+    as="span"
+    display="block"
     flex="none"
     ml="auto"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.2"
-    color={GOLD_TEXT}
+    boxSize={{ base: '48px', md: '62px' }}
+    borderRadius="full"
+    overflow="hidden"
+    bg={GOLD_PLATE}
+    color="white"
     aria-hidden="true"
   >
-    <path d="M0 5h18.5M14.2 1l4.2 4-4.2 4" />
+    <Box as="span" className="cta-arrow" display="flex" w="200%" h="100%">
+      {[0, 1].map((i) => (
+        <Box as="span" key={i} display="grid" placeItems="center" w="50%" h="100%">
+          <svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 7h17M12.5 1.5 18 7l-5.5 5.5" />
+          </svg>
+        </Box>
+      ))}
+    </Box>
   </Box>
 );
 
@@ -479,6 +530,7 @@ const CTAButton = ({
   // photoTab's one-time spread on touch screens. Hooks run for every variant;
   // the effect bails out unless this is a photoTab on a device without hover.
   const isPhotoTab = variant === 'photoTab';
+  const soft = (useTheme() as { buttonLook?: string }).buttonLook === 'soft' && !isPhotoTab;
   const rootRef = useRef<HTMLElement | null>(null);
   const [play, setPlay] = useState(false);
   useEffect(() => {
@@ -540,6 +592,7 @@ const CTAButton = ({
     textAlign: 'center' as const,
     ...sizeStyles[size],
     ...variantStyle,
+    ...(soft ? softStyles(variant, size) : {}),
     ...(h !== undefined ? { h } : {}),
     ...(flex !== undefined ? { flex } : {}),
     ...(fullWidth
@@ -559,14 +612,14 @@ const CTAButton = ({
     <>
       {thumbs && thumbs.length > 0 && <PhotoFan thumbs={thumbs} />}
       <Box as="span" textAlign="left" minW={0}>{children}</Box>
-      <ThinArrow />
+      <FlyingArrow />
     </>
   ) : (
     <>
       {isLoading ? (
         <Spinner size="xs" />
       ) : (
-        icon && <Icon as={icon} boxSize={size === 'sm' ? 3.5 : 4} />
+        icon && <Icon as={icon} boxSize={soft ? '17px' : size === 'sm' ? 3.5 : 4} />
       )}
       {/* Skip the label entirely when there is none, an empty span still
           consumes the flex `gap`, which pushes an icon-only button off-centre. */}

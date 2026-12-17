@@ -23,7 +23,7 @@ interface Props<T extends string> extends Omit<BoxProps, 'onChange'> {
  */
 function Segmented<T extends string>({ options, value, onChange, label, ...rest }: Props<T>) {
   return (
-    <HStack role="group" aria-label={label} spacing={0} bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" overflow="hidden" w="fit-content" maxW="100%" {...rest}>
+    <HStack role="group" aria-label={label} spacing={0} p="3px" bg="white" border="1px solid" borderColor="gray.200" borderRadius="full" w="fit-content" maxW="100%" {...rest}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -39,6 +39,7 @@ function Segmented<T extends string>({ options, value, onChange, label, ...rest 
             alignItems="center"
             justifyContent="center"
             gap={2}
+            borderRadius="full"
             px={3.5}
             minH={{ base: '40px', md: '34px' }}
             textStyle="tabLabel"

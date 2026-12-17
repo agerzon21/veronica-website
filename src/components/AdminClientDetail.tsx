@@ -26,24 +26,12 @@ import {
   type SalesTaxMode,
 } from '../data/sales-tax';
 import { fmtAdminDate, fmtAdminDateTime } from '../utils/adminDate';
-import FaPlus from '../icons/fa/FaPlus';
-import FaHome from '../icons/fa/FaHome';
 import type { SameClientSeed } from './AdminNewClient';
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaUndo from '../icons/fa/FaUndo';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaTrash from '../icons/fa/FaTrash';
 import FaMapMarkerAlt from '../icons/fa/FaMapMarkerAlt';
-import FaMobileAlt from '../icons/fa/FaMobileAlt';
 import FaEnvelope from '../icons/fa/FaEnvelope';
-import FaImages from '../icons/fa/FaImages';
-import FaClock from '../icons/fa/FaClock';
-import FaKey from '../icons/fa/FaKey';
-import FaFileSignature from '../icons/fa/FaFileSignature';
-import FaClipboardList from '../icons/fa/FaClipboardList';
-import FaUser from '../icons/fa/FaUser';
-import FaCog from '../icons/fa/FaCog';
 import FaCopy from '../icons/fa/FaCopy';
 import FaPaperPlane from '../icons/fa/FaPaperPlane';
 import DeliveryBadge, { DELIVERY_TERMINAL, deliveryStateOf } from './DeliveryBadge';
@@ -72,7 +60,7 @@ import type { IconType } from 'react-icons';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import FaEyeSlash from '../icons/fa/FaEyeSlash';
-import SubTabButton from './ui/SubTabButton';
+import { LineCheck, LineClock, LineEye, LineGear, LineKey, LineMail, LineMoney, LineOut, LinePen, LinePhone, LinePhotos, LinePin, LinePlus, LineToday, LineTrash, LineUser } from '../icons/adminLine';
 import AdminClientInsurance, { type InsuranceState } from './AdminClientInsurance';
 import AdminBackButton from './ui/AdminBackButton';
 import {
@@ -286,7 +274,7 @@ const to12h = (hhmm: string): string => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
 };
 
-const formatDate = (iso: string | null): string => {
+const formatDate = (iso: string | null, lang: AdminLang = 'en'): string => {
   // No long dashes, anywhere. An empty cell reads as empty on its own.
   if (!iso) return '';
   // Treat the date part as UTC so a 'YYYY-MM-DD' (or midnight-UTC ISO)
@@ -294,12 +282,13 @@ const formatDate = (iso: string | null): string => {
   const datePart = iso.split('T')[0];
   const [y, m, d] = datePart.split('-').map(Number);
   if (!y || !m || !d) return iso;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
-  });
+    // "12 дек. 2026": the "г." doubles the full stop at the end of a sentence.
+  }).replace(' г.', '');
 };
 
 /**
@@ -897,7 +886,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
 
   if (loading && !portal) {
     return (
-      <Box maxW="900px" mx="auto" px={{ base: 0, md: 0 }} textAlign="center" py={20}>
+      <Box maxW="admin" mx="auto" px={{ base: 0, md: 0 }} textAlign="center" py={20}>
         <Text color="gray.500">{t.common.loading}</Text>
       </Box>
     );
@@ -905,7 +894,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
 
   if (!portal) {
     return (
-      <Box maxW="900px" mx="auto" px={{ base: 0, md: 0 }}>
+      <Box maxW="admin" mx="auto" px={{ base: 0, md: 0 }}>
         <AdminBackButton onClick={onBack} label={t.common.back} />
         <Text color="red.500" mt={6}>{error || t.clientDetail.couldNotLoad}</Text>
       </Box>
@@ -1177,7 +1166,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
     followUpState(portal.last_contact_at) === 'today'
       ? t.clientDetail.followedUpToday
       : portal.last_contact_at
-        ? t.clientDetail.lastMessageSent(formatDate(portal.last_contact_at))
+        ? t.clientDetail.lastMessageSent(formatDate(portal.last_contact_at, lang))
         : t.clientDetail.noMessageYet;
   const withLast = (detail?: string) => [detail, lastContactLine].filter(Boolean).join(' ');
   const attention: AttentionItem[] = [
@@ -1186,9 +1175,9 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
           key: 'retainer',
           title: t.clientDetail.attnRetainer(formatMoney(retainerAmount)),
           detail: withLast(
-            signed && portal.contract_signed_at ? t.clientDetail.attnRetainerDetail(formatDate(portal.contract_signed_at)) : undefined,
+            signed && portal.contract_signed_at ? t.clientDetail.attnRetainerDetail(formatDate(portal.contract_signed_at, lang)) : undefined,
           ),
-          actions: [...followUpAction('deposit', retainerAmount), { label: t.clientDetail.logPaymentButton, onClick: logPaymentNow, icon: FaPlus }],
+          actions: [...followUpAction('deposit', retainerAmount), { label: t.clientDetail.logPaymentButton, onClick: logPaymentNow, icon: LinePlus }],
         }]
       : []),
     ...(isFull && !signed
@@ -1204,7 +1193,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
           key: 'balance',
           title: t.clientDetail.attnBalance(formatMoney(balanceRemaining ?? 0)),
           detail: withLast(t.clientDetail.attnBalanceDetail),
-          actions: [...followUpAction('balance', balanceRemaining ?? 0), { label: t.clientDetail.logPaymentButton, onClick: logPaymentNow, icon: FaPlus }],
+          actions: [...followUpAction('balance', balanceRemaining ?? 0), { label: t.clientDetail.logPaymentButton, onClick: logPaymentNow, icon: LinePlus }],
         }]
       : []),
     ...(sessionPast && !portal.gallery_delivered_at
@@ -1273,29 +1262,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
 
   return (
     <DirtyCtx.Provider value={markDirty}>
-    <Box maxW="900px" mx="auto" px={{ base: 0, md: 0 }}>
-      {/* ONE band: the way out, who this is, and where she is in the list.
-          Back used to sit alone in its own row above a VStack with no
-          background, so the first painted surface on the screen was the
-          summary card far below and the two read as unrelated panels. */}
-      {/* THE STRIP. Everything that is always true about this booking, on one
-          dark band: who, where in the list, and the four states that decide
-          what happens next.
-
-          It replaces a stack that spent four separate rows on the same facts,
-          a kicker, an h1, a meta line and a badge row, and it carries no
-          decorative top padding: the shell above already supplies the safe
-          area, and the owner asked specifically for the dead space over the
-          name to go.
-
-          Nothing in the chip row is fixed width, which is what survives
-          Russian. "Галерея не отправлена" simply takes another line. */}
-      {/* Every session this client has, above the record because it picks
-          WHICH record (2026-10-23). Shown only when there is another. */}
-      {(portal.same_client_bookings?.length ?? 0) > 0 && (
-        <ClientSessionsStrip portal={portal} onOpenClient={onOpenClient} />
-      )}
-
+    <Box maxW="admin" mx="auto">
       <ClientHeader
         portal={portal}
         onBack={handleBack}
@@ -1304,16 +1271,16 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
         onEmail={onEmailClient ? () => void emailClient() : undefined}
         onPreviewPortal={portal.mode === 'full' ? () => setPortalPreviewOpen(true) : undefined}
         overpaidBy={overpaidBy}
-        steps={trackerSteps}
+        sessions={(portal.same_client_bookings?.length ?? 0) > 0 ? <ClientSessionsStrip portal={portal} onOpenClient={onOpenClient} /> : undefined}
         tab={tab}
         onTab={openTab}
         tabs={[
-          { key: 'overview', label: t.clientDetail.tabOverview, icon: FaHome },
-          { key: 'payments', label: t.clientDetail.tabPayments, icon: FaClipboardList },
-          ...(portal.mode === 'full' ? [{ key: 'contract' as ClientTab, label: t.clientDetail.tabContract, icon: FaFileSignature }] : []),
-          { key: 'gallery', label: t.clientDetail.tabGallery, icon: FaImages },
-          { key: 'info', label: t.clientDetail.tabInfo, icon: FaUser },
-          ...(portal.mode === 'full' || adminLevel === 'super' ? [{ key: 'settings' as ClientTab, label: t.clientDetail.tabSettings, icon: FaCog }] : []),
+          { key: 'overview', label: t.clientDetail.tabOverview, icon: LineToday },
+          { key: 'payments', label: t.clientDetail.tabPayments, icon: LineMoney },
+          ...(portal.mode === 'full' ? [{ key: 'contract' as ClientTab, label: t.clientDetail.tabContract, icon: LinePen }] : []),
+          { key: 'gallery', label: t.clientDetail.tabGallery, icon: LinePhotos },
+          { key: 'info', label: t.clientDetail.tabInfo, icon: LineUser },
+          ...(portal.mode === 'full' || adminLevel === 'super' ? [{ key: 'settings' as ClientTab, label: t.clientDetail.tabSettings, icon: LineGear }] : []),
         ]}
       />
 
@@ -1353,18 +1320,18 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
         />
       )}
 
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 340px' }} columnGap={5} alignItems="start">
+      <Box minW={0}>
       <Box display={tab === 'overview' ? 'block' : 'none'} data-testid="panel-overview">
         <AttentionCard items={attention} />
         {moneyStatsGrid && (
-          <Section title={t.clientDetail.overviewMoney} icon={FaClipboardList} hue="green">
-            <VStack align="stretch" spacing={4}>
-              {moneyStatsGrid}
-              <Box>
-                <CTAButton onClick={() => openTab('payments')} variant="outline" size="sm">
-                  {t.clientDetail.actOpenPayments}
-                </CTAButton>
+          <Section title={t.clientDetail.overviewMoney} action={{ label: t.clientDetail.actOpenPayments, onClick: () => openTab('payments') }}>
+            {moneyStatsGrid}
+            {(portal.contract_total_amount ?? 0) > 0 && balanceRemaining !== null && (
+              <Box mt={5} h="6px" borderRadius="full" bg="gray.100" overflow="hidden" aria-hidden>
+                <Box h="100%" borderRadius="full" bg="brand.accent" w={`${Math.min(100, (paidSoFar / Math.max(1, paidSoFar + balanceRemaining)) * 100)}%`} />
               </Box>
-            </VStack>
+            )}
           </Section>
         )}
       </Box>
@@ -1382,7 +1349,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
           bookings are gallery-only and four of those carry no total at all, so
           this is the common case, not an edge one. Set it from here instead. */}
       {portal.complimentary && (
-        <Section title={t.clientDetail.sectionPayments} icon={FaClipboardList} hue="green">
+        <Section title={t.clientDetail.sectionPayments} icon={LineMoney}>
           <VStack align="stretch" spacing={3}>
             {complimentaryRow}
             {moneyHistory}
@@ -1391,7 +1358,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       )}
 
       {!portal.complimentary && portal.contract_total_amount === null && (
-        <Section title={t.clientDetail.sectionPayments} icon={FaClipboardList} hue="green">
+        <Section title={t.clientDetail.sectionPayments} icon={LineMoney}>
           <VStack align="stretch" spacing={3}>
             {/* First, on a booking with no price: a free one is the likeliest
                 reason there is none, and at the bottom, under the Total box
@@ -1428,7 +1395,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       )}
 
       {!portal.complimentary && portal.contract_total_amount !== null && (
-        <Section title={t.clientDetail.sectionPayments} icon={FaClipboardList} hue="green">
+        <Section title={t.clientDetail.sectionPayments} icon={LineMoney}>
           <VStack align="stretch" spacing={5} data-testid="payments-section">
             {/* THE FOUR NUMBERS, large, in the order money moves: what the
                 booking costs, what was due up front, what has come in, what is
@@ -1453,7 +1420,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             <Flex gap={2} wrap="wrap">
               <CTAButton
                 onClick={() => setOpenMoneyForm(openMoneyForm === 'payment' ? null : 'payment')}
-                icon={FaPlus}
+                icon={LinePlus}
                 variant={openMoneyForm === 'payment' ? 'solid' : 'outline'}
                 size="sm"
               >
@@ -1461,7 +1428,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               </CTAButton>
               <CTAButton
                 onClick={() => setOpenMoneyForm(openMoneyForm === 'charge' ? null : 'charge')}
-                icon={FaPlus}
+                icon={LinePlus}
                 variant={openMoneyForm === 'charge' ? 'solid' : 'outline'}
                 size="sm"
               >
@@ -1566,7 +1533,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       <Box display={tab === 'contract' ? 'block' : 'none'} data-testid="panel-contract">
       {/* ─── Contract section (full-mode only) ─── */}
       {portal.mode === 'full' && (
-        <Section title={t.clientDetail.sectionContract} icon={FaFileSignature} hue="orange">
+        <Section title={t.clientDetail.sectionContract} icon={LinePen}>
           <VStack align="stretch" spacing={3}>
             {/* Status label + signed-PDF CTA, same stacking pattern so
                 the "View Signed Copy" button doesn't orphan below. */}
@@ -1705,7 +1672,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
 
       <Box display={tab === 'gallery' ? 'block' : 'none'} data-testid="panel-gallery">
       {/* ─── Gallery section ─── */}
-      <Section title={t.clientDetail.sectionPhotoGallery} icon={FaImages} hue="purple">
+      <Section title={t.clientDetail.sectionPhotoGallery} icon={LinePhotos}>
         <VStack align="stretch" spacing={4}>
           {/* What the client sees at the top of their gallery, drawn by the
               SAME components the gallery page uses (GalleryHeading.tsx) from
@@ -1787,7 +1754,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                 // sits in has nothing else competing for the space.
                 fullWidth={{ base: true, md: false }}
               >
-                <Icon as={FaExternalLinkAlt} boxSize={3} mr={2} />
+                <Icon as={LineOut} boxSize={4} mr={2} />
                 {t.clientDetail.previewClientGallery}
               </CTAButton>
               <Text fontSize="xs" color="gray.500" fontWeight="400">
@@ -1821,7 +1788,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               {portal.gallery_delivered_at ? (
                 <HStack spacing={3}>
                   <Badge colorScheme="green">
-                    {t.clientDetail.deliveredOn(formatDate(portal.gallery_delivered_at))}
+                    {t.clientDetail.deliveredOn(formatDate(portal.gallery_delivered_at, lang))}
                   </Badge>
                   {portal.gallery_expires_at && (
                     <Text fontSize="sm" color={galleryDaysLeft !== null && galleryDaysLeft < 7 ? 'orange.600' : 'gray.600'}>
@@ -1976,7 +1943,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       </Section>
 
       {/* ─── Gallery Pass section ─── */}
-      <Section title={t.clientDetail.sectionGalleryPass} icon={FaKey} hue="teal">
+      <Section title={t.clientDetail.sectionGalleryPass} icon={LineKey}>
         <VStack align="stretch" spacing={4}>
           {/* Handing the gallery out again. This did not exist: the share
               message lived only on a creation success screen that cannot be
@@ -2044,7 +2011,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
 
       <Box display={tab === 'info' ? 'block' : 'none'} data-testid="panel-info">
       {/* ─── Editable details (admin can correct typos etc.) ─── */}
-      <Section title={t.clientDetail.sectionDetails} icon={FaUser} hue="blue">
+      <Section title={t.clientDetail.sectionDetails} icon={LineUser}>
         <VStack align="stretch" spacing={4}>
           {/* One client, several sessions (2026-10-22): every full booking on
               this email shares the client's login. The others, with links,
@@ -2090,7 +2057,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
                       phone: portal.client_phone,
                     })
                   }
-                  icon={FaPlus}
+                  icon={LinePlus}
                   variant="outline"
                   size="sm"
                 >
@@ -2307,6 +2274,16 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
         <DangerZone portalId={portalId} adminPassword={adminPassword} onDeleted={onBack} />
       )}
       </Box>
+      </Box>
+
+      {/* Beside every tab on a computer; on a phone, the end of the overview. */}
+      <Box display={{ base: tab === 'overview' ? 'block' : 'none', lg: 'block' }} position={{ lg: 'sticky' }} top={{ lg: '24px' }} data-testid="client-side">
+        <Section title={t.clientDetail.whereItStands}>
+          <Stepper steps={trackerSteps} onOpen={openTab} />
+        </Section>
+        <ContactCard portal={portal} onEdit={() => openTab('info')} />
+      </Box>
+      </Grid>
     </Box>
     </DirtyCtx.Provider>
   );
@@ -2328,106 +2305,119 @@ interface TrackerStep {
 
 /**
  * Where the booking stands, as the five steps the client's own portal shows
- * (Contract, Retainer, Session, Balance, Photos): one connected line of
- * steps, gold when done, the caution colour when Vero has to act, grey when
- * not due yet. Each step opens the tab that deals with it.
+ * (Contract, Retainer, Session, Balance, Photos), one under the other so each
+ * has room for its words on a phone. Each opens the tab that deals with it.
  */
 function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: ClientTab) => void }) {
-  const { lang } = useAdminLang();
   return (
-    <Flex data-testid="status-tracker" align="flex-start">
+    <Box data-testid="status-tracker">
       {steps.map((s, i) => {
         const done = s.state === 'done';
         const act = s.state === 'action';
-        const leftDone = i > 0 && steps[i - 1].state === 'done';
         return (
-          <Box
+          <Flex
             key={s.key}
             as="button"
             type="button"
             onClick={() => onOpen(s.tab)}
             data-testid={`step-${s.key}`}
             data-state={s.state}
-            flex="1 1 0"
-            minW={0}
             position="relative"
-            textAlign="center"
-            px={{ base: 0.5, md: 1 }}
-            pt={0}
-            pb={1}
-            borderRadius="md"
+            w="calc(100% + 16px)"
+            mx="-8px"
+            px="8px"
+            minH="56px"
+            align="center"
+            gap={3.5}
+            textAlign="left"
+            borderRadius="14px"
             transition="background 0.15s"
-            _hover={{ bg: 'brand.surface' }}
-            _focusVisible={{ outline: '2px solid', outlineColor: 'brand.accent', outlineOffset: '2px' }}
+            _hover={{ bg: 'gray.50' }}
+            sx={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            {/* The line between this step and the one before it, behind the dots. */}
             {i > 0 && (
-              <Box
-                position="absolute"
-                top="15px"
-                right="50%"
-                w="100%"
-                h="2px"
-                bg={leftDone ? 'brand.accent' : 'gray.200'}
-                zIndex={0}
-              />
+              <Box position="absolute" left="22px" top="-12px" h="24px" w="2px" bg={steps[i - 1].state === 'done' ? 'brand.accent' : 'gray.200'} />
             )}
             <Flex
               position="relative"
-              zIndex={1}
-              mx="auto"
-              boxSize="32px"
+              boxSize="30px"
               borderRadius="full"
               align="center"
               justify="center"
-              bg={done ? 'brand.accent' : 'white'}
-              border="2px solid"
-              borderColor={done ? 'brand.accent' : act ? 'brand.caution' : 'gray.300'}
-              color={done ? 'white' : act ? 'brand.caution' : 'gray.400'}
+              flexShrink={0}
+              bg={done ? 'brand.accentText' : act ? 'admin.tint' : 'white'}
+              border="1.5px solid"
+              borderColor={done ? 'brand.accentText' : act ? 'brand.accent' : 'gray.300'}
+              color={done ? 'white' : act ? 'brand.accentText' : 'gray.500'}
             >
-              {done ? (
-                <Icon as={FaCheck} boxSize={3} />
-              ) : (
-                <Text fontSize="sm" fontWeight="700" lineHeight="1">{act ? '!' : i + 1}</Text>
-              )}
+              {done ? <Icon as={LineCheck} boxSize="17px" /> : <Text fontSize="sm" fontWeight="500" lineHeight="1">{i + 1}</Text>}
             </Flex>
-            <Text textStyle="fieldLabel"
-              mt={2}
-              // Five to a row on a phone, so the word gives up its spacing there.
-              fontSize={{ base: 'clamp(7.5px, 2.35vw, 10px)', md: '0.6875rem' }}
-              letterSpacing={{ base: 0, md: '0.12em' }}
-              color="gray.500"
-              noOfLines={1}
-            >
-              {s.label}
-            </Text>
-            <Text
-              mt={0.5}
-              // Five columns on a phone: "отправлены" has to fit one, whole, and
-              // where it truly cannot, break with a hyphen.
-              fontSize={{ base: lang === 'ru' ? 'clamp(0.625rem, 2.7vw, 0.8125rem)' : 'xs', md: 'sm' }}
-              lang={lang}
-              sx={{ '@media (max-width: 359px)': { hyphens: 'auto' } }}
-              fontWeight={act ? '600' : '400'}
-              color={act ? 'brand.caution' : done ? 'gray.800' : 'gray.500'}
-              lineHeight="1.3"
-            >
-              {s.detail}
-            </Text>
-          </Box>
+            <Text flex="1" minW={0} fontWeight={act ? '500' : '400'} color={s.state === 'waiting' ? 'gray.600' : 'gray.800'}>{s.label}</Text>
+            <Text fontSize="sm" textAlign="right" fontWeight={act ? '500' : '400'} color={act ? 'brand.accentText' : 'gray.500'}>{s.detail}</Text>
+          </Flex>
         );
       })}
+    </Box>
+  );
+}
+
+/** One of the things she reaches for: a round button with its word under it on a phone, a pill on a computer. */
+function QuickAction({ icon, label, shortLabel, href, onClick, disabled }: {
+  icon: React.ElementType;
+  label: string;
+  shortLabel?: string;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  const link = Boolean(href) && !disabled;
+  const props = link
+    ? { as: 'a' as const, href, ...(href?.startsWith('/') ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }
+    : { as: 'button' as const, type: 'button' as const, onClick: disabled ? undefined : onClick, disabled };
+  return (
+    <Flex
+      {...props}
+      aria-label={label}
+      direction={{ base: 'column', md: 'row' }}
+      align="center"
+      gap={{ base: 1.5, md: 2 }}
+      minW={0}
+      h={{ md: '42px' }}
+      px={{ md: 4 }}
+      bg={{ md: 'white' }}
+      border={{ md: '1px solid' }}
+      borderColor={{ md: 'gray.200' }}
+      borderRadius={{ md: 'full' }}
+      color="gray.700"
+      opacity={disabled ? 0.4 : 1}
+      cursor={disabled ? 'default' : 'pointer'}
+      transition="border-color 0.15s, color 0.15s"
+      _hover={disabled ? undefined : { borderColor: 'brand.accent', color: 'brand.accentText', textDecoration: 'none' }}
+      sx={{ WebkitTapHighlightColor: 'transparent' }}
+    >
+      <Flex
+        align="center"
+        justify="center"
+        boxSize={{ base: '52px', md: 'auto' }}
+        borderRadius="full"
+        bg={{ base: 'white', md: 'transparent' }}
+        border={{ base: '1px solid', md: 'none' }}
+        borderColor={{ base: 'gray.200', md: 'transparent' }}
+        color="brand.accentText"
+      >
+        <Icon as={icon} boxSize={{ base: '22px', md: '18px' }} />
+      </Flex>
+      <Text fontSize={{ base: '0.75rem', md: '0.9375rem' }} lineHeight="1.2" whiteSpace="nowrap">
+        <Box as="span" display={{ base: 'inline', md: 'none' }}>{shortLabel ?? label}</Box>
+        <Box as="span" display={{ base: 'none', md: 'inline' }}>{label}</Box>
+      </Text>
     </Flex>
   );
 }
 
 /**
- * THE HEADER (2026-10-26): the one part of the record that does not change
- * between tabs, so it carries everything she reaches for at any moment.
- * Who and when on the left; Directions, Call, Email, Gallery and Preview on
- * the right, the site's own buttons, one style; where the booking stands
- * across the middle; the tabs along its bottom edge, spread across the card
- * so they read as part of it.
+ * THE HEADER: the one part of the record that does not change between tabs.
+ * Who and when, the five things she reaches for, and the tabs.
  */
 function ClientHeader({
   portal,
@@ -2437,7 +2427,7 @@ function ClientHeader({
   onEmail,
   onPreviewPortal,
   overpaidBy,
-  steps,
+  sessions,
   tab,
   onTab,
   tabs,
@@ -2449,10 +2439,11 @@ function ClientHeader({
   onEmail?: () => void;
   onPreviewPortal?: () => void;
   overpaidBy: number;
-  steps: TrackerStep[];
+  /** The client's other sessions, when there are any. */
+  sessions?: React.ReactNode;
   tab: ClientTab;
   onTab: (tab: ClientTab) => void;
-  tabs: Array<{ key: ClientTab; label: string; icon: IconType }>;
+  tabs: Array<{ key: ClientTab; label: string; icon: React.ElementType }>;
 }) {
   const { t, lang } = useAdminLang();
   const [directionsOpen, setDirectionsOpen] = useState(false);
@@ -2478,134 +2469,140 @@ function ClientHeader({
   const sameDay = (portal.same_date_bookings ?? []).map((b) => b.client_display_name || t.clientDetail.unnamed);
 
   return (
-    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" mb={5} data-testid="client-header">
-      <Box px={{ base: 5, md: 7 }} pt={{ base: 3, md: 4 }} pb={{ base: 5, md: 6 }}>
-        <Flex align="center" justify="space-between" mb={{ base: 2, md: 3 }}>
-          <Box ml={-2}>
-            <AdminBackButton onClick={onBack} label={t.common.back} />
-          </Box>
-          {(onPrev || onNext) && (
-            <HStack spacing={1}>
-              <AdminIconButton icon={FaChevronLeft} label={t.clientDetail.prevClient} iconSize={3}
-                onClick={() => onPrev?.()}
-                isDisabled={!onPrev}
-              />
-              <AdminIconButton icon={FaChevronRight} label={t.clientDetail.nextClient} iconSize={3}
-                onClick={() => onNext?.()}
-                isDisabled={!onNext}
-              />
-            </HStack>
+    <Box mb={5} data-testid="client-header">
+      <Flex align="center" justify="space-between" mb={{ base: 1, md: 2 }}>
+        <Box>
+          <AdminBackButton onClick={onBack} label={t.common.back} />
+        </Box>
+        {(onPrev || onNext) && (
+          <HStack spacing={1}>
+            <AdminIconButton icon={FaChevronLeft} label={t.clientDetail.prevClient} iconSize={3} onClick={() => onPrev?.()} isDisabled={!onPrev} />
+            <AdminIconButton icon={FaChevronRight} label={t.clientDetail.nextClient} iconSize={3} onClick={() => onNext?.()} isDisabled={!onNext} />
+          </HStack>
+        )}
+      </Flex>
+
+      <Flex direction={{ base: 'column', xl: 'row' }} gap={{ base: 5, xl: 8 }} align={{ base: 'stretch', xl: 'flex-end' }} justify="space-between">
+        <Box minW={0}>
+          <Text as="h1" textStyle="adminTitle" m={0} overflowWrap="anywhere">
+            {portal.client_display_name || portal.client_email || t.clientDetail.unnamed}
+          </Text>
+          <Text color="gray.600" mt={1.5}>
+            {[
+              portal.contract_template_key ? typeLabel(portal.contract_template_key) : portal.session_type ?? t.clientDetail.kickerFallback,
+              portal.event_date ? formatDate(portal.event_date, lang) : null,
+              time || null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </Text>
+          {(portal.complimentary || portal.mode === 'simple' || portal.setup_token || overpaidBy > 0 || sameDay.length > 0) && (
+            <Flex flexWrap="wrap" gap={2} mt={3} align="center">
+              {portal.complimentary && <HeaderChip tone="info">{t.clientDetail.chipComplimentary}</HeaderChip>}
+              {portal.mode === 'simple' && <HeaderChip>{t.clientDetail.badgeGalleryOnly}</HeaderChip>}
+              {portal.setup_token && <HeaderChip tone="warn">{t.clientDetail.badgeInvitePending}</HeaderChip>}
+              {overpaidBy > 0 && <HeaderChip tone="info">{t.clientDetail.chipOverpaid(formatMoney(overpaidBy))}</HeaderChip>}
+              {sameDay.length > 0 && (
+                <Text fontSize="sm" color="gray.500">{t.clientDetail.alsoBookedThisDay(sameDay.join(', '))}</Text>
+              )}
+            </Flex>
           )}
-        </Flex>
+        </Box>
 
-        <Flex direction={{ base: 'column', lg: 'row' }} gap={{ base: 5, lg: 8 }} align={{ base: 'stretch', lg: 'flex-start' }}>
-          {/* Who, when, where. */}
-          <Box flex="1" minW={0}>
-            <Text as="h1" textStyle="adminTitle" m={0} overflowWrap="anywhere">
-              {portal.client_display_name || portal.client_email || t.clientDetail.unnamed}
-            </Text>
-            <Text fontSize={{ base: 'sm', md: 'md' }} color="gray.700" mt={2}>
-              {[
-                portal.contract_template_key ? typeLabel(portal.contract_template_key) : portal.session_type ?? t.clientDetail.kickerFallback,
-                portal.event_date ? formatDate(portal.event_date) : null,
-                time || null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-            <VStack align="stretch" spacing={1.5} mt={3} fontSize="sm" color="gray.600">
-              <HStack spacing={2.5} align="flex-start">
-                <Icon as={FaMapMarkerAlt} boxSize={3.5} color="brand.accent" mt="3px" flexShrink={0} />
-                <Text minW={0} color={address ? 'gray.700' : 'gray.400'}>{address || t.clientDetail.summaryNoAddress}</Text>
-              </HStack>
-              {email && (
-                <HStack spacing={2.5}>
-                  <Icon as={FaEnvelope} boxSize={3.5} color="brand.accent" flexShrink={0} />
-                  <Text minW={0} overflowWrap="anywhere">{email}</Text>
-                </HStack>
-              )}
-              {phone && (
-                <HStack spacing={2.5}>
-                  <Icon as={FaMobileAlt} boxSize={3.5} color="brand.accent" flexShrink={0} />
-                  <Text>{phone}</Text>
-                </HStack>
-              )}
-            </VStack>
-            {(portal.complimentary || portal.mode === 'simple' || portal.setup_token || overpaidBy > 0 || sameDay.length > 0) && (
-              <Flex flexWrap="wrap" gap={2} mt={3} align="center">
-                {portal.complimentary && <HeaderChip tone="info">{t.clientDetail.chipComplimentary}</HeaderChip>}
-                {portal.mode === 'simple' && <HeaderChip>{t.clientDetail.badgeGalleryOnly}</HeaderChip>}
-                {portal.setup_token && <HeaderChip tone="warn">{t.clientDetail.badgeInvitePending}</HeaderChip>}
-                {overpaidBy > 0 && <HeaderChip tone="info">{t.clientDetail.chipOverpaid(formatMoney(overpaidBy))}</HeaderChip>}
-                {sameDay.length > 0 && (
-                  <Text fontSize="xs" color="gray.500">{t.clientDetail.alsoBookedThisDay(sameDay.join(', '))}</Text>
-                )}
-              </Flex>
-            )}
-          </Box>
+        {/* Dimmed rather than hidden when there is nothing behind one, so they never move. */}
+        <Grid
+          templateColumns={{ base: `repeat(${onPreviewPortal ? 5 : 4}, minmax(0, 1fr))`, md: 'none' }}
+          gridAutoFlow={{ md: 'column' }}
+          gridAutoColumns={{ md: 'max-content' }}
+          gap={{ base: 1, md: 2 }}
+          flexShrink={0}
+          data-testid="header-actions"
+        >
+          <QuickAction icon={LinePhone} label={t.clientDetail.summaryCall} href={phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined} disabled={!phone} />
+          <QuickAction
+            icon={LineMail}
+            label={t.clientDetail.summaryEmail}
+            onClick={email && onEmail ? onEmail : undefined}
+            href={email && !onEmail ? `mailto:${email}` : undefined}
+            disabled={!email}
+          />
+          <QuickAction icon={LinePin} label={t.clientDetail.summaryDirections} onClick={() => setDirectionsOpen(true)} disabled={!address} />
+          <QuickAction icon={LinePhotos} label={t.clientDetail.summaryGallery} href={galleryHref} disabled={!galleryHref} />
+          {onPreviewPortal && (
+            <QuickAction icon={LineEye} label={t.clientDetail.viewAsClient} shortLabel={t.clientDetail.viewAsClientShort} onClick={onPreviewPortal} />
+          )}
+        </Grid>
+      </Flex>
 
-          {/* Everything she reaches for, on every tab: the site's own buttons,
-              one style, one grid. Disabled rather than hidden when there is
-              nothing behind one, so they never move. */}
-          <SimpleGrid columns={2} spacing={2} w={{ base: '100%', lg: '340px' }} flexShrink={0} data-testid="header-actions">
-            <CTAButton onClick={() => setDirectionsOpen(true)} isDisabled={!address} variant="outline" size="sm" icon={FaMapMarkerAlt} fullWidth>
-              {t.clientDetail.summaryDirections}
-            </CTAButton>
-            <CTAButton href={phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined} newTab={false} isDisabled={!phone} variant="outline" size="sm" icon={FaMobileAlt} fullWidth>
-              {t.clientDetail.summaryCall}
-            </CTAButton>
-            <CTAButton
-              onClick={email && onEmail ? onEmail : undefined}
-              href={email && !onEmail ? `mailto:${email}` : undefined}
-              newTab={false}
-              isDisabled={!email}
-              variant="outline"
-              size="sm"
-              icon={FaEnvelope}
-              fullWidth
-            >
-              {t.clientDetail.summaryEmail}
-            </CTAButton>
-            <CTAButton href={galleryHref} isDisabled={!galleryHref} variant="outline" size="sm" icon={FaImages} fullWidth>
-              {t.clientDetail.summaryGallery}
-            </CTAButton>
-            {onPreviewPortal && (
-              <Box gridColumn="span 2">
-                <CTAButton onClick={onPreviewPortal} variant="solid" size="sm" icon={FaExternalLinkAlt} fullWidth wrapText>
-                  {t.clientDetail.previewClientPortal}
-                </CTAButton>
-              </Box>
-            )}
-          </SimpleGrid>
-        </Flex>
-      </Box>
+      {sessions}
 
-      {/* Where the booking stands. */}
-      <Box px={{ base: 2, md: 6 }} py={{ base: 4, md: 5 }} borderTop="1px solid" borderColor="gray.100" bg="#fdfcf9">
-        <Stepper steps={steps} onOpen={onTab} />
-      </Box>
-
-      {/* The tabs, along the bottom edge, spread across the card. */}
-      {/* Every tab visible at every width: a grid of three on a phone, one
-          row across the card from a tablet up (two columns on a phone so no label is cut). A strip that scrolled sideways
-          hid half of them, and the point is that she sees they are there. */}
+      {/* Every tab in sight at every width: two rows of three on a phone. */}
       <Grid
         id="client-tabs"
-        templateColumns={{ base: 'repeat(2, 1fr)', md: `repeat(${tabs.length}, 1fr)` }}
-        borderTop="1px solid"
+        mt={5}
+        p="4px"
+        gap="2px"
+        bg="white"
+        border="1px solid"
         borderColor="gray.200"
+        borderRadius={{ base: '26px', md: 'full' }}
+        templateColumns={{ base: 'repeat(3, minmax(0, 1fr))', md: `repeat(${tabs.length}, minmax(0, 1fr))` }}
         sx={{ scrollMarginTop: '80px' }}
         data-testid="client-tabs"
       >
         {tabs.map(({ key, label, icon }) => (
-          <Box key={key} minW={0} data-testid={`tab-${key}`}>
-            <SubTabButton active={tab === key} icon={icon} label={label} onClick={() => onTab(key)} fill />
-          </Box>
+          <Flex
+            key={key}
+            as="button"
+            type="button"
+            onClick={() => onTab(key)}
+            aria-current={tab === key ? 'true' : undefined}
+            data-testid={`tab-${key}`}
+            align="center"
+            justify="center"
+            gap={2}
+            minW={0}
+            minH="44px"
+            borderRadius="full"
+            textStyle="tabLabel"
+            color={tab === key ? 'white' : 'gray.600'}
+            bg={tab === key ? 'brand.chosen' : 'transparent'}
+            transition="background 0.15s, color 0.15s"
+            sx={{
+              WebkitTapHighlightColor: 'transparent',
+              '@media (hover: hover)': { '&:hover': tab === key ? {} : { color: 'brand.accentText' } },
+            }}
+          >
+            <Icon as={icon} boxSize="18px" display={{ base: 'none', lg: 'block' }} />
+            {label}
+          </Flex>
         ))}
       </Grid>
 
       <DirectionsSheet locations={sheetLocations} lang={lang} isOpen={directionsOpen} onClose={() => setDirectionsOpen(false)} />
     </Box>
+  );
+}
+
+/** Where, and how to reach them, beside every tab on a computer and under the overview on a phone. */
+function ContactCard({ portal, onEdit }: { portal: PortalDetail; onEdit: () => void }) {
+  const { t } = useAdminLang();
+  const rows = [
+    { icon: LinePin, value: effectiveAddress(portal) || t.clientDetail.summaryNoAddress, empty: !effectiveAddress(portal) },
+    { icon: LineMail, value: (portal.client_email ?? '').trim() || t.clientDetail.noEmailYet, empty: !(portal.client_email ?? '').trim() },
+    { icon: LinePhone, value: (portal.client_phone ?? '').trim() || t.clientDetail.noPhoneYet, empty: !(portal.client_phone ?? '').trim() },
+  ];
+  return (
+    <Section title={t.clientDetail.contactTitle} action={{ label: t.clientDetail.contactEdit, onClick: onEdit }}>
+      <VStack align="stretch" spacing={3}>
+        {rows.map((r, i) => (
+          <HStack key={i} spacing={3.5} align="flex-start">
+            <Icon as={r.icon} boxSize="20px" color="brand.accentText" mt="2px" flexShrink={0} />
+            <Text minW={0} overflowWrap="anywhere" lineHeight="1.45" color={r.empty ? 'gray.500' : 'gray.700'}>{r.value}</Text>
+          </HStack>
+        ))}
+      </VStack>
+    </Section>
   );
 }
 
@@ -2623,53 +2620,56 @@ interface AttentionItem {
  */
 function AttentionCard({ items }: { items: AttentionItem[] }) {
   const { t } = useAdminLang();
-  const allSet = items.length === 0;
-  return (
-    <Box
-      bg="white"
-      border="1px solid"
-      borderColor="gray.200"
-      borderLeft="4px solid"
-      borderLeftColor={allSet ? 'brand.success' : 'brand.caution'}
-      borderRadius="sm"
-      px={{ base: 5, md: 7 }}
-      py={{ base: 5, md: 6 }}
-      mb={5}
-      data-testid={allSet ? 'attention-all-set' : 'attention'}
-    >
-      <HStack spacing={2.5} mb={allSet ? 0 : 4}>
-        <Flex align="center" justify="center" boxSize="26px" borderRadius="md" bg={allSet ? 'green.50' : 'orange.50'} flexShrink={0}>
-          {allSet ? (
-            <Icon as={FaCheck} boxSize={3} color="brand.success" />
-          ) : (
-            <Text fontSize="sm" fontWeight="700" color="brand.caution" lineHeight="1">!</Text>
-          )}
+  if (items.length === 0) {
+    return (
+      <Flex align="center" gap={4} bg="#e9f3ec" borderRadius="lg" px={{ base: 5, md: 6 }} py={5} mb={5} data-testid="attention-all-set">
+        <Flex align="center" justify="center" boxSize="40px" borderRadius="full" bg="white" color="#1d6139" flexShrink={0}>
+          <Icon as={LineCheck} boxSize="21px" />
         </Flex>
-        <Text {...(allSet ? { fontSize: 'sm', fontWeight: '500' } : { textStyle: 'adminSection' })} color={allSet ? 'brand.success' : 'brand.caution'}>
-          {allSet ? t.clientDetail.allSet : t.clientDetail.attentionTitle}
+        <Text color="#1d4a2f" lineHeight="1.45">{t.clientDetail.allSet}</Text>
+      </Flex>
+    );
+  }
+  const [first, ...rest] = items;
+  const buttons = (it: AttentionItem, main: boolean) => (
+    <Flex gap={2} wrap="wrap" flexShrink={0}>
+      {it.actions.map((a, i) => (
+        <CTAButton key={a.label} onClick={a.onClick} variant={main && i === 0 ? 'solid' : 'outline'} size={main ? 'md' : 'sm'} fullWidth={{ base: main, sm: false }}>
+          {a.label}
+        </CTAButton>
+      ))}
+    </Flex>
+  );
+  return (
+    <Box bg="admin.tint" border="1px solid" borderColor="brand.accentBorder" borderRadius="lg" mb={5} overflow="hidden" data-testid="attention">
+      <Box px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} data-testid={`attention-${first.key}`}>
+        <Text textStyle="eyebrow">{t.clientDetail.nextStep}</Text>
+        <Text as="h2" fontFamily="heading" fontSize={{ base: '1.625rem', md: '2rem' }} lineHeight="1.15" color="gray.800" mt={1} sx={{ fontVariantNumeric: 'lining-nums' }}>
+          {first.title}
         </Text>
-      </HStack>
-      {!allSet && (
-        <VStack align="stretch" spacing={5} divider={<Box borderTop="1px solid" borderColor="gray.100" />}>
-          {items.map((it) => (
-            <Flex key={it.key} data-testid={`attention-${it.key}`} direction={{ base: 'column', md: 'row' }} gap={{ base: 3, md: 6 }} align={{ base: 'stretch', md: 'center' }}>
-              <Box flex="1" minW={0}>
-                <Text fontSize="lg" fontWeight="500" color="gray.800" lineHeight="1.3">{it.title}</Text>
-                {it.detail && <Text fontSize="sm" color="gray.600" mt={1}>{it.detail}</Text>}
-              </Box>
-              {it.actions.length > 0 && (
-                <Flex gap={2} wrap="wrap" flexShrink={0} justify={{ base: 'stretch', md: 'flex-end' }}>
-                  {it.actions.map((a, i) => (
-                    <CTAButton key={a.label} onClick={a.onClick} variant={i === 0 ? 'solid' : 'outline'} size="sm" icon={a.icon} fullWidth={{ base: true, md: false }}>
-                      {a.label}
-                    </CTAButton>
-                  ))}
-                </Flex>
-              )}
-            </Flex>
-          ))}
-        </VStack>
-      )}
+        {first.detail && <Text color="gray.700" mt={2} maxW="60ch" lineHeight="1.5">{first.detail}</Text>}
+        {first.actions.length > 0 && <Box mt={5}>{buttons(first, true)}</Box>}
+      </Box>
+      {rest.map((it) => (
+        <Flex
+          key={it.key}
+          data-testid={`attention-${it.key}`}
+          direction={{ base: 'column', md: 'row' }}
+          align={{ base: 'stretch', md: 'center' }}
+          gap={{ base: 3, md: 6 }}
+          px={{ base: 5, md: 7 }}
+          py={4}
+          bg="rgba(255, 255, 255, 0.6)"
+          borderTop="1px solid"
+          borderColor="brand.accentBorder"
+        >
+          <Box flex="1" minW={0}>
+            <Text fontWeight="500" color="gray.800" lineHeight="1.35">{it.title}</Text>
+            {it.detail && <Text fontSize="sm" color="gray.600" mt={0.5}>{it.detail}</Text>}
+          </Box>
+          {it.actions.length > 0 && buttons(it, false)}
+        </Flex>
+      ))}
     </Box>
   );
 }
@@ -2739,39 +2739,39 @@ function HeaderChip({
 function Section({
   title,
   icon,
-  hue = 'gray',
+  action,
   children,
 }: {
   title: string;
   icon?: React.ElementType;
-  hue?: string;
+  /** A quiet link at the right of the title. */
+  action?: { label: string; onClick: () => void };
   children: React.ReactNode;
 }) {
   return (
-    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
-      <HStack spacing={2.5} mb={4}>
-        {icon && (
-          <Flex
-            align="center"
-            justify="center"
-            boxSize="26px"
-            borderRadius="md"
-            // One palette for every section (2026-10-26): the brand's gold on
-            // cream. Each section used to wear its own colour (green, orange,
-            // purple, blue, teal), and the page read as five systems.
-            bg="brand.surface"
-            border="1px solid"
-            borderColor="brand.accentBorder"
-            flexShrink={0}
-            data-hue={hue}
+    <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" px={{ base: 5, md: 7 }} py={{ base: 5, md: 6 }} mb={5}>
+      <Flex align="center" justify="space-between" gap={3} mb={4}>
+        <HStack spacing={3} minW={0}>
+          {icon && <Icon as={icon} boxSize="20px" color="brand.accentText" flexShrink={0} />}
+          <Text as="h2" textStyle="adminSection">{title}</Text>
+        </HStack>
+        {action && (
+          <Box
+            as="button"
+            type="button"
+            onClick={action.onClick}
+            fontSize="sm"
+            color="brand.accentText"
+            whiteSpace="nowrap"
+            minH="36px"
+            my="-6px"
+            _hover={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}
+            sx={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            <Icon as={icon} boxSize={3} color="brand.accentText" />
-          </Flex>
+            {action.label}
+          </Box>
         )}
-        <Text textStyle="adminSection">
-          {title}
-        </Text>
-      </HStack>
+      </Flex>
       {children}
     </Box>
   );
@@ -3070,7 +3070,7 @@ function DirectionsSheet({
             newTab={!isTouch}
             variant="outline"
             size="md"
-            icon={FaExternalLinkAlt}
+            icon={LineOut}
             fullWidth
             onClick={onClose}
           >
@@ -3195,7 +3195,7 @@ function ExtendGallery({
   /** Opened and closed by the Extend gallery button in the actions row. */
   onClose: () => void;
 }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
 
   // Same clamping rule as the server: 31 January plus a month is 28 February,
   // not 3 March. Two implementations of one rule is a smell, but this one is
@@ -3218,7 +3218,7 @@ function ExtendGallery({
   return (
     <Box mt={2} p={3} bg="gray.50" border="1px solid" borderColor="gray.200" borderRadius="sm">
       <Text fontSize="xs" color="gray.600" mb={2}>
-        {t.clientDetail.extendGalleryHelp(formatDate(expiresAt))}
+        {t.clientDetail.extendGalleryHelp(formatDate(expiresAt, lang))}
       </Text>
       <Stack direction={{ base: 'column', md: 'row' }} spacing={2}>
         {[1, 3, 6].map((m) => (
@@ -3615,7 +3615,7 @@ function DeliveredGalleryActions({
           onClick={onToggleExtend}
           variant={extendOpen ? 'solid' : 'outline'}
           size="sm"
-          icon={FaClock}
+          icon={LineClock}
           fullWidth={{ base: true, md: false }}
         >
           {t.clientDetail.galleryExtend}
@@ -3675,12 +3675,12 @@ function DeliveredGalleryActions({
 }
 
 function ContractBadge({ status, signedAt }: { status: string; signedAt: string | null }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
   if (status === 'signed' && signedAt) {
     return (
       <HStack>
         <Badge colorScheme="green">{t.clientDetail.contractSigned}</Badge>
-        <Text fontSize="sm" color="gray.600">{t.clientDetail.contractSignedOn(formatDate(signedAt))}</Text>
+        <Text fontSize="sm" color="gray.600">{t.clientDetail.contractSignedOn(formatDate(signedAt, lang))}</Text>
       </HStack>
     );
   }
@@ -4491,7 +4491,7 @@ function PaymentRow({
   adminPassword: string;
   onDeleted: () => void;
 }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState('');
@@ -4585,7 +4585,7 @@ function PaymentRow({
             {entry.method && (
               <Text fontSize="sm" color="gray.500">· {entry.method}</Text>
             )}
-            <Text fontSize="sm" color="gray.500">· {formatDate(entry.paid_at)}</Text>
+            <Text fontSize="sm" color="gray.500">· {formatDate(entry.paid_at, lang)}</Text>
           </HStack>
           {entry.note && (
             <Text fontSize="xs" color="gray.500" mt={0.5}>{entry.note}</Text>
@@ -4652,7 +4652,7 @@ function PaymentRow({
       ) : (
         // Delete icon needs a real 44x44 tap target on mobile. A bare 12px
         // icon inside a hair-thin Box was impossible to hit reliably.
-        <AdminIconButton icon={FaTrash} label={t.clientDetail.deletePaymentAria} iconSize={3}
+        <AdminIconButton icon={LineTrash} label={t.clientDetail.deletePaymentAria} iconSize={5}
           onClick={() => setConfirming(true)}
         />
       )}
@@ -4827,7 +4827,7 @@ function ChargeRow({
   adminPassword: string;
   onDeleted: () => void;
 }) {
-  const { t } = useAdminLang();
+  const { t, lang } = useAdminLang();
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState('');
@@ -4891,7 +4891,7 @@ function ChargeRow({
               +{formatMoney(entry.amount)}
             </Text>
             <Text fontSize="sm" color="gray.500">· {reasonLabel}</Text>
-            <Text fontSize="sm" color="gray.500">· {formatDate(entry.charged_at)}</Text>
+            <Text fontSize="sm" color="gray.500">· {formatDate(entry.charged_at, lang)}</Text>
           </HStack>
           {entry.note && (
             <Text fontSize="xs" color="gray.500" mt={0.5}>{entry.note}</Text>
@@ -4935,7 +4935,7 @@ function ChargeRow({
           </Box>
         </HStack>
       ) : (
-        <AdminIconButton icon={FaTrash} label={t.clientDetail.deleteChargeAria} iconSize={3}
+        <AdminIconButton icon={LineTrash} label={t.clientDetail.deleteChargeAria} iconSize={5}
           onClick={() => setConfirming(true)}
         />
       )}
@@ -5040,7 +5040,7 @@ function AccountSection({
   };
 
   return (
-    <Section title={t.clientDetail.sectionAccount} icon={FaCog} hue="gray">
+    <Section title={t.clientDetail.sectionAccount} icon={LineGear}>
       <VStack align="stretch" spacing={4}>
         {/* Account status + Resend Invite, stacks on mobile so the CTA
             spans full width and doesn't orphan under the badge. */}
@@ -5966,7 +5966,7 @@ function DangerZone({
            it. The press that starts a destructive flow should look like one.
            icon prop rather than an <Icon> child, which is the other mechanism
            in this file and renders a different glyph size. */
-        <CTAButton onClick={() => setConfirming(true)} variant="danger" size="sm" icon={FaTrash}>
+        <CTAButton onClick={() => setConfirming(true)} variant="danger" size="sm" icon={LineTrash}>
           {t.clientDetail.deleteThisPortal}
         </CTAButton>
       )}

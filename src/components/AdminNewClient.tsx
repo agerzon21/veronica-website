@@ -1831,7 +1831,7 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
   };
 
   return (
-    <Box maxW="760px" mx="auto" px={{ base: 0, md: 0 }}>
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '47.5rem' } }}>
       {/* Back sits WITH the heading, not alone above it.
           AdminBackButton paints nothing (transparent background and border),
           so a Flex whose only child is one meant a small grey chevron hanging

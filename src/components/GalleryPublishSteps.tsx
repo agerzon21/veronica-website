@@ -1,8 +1,5 @@
-import { Box, Flex, Icon, Text, VStack } from '@chakra-ui/react';
-import FaCheck from '../icons/fa/FaCheck';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
-import FaSyncAlt from '../icons/fa/FaSyncAlt';
-import FaGlobe from '../icons/fa/FaGlobe';
+import { Box, Flex, Grid, Icon, Text } from '@chakra-ui/react';
+import { LineCheck } from '../icons/adminLine';
 import CTAButton from './ui/CTAButton';
 import { useAdminLang } from '../i18n/admin';
 import { useSiteUpdate } from './ui/useSiteUpdate';
@@ -20,7 +17,7 @@ import { siteUpdateLine, SiteUpdateBar } from './ui/RebuildSiteButton';
  * not: a photo is served only after a site update copies its file.
  *
  * Each step says what it is, whether it is done, and holds the one button that
- * does it. Mobile first: one column, full-width buttons, nothing side by side.
+ * does it. Short on a phone, so her photographs start on the first screen.
  */
 export default function GalleryPublishSteps({
   adminPassword,
@@ -60,137 +57,117 @@ export default function GalleryPublishSteps({
       mb={{ base: 4, md: 6 }}
       bg="white"
       border="1px solid"
-      borderColor="brand.accentBorder"
-      borderRadius="sm"
-      p={{ base: 4, md: 5 }}
+      borderColor="gray.200"
+      borderRadius="lg"
+      p={{ base: 4, md: 6 }}
       data-testid="publish-steps"
     >
-      <Text textStyle="fieldLabel" color="brand.accentText" mb={3}>
+      <Text as="h2" textStyle="adminSection" mb={{ base: 1, lg: 4 }}>
         {s.heading}
       </Text>
-      <VStack align="stretch" spacing={0}>
-        <Step n={1} title={s.addTitle} last={false}>
-          <Text fontSize="sm" color="gray.600" fontWeight="400">{s.addBody}</Text>
-          {driveFolderId && (
-            <Box mt={2}>
-              <CTAButton
-                href={`https://drive.google.com/drive/folders/${driveFolderId}`}
-                icon={FaExternalLinkAlt}
-                variant="ghost"
-                size="sm"
-              >
-                {s.openDrive}
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'repeat(4, minmax(0, 1fr))' }} gap={{ base: 0, lg: 6 }}>
+        <Step
+          n={1}
+          title={s.addTitle}
+          note={s.addBody}
+          action={driveFolderId ? (
+            <CTAButton href={`https://drive.google.com/drive/folders/${driveFolderId}`} variant="outline" size="sm" aria-label={s.openDrive}>
+              {s.openDriveShort}
+            </CTAButton>
+          ) : undefined}
+        />
+        <Step
+          n={2}
+          title={s.syncTitle}
+          note={syncSummary ?? s.syncBody}
+          action={
+            <Box data-testid="step-sync">
+              <CTAButton onClick={onSync} variant="outline" size="sm" isLoading={syncing} isDisabled={!driveConnected} aria-label={t.gallery.syncFromDrive}>
+                {s.syncShort}
               </CTAButton>
             </Box>
-          )}
-        </Step>
-
-        <Step n={2} title={s.syncTitle} last={false}>
-          <Text fontSize="sm" color="gray.600" fontWeight="400">{syncSummary ?? s.syncBody}</Text>
-          <Box mt={2} data-testid="step-sync">
-            <CTAButton
-              onClick={onSync}
-              icon={FaSyncAlt}
-              variant="outline"
-              size="sm"
-              isLoading={syncing}
-              loadingText={t.gallery.syncing}
-              isDisabled={!driveConnected}
-            >
-              {t.gallery.syncFromDrive}
-            </CTAButton>
-          </Box>
-        </Step>
-
-        <Step n={3} title={s.reviewTitle} done={draftCount === 0} last={false}>
-          <Text fontSize="sm" color={draftCount > 0 ? 'gray.800' : 'gray.600'} fontWeight={draftCount > 0 ? '500' : '300'}>
-            {draftCount > 0 ? t.gallery.draftsWaitingTitle(draftCount) : s.reviewNone}
-          </Text>
-          {draftCount > 0 && (
-            <>
-              <Text fontSize="xs" color="gray.500" fontWeight="400" mt={0.5}>{s.reviewBody}</Text>
-              <Box mt={2}>
-                <CTAButton onClick={onReviewDrafts} variant="solid" size="sm">
-                  {t.gallery.draftsWaitingAction}
-                </CTAButton>
-              </Box>
-            </>
-          )}
-        </Step>
-
-        <Step n={4} title={s.siteTitle} done={siteDone} last>
-          <Text fontSize="sm" color={line.color} fontWeight={siteDone ? '300' : '500'} data-testid="step-site-line">
-            {line.text}
-          </Text>
-          {building && (
-            <Box mt={2}>
-              <SiteUpdateBar progress={site.progress} />
+          }
+        />
+        <Step
+          n={3}
+          title={s.reviewTitle}
+          done={draftCount === 0}
+          status={draftCount > 0 ? t.gallery.draftsWaitingTitle(draftCount) : s.reviewNone}
+          note={draftCount > 0 ? s.reviewBody : undefined}
+          action={draftCount > 0 ? (
+            <CTAButton onClick={onReviewDrafts} variant="solid" size="sm" aria-label={t.gallery.draftsWaitingAction}>{s.reviewShort}</CTAButton>
+          ) : undefined}
+        />
+        <Step
+          n={4}
+          title={s.siteTitle}
+          done={siteDone}
+          status={<Box as="span" color={line.color} data-testid="step-site-line">{line.text}</Box>}
+          note={!siteDone && !building ? s.siteBody : undefined}
+          action={!siteDone && !building ? (
+            <Box data-testid="step-update">
+              <CTAButton onClick={site.run} variant="solid" size="sm" isLoading={site.busy} isDisabled={status === null} aria-label={t.rebuild.action}>
+                {t.rebuild.actionShort}
+              </CTAButton>
             </Box>
-          )}
-          {!siteDone && !building && (
-            <>
-              <Text fontSize="xs" color="gray.500" fontWeight="400" mt={0.5}>{s.siteBody}</Text>
-              <Box mt={2} data-testid="step-update">
-                <CTAButton
-                  onClick={site.run}
-                  icon={FaGlobe}
-                  variant="solid"
-                  size="sm"
-                  isLoading={site.busy}
-                  loadingText={t.rebuild.starting}
-                  isDisabled={status === null}
-                >
-                  {t.rebuild.action}
-                </CTAButton>
-              </Box>
-            </>
-          )}
+          ) : undefined}
+        >
+          {building && <Box mt={2}><SiteUpdateBar progress={site.progress} /></Box>}
         </Step>
-      </VStack>
+      </Grid>
     </Box>
   );
 }
 
-/** One numbered step, with a rail joining it to the next. */
+/** One numbered step: a row with its button at the end on a phone, a column on a computer, where there is room to explain. */
 function Step({
   n,
   title,
   done = false,
-  last,
+  status,
+  note,
+  action,
   children,
 }: {
   n: number;
   title: string;
   done?: boolean;
-  last: boolean;
-  children: React.ReactNode;
+  /** Where it stands, shown at every width. */
+  status?: React.ReactNode;
+  /** What it does. A phone leaves it out. */
+  note?: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
-    <Flex gap={3} align="stretch">
-      <Flex direction="column" align="center" flexShrink={0}>
-        <Flex
-          w="26px"
-          h="26px"
-          borderRadius="full"
-          align="center"
-          justify="center"
-          fontSize="xs"
-          fontWeight="600"
-          bg={done ? 'brand.success' : 'brand.surfaceSunken'}
-          color={done ? 'white' : 'brand.accentText'}
-          border="1px solid"
-          borderColor={done ? 'brand.success' : 'brand.accentBorder'}
-        >
-          {done ? <Icon as={FaCheck} boxSize={2.5} /> : n}
-        </Flex>
-        {!last && <Box flex={1} w="1px" bg="brand.accentBorder" my={1} minH="12px" />}
+    <Flex
+      direction={{ base: 'row', lg: 'column' }}
+      align={{ base: 'center', lg: 'flex-start' }}
+      gap={3}
+      py={{ base: 3, lg: 0 }}
+      borderTop={{ base: n > 1 ? '1px solid' : 'none', lg: 'none' }}
+      borderColor="gray.100"
+    >
+      <Flex
+        boxSize="32px"
+        borderRadius="full"
+        align="center"
+        justify="center"
+        flexShrink={0}
+        fontSize="sm"
+        fontWeight="500"
+        bg={done ? '#e6f2ea' : 'admin.tint'}
+        color={done ? '#1d6139' : 'brand.accentText'}
+      >
+        {done ? <Icon as={LineCheck} boxSize="17px" /> : n}
       </Flex>
-      <Box flex={1} minW={0} pb={last ? 0 : 4}>
-        <Text fontSize="sm" fontWeight="500" color="gray.800" lineHeight="26px">
-          {title}
-        </Text>
-        <Box mt={0.5}>{children}</Box>
+      <Box flex={{ base: 1, lg: 'none' }} minW={0}>
+        <Text fontWeight="500" color="gray.800" lineHeight="1.35">{title}</Text>
+        {status && <Text fontSize="sm" color="gray.600" lineHeight="1.4" mt={0.5}>{status}</Text>}
+        {note && <Text fontSize="sm" color="gray.500" lineHeight="1.5" mt={1} display={{ base: 'none', lg: 'block' }}>{note}</Text>}
+        {children}
       </Box>
+      {action && <Box flexShrink={0} mt={{ lg: 'auto' }}>{action}</Box>}
     </Flex>
   );
 }

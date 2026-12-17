@@ -1,10 +1,9 @@
+import { LineOut, LineTrash } from '../icons/adminLine';
 import {
   Box, VStack, HStack, Stack, Text, Flex, Icon, Input, Textarea, Select, Spinner, useToast,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaSave from '../icons/fa/FaSave';
-import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
 import AdminBackButton from './ui/AdminBackButton';
 import { useAdminLang } from '../i18n/admin';
@@ -344,7 +343,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
   }
 
   return (
-    <Box maxW="900px" mx="auto" px={{ base: 0, md: 0 }}>
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '56rem' } }}>
       {/* Top bar, back link + title + save actions */}
       <Flex align="center" justify="space-between" mb={6} wrap="wrap" gap={3}>
         <AdminBackButton onClick={onCancel} label={t.journal.backToPosts} />
@@ -406,7 +405,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
             sx={{ overflowWrap: 'anywhere', wordBreak: 'break-all' }}
           >
             /journal/{existingSlug}
-            <Icon as={FaExternalLinkAlt} boxSize={2.5} />
+            <Icon as={LineOut} boxSize={4} />
           </Box>
         </HStack>
       )}
@@ -684,7 +683,7 @@ const AdminJournalEditor = ({ adminPassword, adminLevel, postId, onCancel, onSav
             </Text>
             <CTAButton
               onClick={handleDelete}
-              icon={FaTrash}
+              icon={LineTrash}
               variant="outline"
               size="sm"
               isLoading={deleting}

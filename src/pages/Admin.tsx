@@ -1,8 +1,6 @@
 import ToastHost from '../components/ui/ToastHost';
 import {
   Box,
-  Flex,
-  HStack,
   VStack,
   Text,
   Input,
@@ -11,39 +9,14 @@ import {
   InputRightElement,
   IconButton,
   Spinner,
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerOverlay,
-  DrawerCloseButton,
+  ThemeProvider,
   useDisclosure,
   useToast,
 } from '@chakra-ui/react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { AnimatePresence, m } from 'framer-motion';
-import FaBars from '../icons/fa/FaBars';
-import FaBookOpen from '../icons/fa/FaBookOpen';
-import FaChartBar from '../icons/fa/FaChartBar';
-import FaClock from '../icons/fa/FaClock';
-import FaHelicopter from '../icons/fa/FaHelicopter';
-import FaFileInvoiceDollar from '../icons/fa/FaFileInvoiceDollar';
-import FaCommentDots from '../icons/fa/FaCommentDots';
-import FaEnvelopeOpenText from '../icons/fa/FaEnvelopeOpenText';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaEye from '../icons/fa/FaEye';
 import FaEyeSlash from '../icons/fa/FaEyeSlash';
-import FaFolder from '../icons/fa/FaFolder';
-import FaHome from '../icons/fa/FaHome';
-import FaImage from '../icons/fa/FaImage';
-import FaInbox from '../icons/fa/FaInbox';
-import FaPlug from '../icons/fa/FaPlug';
-import FaRobot from '../icons/fa/FaRobot';
-import FaSignOutAlt from '../icons/fa/FaSignOutAlt';
-import FaStar from '../icons/fa/FaStar';
-import FaHeart from '../icons/fa/FaHeart';
-import FaUsers from '../icons/fa/FaUsers';
-import FaUsersCog from '../icons/fa/FaUsersCog';
 import CTAButton from '../components/ui/CTAButton';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -62,7 +35,14 @@ import AdminGallery from '../components/AdminGallery';
 import AdminReviews from '../components/AdminReviews';
 import AdminWeddings from '../components/AdminWeddings';
 import AdminLeads from '../components/AdminLeads';
-import AdminMessages, { REFINE_SESSION_KEY } from '../components/AdminMessages';
+import AdminMessages, { REFINE_SESSION_KEY, type ConversationSummary } from '../components/AdminMessages';
+import AdminToday from '../components/AdminToday';
+import AdminCalendarView from '../components/AdminCalendarView';
+import { AdminMore, AdminPhoneBar, AdminRail, RAIL_W } from '../components/AdminNav';
+import type { DashTab } from '../components/adminTabs';
+import type { ClientFilter } from '../components/adminClients';
+import { todoItems } from '../components/adminFollowUps';
+import adminTheme from '../theme/admin';
 import { clearAllDrafts } from '../components/draftStore';
 import AdminAssistant from '../components/AdminAssistant';
 import AdminCrons from '../components/AdminCrons';
@@ -70,48 +50,10 @@ import AdminDroneLicense from '../components/AdminDroneLicense';
 import AdminTax from '../components/AdminTax';
 import AdminAnalytics from '../components/AdminAnalytics';
 import AdminUsers from '../components/AdminUsers';
-import { AdminI18nProvider, useAdminLang, readAdminLang, adminDict, type AdminLang } from '../i18n/admin';
-import Segmented from '../components/ui/Segmented';
+import { AdminI18nProvider, useAdminLang, readAdminLang, adminDict } from '../i18n/admin';
 
-// Which top-level dashboard tab is active. Only relevant when
-// view.kind === 'dashboard'; deeper views (mode-chooser, new-*, detail)
-// live outside the tab shell for now, they're modal-ish flows.
-type DashTab = 'clients' | 'messages' | 'leads' | 'assistant' | 'journal' | 'gallery' | 'reviews' | 'weddings' | 'integrations' | 'crons' | 'users' | 'drone' | 'tax' | 'analytics';
-
-// Sub-tab for the Clients group (Table / Calendar). Moved up here from
-// AdminDashboard so the mobile bottom-nav sub-strip can drive it directly
-// instead of having a duplicate toggle live inside the tab body.
-type ClientsView = 'table' | 'calendar';
-
-// Bottom-nav grouping used on mobile. Desktop keeps the flat 6-tab
-// pill strip; mobile collapses the 6 tabs into 3 groups + a Menu
-// button. Each group with >1 sub-tab shows a small pill strip
-// directly above the bottom nav so switching between sub-tabs
-// doesn't require opening a submenu.
-type NavGroup = 'clients' | 'inbox' | 'studio' | 'menu';
-
-// Integrations, Crons and Admin users are super-only, reached via the Menu
-// drawer only, so they intentionally live outside the mobile bottom-nav groups.
-const TAB_TO_GROUP: Record<
-  Exclude<DashTab, 'integrations' | 'crons' | 'users' | 'drone' | 'tax' | 'analytics'>,
-  Exclude<NavGroup, 'menu'>
-> = {
-  clients: 'clients',
-  messages: 'inbox',
-  leads: 'inbox',
-  assistant: 'inbox',
-  journal: 'studio',
-  gallery: 'studio',
-  reviews: 'studio',
-  weddings: 'studio',
-};
-
-// (GROUP_DEFAULT_TAB was used by the old auto-navigate-on-group-tap
-// behavior. Now that tapping a group only OPENS the sub-menu, the
-// user picks the sub-tab explicitly, no default is needed. Kept as
-// a comment for the archaeology.)
-
-const MotionBox = m(Box);
+/** The pages that show bookings, and so fetch them again when they open. */
+const READS_BOOKINGS: DashTab[] = ['today', 'clients', 'calendar'];
 
 // localStorage key + helper for the "remember last signed-in email"
 // autofill on the login screen. Written on successful sign-in and
@@ -207,9 +149,9 @@ const Admin = () => {
     }
     return { kind: 'dashboard' };
   });
-  // Clients is the normal landing tab, but an open refine session outranks it:
+  // Today is the normal landing page, but an open refine session outranks it:
   // if she was mid-refine on a reply and the page reloaded (a phone
-  // pull-to-refresh is the way this actually happens), coming back to Clients
+  // pull-to-refresh is the way this actually happens), coming back to Today
   // strands the panel AdminMessages is about to restore.
   // A thread to open when Messages next mounts: the Email button on a
   // client's record hands one over (messages-open-client).
@@ -218,15 +160,14 @@ const Admin = () => {
   const [openAssistantPrompt, setOpenAssistantPrompt] = useState<string | null>(null);
   const [dashTab, setDashTab] = useState<DashTab>(() => {
     try {
-      return localStorage.getItem(REFINE_SESSION_KEY) ? 'messages' : 'clients';
+      return localStorage.getItem(REFINE_SESSION_KEY) ? 'messages' : 'today';
     } catch {
-      return 'clients';
+      return 'today';
     }
   });
-  // Clients sub-view (Table / Calendar) lives at the shell level so
-  // the mobile sub-nav strip can toggle it. AdminDashboard reads it
-  // as a prop instead of owning its own internal state.
-  const [clientsView, setClientsView] = useState<ClientsView>('table');
+  // The chip Clients opens on, when Today sent her there for one group. A key
+  // beside it, because the list reads it once, when it mounts.
+  const [clientsFilter, setClientsFilter] = useState<ClientFilter>('all');
   // The ids the Clients list is actually showing, in the order it shows them.
   // The client screen's Previous and Next walk this, not the raw API array:
   // the list sorts and filters now, so those two are the only place the two
@@ -406,7 +347,7 @@ const Admin = () => {
     setShowPassword(false);
     setError('');
     setView({ kind: 'dashboard' });
-    setDashTab('clients');
+    setDashTab('today');
     setAdminLevel('admin');
     menuDisclosure.onClose();
     // Bounce to the marketing home. If someone else picks up the
@@ -463,7 +404,9 @@ const Admin = () => {
   const [pendingNav, setPendingNav] = useState<(() => void) | null>(null);
   const requestNav = useCallback(
     (go: () => void) => {
-      if (view.kind === 'detail' && detailDirty.length > 0) {
+      // The new-client forms have no draft to come back to, so leaving one is
+      // always asked about.
+      if ((view.kind === 'detail' && detailDirty.length > 0) || view.kind === 'new-full' || view.kind === 'new-gallery') {
         // Stored as a thunk. setState treats a bare function as an updater.
         setPendingNav(() => go);
         return;
@@ -476,6 +419,7 @@ const Admin = () => {
   const navigateToTab = useCallback(
     (tab: DashTab) => {
       requestNav(() => {
+        setClientsFilter('all');
         setDashTab(tab);
         setView({ kind: 'dashboard' });
       });
@@ -537,14 +481,14 @@ const Admin = () => {
       firstTabRun.current = false;
       return;
     }
-    if (dashTab === 'clients' && portals && password) void loadPortals({ password });
+    if (READS_BOOKINGS.includes(dashTab) && portals && password) void loadPortals({ password });
     // loadPortals closes over stable setters; password and portals are read
     // at the moment the tab opens, which is the point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashTab]);
 
   useEffect(() => {
-    if (dashTab !== 'clients' || !password) return;
+    if (!READS_BOOKINGS.includes(dashTab) || !password) return;
     let hiddenAt = 0;
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -557,6 +501,38 @@ const Admin = () => {
     return () => document.removeEventListener('visibilitychange', onVisibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashTab, password]);
+
+  /**
+   * Who is waiting for an answer, for Today and the number on Messages. The
+   * Messages page keeps its own list fresh, so this rests while it is open.
+   */
+  const [threads, setThreads] = useState<ConversationSummary[] | null>(null);
+  const signedIn = portals !== null;
+  useEffect(() => {
+    if (!signedIn || !password || dashTab === 'messages') return;
+    let gone = false;
+    const load = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch('/api/admin/messages-list', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json();
+        if (!gone && res.ok && data.success) setThreads(data.conversations);
+      } catch {
+        // A number on a menu item is not worth an error message.
+      }
+    };
+    void load();
+    const every = setInterval(() => void load(), 90_000);
+    return () => {
+      gone = true;
+      clearInterval(every);
+    };
+  }, [signedIn, password, dashTab]);
+  const unread = threads?.filter((c) => c.unread_count > 0 && !c.is_promotional) ?? null;
 
   /**
    * The open client, in the URL.
@@ -620,22 +596,30 @@ const Admin = () => {
   // gets RU, Alex (super) gets EN; either can override via the toggle
   // in the Menu drawer.
   if (portals) {
+    // A booking, or a new one being typed in, belongs to Clients wherever it was opened from.
+    const here: DashTab = view.kind === 'dashboard' ? dashTab : 'clients';
+    const navCounts = { today: todoItems(portals).filter((i) => !i.done).length, messages: unread?.length ?? 0 };
     return (
+      <ThemeProvider theme={adminTheme}>
       <AdminI18nProvider adminLevel={adminLevel}>
         <Helmet>
           <title>Admin | Vero Photography</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
         <Box
-          bg="gray.50"
+          bg="admin.ground"
+          color="gray.800"
           minH="100vh"
           // Admin panel hides the site-wide Navbar + Footer (App.tsx +
           // login-only Navbar/Footer in this file), so the top gap
           // just clears the iOS status bar / notch. Bottom gap clears
           // our fixed bottom-nav bar + iOS home indicator.
-          pt={{ base: 'calc(env(safe-area-inset-top) + 12px)', md: 8 }}
-          pb={{ base: 'calc(80px + env(safe-area-inset-bottom))', md: 12 }}
-          px={{ base: 4, md: 8 }}
+          pt={{ base: 'calc(env(safe-area-inset-top) + 18px)', md: 9 }}
+          pb={{ base: 'calc(92px + env(safe-area-inset-bottom))', md: 12 }}
+          pr={{ base: 4, md: 8 }}
+          pl={{ base: 4, md: `calc(${RAIL_W.md} + 32px)`, xl: `calc(${RAIL_W.xl} + 32px)` }}
+          // For the bars inside a page that are fixed to the window.
+          sx={{ '--admin-rail': { base: RAIL_W.base, md: RAIL_W.md, xl: RAIL_W.xl } }}
           // Any single overflowing child would give the whole admin panel
           // a horizontal page scroll, a classic mobile bug. This is a safety
           // net; individual components should still be responsive.
@@ -649,30 +633,36 @@ const Admin = () => {
         >
           {view.kind === 'dashboard' && (
             <>
-              {/* Desktop tab strip. Sits above the active tab body. On
-                  mobile we hide this entirely and use the fixed bottom
-                  nav below instead, the pill row was overflowing 375px
-                  viewports and blowing out the whole page.
-
-                  Integrations tab is superadmin-only, Vero never sees
-                  it, so she can't get confused (or worse, accidentally
-                  paste something into a token box). */}
-              <AdminTabStrip
-                active={dashTab}
-                onChange={setDashTab}
-                isSuper={adminLevel === 'super'}
-                onOpenMenu={menuDisclosure.onOpen}
-              />
+              {dashTab === 'today' && (
+                <AdminToday
+                  portals={portals}
+                  unread={unread}
+                  onOpenPortal={(id) => setView({ kind: 'detail', id })}
+                  onOpenConversation={(id) => {
+                    setOpenConversation(id);
+                    setDashTab('messages');
+                  }}
+                  onOpenMessages={() => setDashTab('messages')}
+                  onOpenCalendar={() => setDashTab('calendar')}
+                  onOpenClients={(filter) => {
+                    setClientsFilter(filter);
+                    setDashTab('clients');
+                  }}
+                  onFollowUp={startFollowUp}
+                  onNewClient={() => setView({ kind: 'mode-chooser' })}
+                />
+              )}
+              {dashTab === 'calendar' && (
+                <AdminCalendarView portals={portals} onOpenPortal={(id) => setView({ kind: 'detail', id })} />
+              )}
               {dashTab === 'clients' && (
                 <AdminDashboard
                   portals={portals}
                   onNewClient={() => setView({ kind: 'mode-chooser' })}
                   onOpenPortal={(id) => setView({ kind: 'detail', id })}
                   onRefresh={handleRefresh}
-                  viewMode={clientsView}
-                  onChangeViewMode={setClientsView}
+                  initialFilter={clientsFilter}
                   onVisibleOrderChange={setVisibleOrder}
-                  onFollowUp={startFollowUp}
                 />
               )}
               {dashTab === 'messages' && (
@@ -775,23 +765,6 @@ const Admin = () => {
             />
           )}
           {view.kind === 'detail' && (
-            <>
-              {/* The same sticky band the dashboard has. This screen is the
-                  LONGEST in the panel and was the one that opted out, so on a
-                  desktop the only way anywhere else was one Back button at the
-                  very top, reached by scrolling the whole page back up. The
-                  band is already position:sticky with its own full bleed
-                  margins; it just was not rendered here.
-                  Every tab goes through the same guard the bottom bar uses. */}
-              <AdminTabStrip
-                active={dashTab}
-                onChange={navigateToTab}
-                isSuper={adminLevel === 'super'}
-                onOpenMenu={() => requestNav(menuDisclosure.onOpen)}
-              />
-            </>
-          )}
-          {view.kind === 'detail' && (
             <AdminClientDetail
               portalId={view.id}
               adminPassword={password}
@@ -834,27 +807,20 @@ const Admin = () => {
             />
           )}
         </Box>
-        {/* Mobile-only bottom nav + sub-nav strip. Rendered once here
-            at the shell level so it stays visible while Vero is
-            reading a conversation, editing a photo, etc., the way
-            iOS/Android tab bars work. Hidden during drill-in sub-flows
-            (mode-chooser / new-client / client-detail) since those
-            have their own back navigation. */}
+        <AdminRail
+          active={here}
+          isSuper={adminLevel === 'super'}
+          counts={navCounts}
+          onGo={navigateToTab}
+          onMore={menuDisclosure.onOpen}
+          onNew={() => requestNav(() => setView({ kind: 'mode-chooser' }))}
+        />
+        {/* Out of the way of the new-client forms, which have their own way back
+            and their own button at the foot of the screen. */}
         {(view.kind === 'dashboard' || view.kind === 'detail') && (
-          <AdminMobileNav
-            activeTab={dashTab}
-            clientsView={clientsView}
-            onChangeTab={navigateToTab}
-            onChangeClientsView={setClientsView}
-            onOpenMenu={menuDisclosure.onOpen}
-            isSuper={adminLevel === 'super'}
-          />
+          <AdminPhoneBar active={here} counts={navCounts} onGo={navigateToTab} onMore={menuDisclosure.onOpen} />
         )}
 
-        {/* Menu drawer, the "More" panel behind the Menu bottom-nav
-            slot. Sign out, public-site links, home, integrations for
-            super. Reused on desktop via the Menu button in the top
-            pill strip. */}
         {/* The same question the Back button asks, for the exits that are now
             possible from the bottom of the screen. ConfirmDialog rather than a
             second inline panel: the nav bar is fixed at the bottom and an
@@ -862,7 +828,7 @@ const Admin = () => {
             screen at the moment it fires. */}
         <LeaveDetailDialog
           isOpen={pendingNav !== null}
-          fields={detailDirty}
+          fields={view.kind === 'detail' ? detailDirty : null}
           onConfirm={() => {
             const go = pendingNav;
             setPendingNav(null);
@@ -872,37 +838,16 @@ const Admin = () => {
           onCancel={() => setPendingNav(null)}
         />
 
-        <AdminMenuDrawer
+        <AdminMore
           isOpen={menuDisclosure.isOpen}
           onClose={menuDisclosure.onClose}
-          adminLevel={adminLevel}
+          active={here}
+          isSuper={adminLevel === 'super'}
+          onGo={navigateToTab}
           onSignOut={handleSignOut}
-          onGoIntegrations={() => {
-            setDashTab('integrations');
-            menuDisclosure.onClose();
-          }}
-          onGoCrons={() => {
-            setDashTab('crons');
-            menuDisclosure.onClose();
-          }}
-          onGoUsers={() => {
-            setDashTab('users');
-            menuDisclosure.onClose();
-          }}
-          onGoDrone={() => {
-            setDashTab('drone');
-            menuDisclosure.onClose();
-          }}
-          onGoTax={() => {
-            setDashTab('tax');
-            menuDisclosure.onClose();
-          }}
-          onGoAnalytics={() => {
-            setDashTab('analytics');
-            menuDisclosure.onClose();
-          }}
         />
       </AdminI18nProvider>
+      </ThemeProvider>
     );
   }
 
@@ -1084,43 +1029,6 @@ const Admin = () => {
 };
 
 /**
- * Shared tab definitions, used by both the desktop tab strip and
- * the mobile bottom nav so the two nav treatments can't drift.
- */
-// Language-agnostic tab metadata. Each entry carries a labelKey that
-// maps into t.nav.*, nav components read the current-language label
-// via useAdminLang() at render time, so switching languages doesn't
-// require a re-render of the tab list itself.
-type NavLabelKey = 'clients' | 'messages' | 'leads' | 'assistant' | 'journal' | 'gallery' | 'reviews' | 'weddings' | 'integrations';
-type TabDef = { id: DashTab; labelKey: NavLabelKey; icon: typeof FaUsers };
-
-const TABS: TabDef[] = [
-  { id: 'clients', labelKey: 'clients', icon: FaUsers },
-  { id: 'messages', labelKey: 'messages', icon: FaCommentDots },
-  { id: 'leads', labelKey: 'leads', icon: FaEnvelopeOpenText },
-  { id: 'assistant', labelKey: 'assistant', icon: FaRobot },
-  { id: 'journal', labelKey: 'journal', icon: FaBookOpen },
-  { id: 'gallery', labelKey: 'gallery', icon: FaImage },
-  { id: 'reviews', labelKey: 'reviews', icon: FaStar },
-  { id: 'weddings', labelKey: 'weddings', icon: FaHeart },
-];
-
-function tabsFor(isSuper: boolean): TabDef[] {
-  // Leads is super-only: it duplicates what Vero already does in Messages
-  // (every submission lands there as a conversation), so for her it was a
-  // second, worse copy of the inbox. The contact_submissions data stays
-  // it is the structured record that survives thread deletion and the
-  // export source, it just is not her daily surface.
-  const base = isSuper ? TABS : TABS.filter((t) => t.id !== 'leads');
-  return isSuper ? [...base, { id: 'integrations', labelKey: 'integrations', icon: FaPlug }] : base;
-}
-
-/**
- * DESKTOP tab strip. Same flat 6-tab pill row as before + a Menu
- * button on the right that opens the same drawer the mobile Menu
- * bottom-nav slot opens. Hidden on mobile, bottom nav takes over.
- */
-/**
  * The unsaved-work question, for an exit triggered from the nav.
  *
  * Its own component only so it can call useAdminLang: the shell RENDERS the
@@ -1135,7 +1043,8 @@ function LeaveDetailDialog({
   onCancel,
 }: {
   isOpen: boolean;
-  fields: string[];
+  /** The unsaved fields of a client's record, or null for a new-client form. */
+  fields: string[] | null;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -1143,598 +1052,14 @@ function LeaveDetailDialog({
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      title={t.clientDetail.unsavedHeading}
-      body={t.clientDetail.unsavedBody(fields.join(', '))}
-      confirmLabel={t.clientDetail.unsavedLeave}
-      cancelLabel={t.clientDetail.unsavedStay}
+      title={fields ? t.clientDetail.unsavedHeading : t.nav.leaveForm.title}
+      body={fields ? t.clientDetail.unsavedBody(fields.join(', ')) : t.nav.leaveForm.body}
+      confirmLabel={fields ? t.clientDetail.unsavedLeave : t.nav.leaveForm.leave}
+      cancelLabel={fields ? t.clientDetail.unsavedStay : t.nav.leaveForm.stay}
       danger
       onConfirm={onConfirm}
       onCancel={onCancel}
     />
-  );
-}
-
-function AdminTabStrip({
-  active,
-  onChange,
-  isSuper,
-  onOpenMenu,
-}: {
-  active: DashTab;
-  onChange: (t: DashTab) => void;
-  isSuper: boolean;
-  onOpenMenu: () => void;
-}) {
-  const { t } = useAdminLang();
-  const tabs = tabsFor(isSuper);
-  if (tabs.length < 2) return null;
-
-  return (
-    // Sticky so the tabs stay reachable deep in a long client list or inbox,
-    // which is where you most want to switch away. The band is full bleed and
-    // painted, with negative side margins cancelling the shell's px padding,
-    // so rows scrolling underneath are covered rather than showing through a
-    // floating 1200px card. Needs overflowX="clip" on the shell above: with
-    // hidden, this sticks to a box that never scrolls and appears inert.
-    <Box
-      position="sticky"
-      top={0}
-      zIndex={15}
-      bg="gray.50"
-      mx={{ md: -8 }}
-      px={{ md: 8 }}
-      pt={{ md: 2 }}
-      pb={3}
-      mb={3}
-      display={{ base: 'none', md: 'block' }}
-      borderBottom="1px solid"
-      borderColor="blackAlpha.50"
-    >
-      <Flex maxW="admin" mx="auto" align="center" justify="space-between" gap={4}>
-        <HStack spacing={1} minW={0} overflowX="auto" sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
-          {tabs.map((tab) => (
-            <NavTab key={tab.id} icon={tab.icon} active={active === tab.id} onClick={() => onChange(tab.id)}>
-              {t.nav[tab.labelKey]}
-            </NavTab>
-          ))}
-        </HStack>
-        {/* Menu on the far right, sign out + public-site jumps. */}
-        <NavTab icon={FaBars} onClick={onOpenMenu}>
-          {t.nav.menu}
-        </NavTab>
-      </Flex>
-    </Box>
-  );
-}
-
-/** One entry of the desktop strip. The open page is ink, like every other chosen thing in the admin. */
-function NavTab({
-  icon,
-  active = false,
-  onClick,
-  children,
-}: {
-  icon: React.ElementType;
-  active?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Box
-      as="button"
-      type="button"
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      display="inline-flex"
-      alignItems="center"
-      flexShrink={0}
-      gap={2}
-      px={{ md: 3, xl: 3.5 }}
-      minH="40px"
-      textStyle="tabLabel"
-      color={active ? 'white' : 'gray.600'}
-      bg={active ? 'brand.chosen' : 'transparent'}
-      borderRadius="full"
-      transition="background 0.15s, color 0.15s"
-      _hover={active ? undefined : { color: 'brand.accentText' }}
-      sx={{ WebkitTapHighlightColor: 'transparent' }}
-    >
-      <Icon as={icon} boxSize={3.5} color={active ? 'white' : 'gray.500'} />
-      <Box as="span">{children}</Box>
-    </Box>
-  );
-}
-
-/**
- * MOBILE bottom nav, 4 groups (Clients / Inbox / Studio / Menu). The
- * sub-nav (Table/Calendar, Messages/Assistant, Journal/Gallery) is
- * TAP-TO-OPEN and appears above the bar with a spring animation.
- * Tap anywhere outside the nav to close. Tapping a sub-tab navigates
- * AND closes the strip.
- *
- * A small chevron above each group icon signals that tapping opens
- * a sub-menu, so it doesn't look like a normal one-tap tab.
- *
- * Fixed to the bottom of the viewport, respects safe-area-inset so
- * it clears the iOS home indicator, always thumb-reachable.
- */
-function AdminMobileNav({
-  activeTab,
-  clientsView,
-  onChangeTab,
-  onChangeClientsView,
-  onOpenMenu,
-  isSuper,
-}: {
-  activeTab: DashTab;
-  clientsView: ClientsView;
-  onChangeTab: (t: DashTab) => void;
-  onChangeClientsView: (v: ClientsView) => void;
-  onOpenMenu: () => void;
-  isSuper: boolean;
-}) {
-  const { t } = useAdminLang();
-  // Which group's sub-menu is currently open. Null = collapsed.
-  // Tapping a group opens its sub-menu; tapping the same group again
-  // closes it; tapping a sub-tab navigates and closes.
-  const [openGroup, setOpenGroup] = useState<Exclude<NavGroup, 'menu'> | null>(null);
-  const navRef = useRef<HTMLDivElement | null>(null);
-
-  // Close the sub-menu when the user taps anywhere OUTSIDE the nav
-  // (chat, header, sub-tab strip). Sub-tab clicks themselves navigate
-  // + close via their own handler before this fires.
-  useEffect(() => {
-    if (!openGroup) return;
-    const handler = (e: MouseEvent | TouchEvent) => {
-      if (!navRef.current) return;
-      if (navRef.current.contains(e.target as Node)) return;
-      setOpenGroup(null);
-    };
-    // pointerdown fires before click, so submenu closes before other
-    // handlers see the tap, feels snappier than click.
-    window.addEventListener('pointerdown', handler);
-    return () => window.removeEventListener('pointerdown', handler);
-  }, [openGroup]);
-
-  // iOS Safari keeps position:fixed elements pinned to the LAYOUT
-  // viewport, which does NOT shrink when the software keyboard opens.
-  // Result: while a textarea is focused (e.g. the Assistant chat
-  // composer), the entire mobile nav is parked BEHIND the keyboard
-  // taps on where the nav LOOKS to be actually hit the keyboard and
-  // do nothing. This was the "Assistant page nav is broken" bug.
-  // The visualViewport API measures the visible portion, so we can
-  // translate the nav up by exactly the keyboard's height and it
-  // re-enters the visible viewport.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const apply = () => {
-      if (!navRef.current) return;
-      const bottomInset = window.innerHeight - vv.height - vv.offsetTop;
-      navRef.current.style.transform =
-        bottomInset > 1 ? `translateY(-${bottomInset}px)` : '';
-    };
-    vv.addEventListener('resize', apply);
-    vv.addEventListener('scroll', apply);
-    apply();
-    return () => {
-      vv.removeEventListener('resize', apply);
-      vv.removeEventListener('scroll', apply);
-    };
-  }, []);
-
-  // Also close on route change (safety net, if something outside
-  // this component changes activeTab, don't leave a stale panel open).
-  useEffect(() => {
-    setOpenGroup(null);
-  }, [activeTab, clientsView]);
-
-  // Derive the currently-active group purely for visual highlighting
-  // (which tab in the bottom bar looks selected). Independent of
-  // openGroup, the sub-menu can be open on Inbox while the active
-  // group is Studio.
-  // Integrations, Crons and Admin users are super-only, reached via the Menu
-  // drawer, and the drone licence page is reached the same way by both
-  // levels, so all four highlight the Menu slot in the bottom nav.
-  const activeGroup: NavGroup =
-    activeTab === 'integrations' || activeTab === 'crons' || activeTab === 'users' || activeTab === 'drone' || activeTab === 'tax' || activeTab === 'analytics'
-      ? 'menu'
-      : TAB_TO_GROUP[activeTab];
-
-  // Sub-nav pill lookup for the open group. Menu never has one
-  // (it opens a drawer instead).
-  const subNav: Array<{ id: string; label: string; isActive: boolean; onClick: () => void }> =
-    openGroup === 'clients'
-      ? [
-          { id: 'table', label: t.nav.table, isActive: clientsView === 'table', onClick: () => { onChangeClientsView('table'); if (activeGroup !== 'clients') onChangeTab('clients'); setOpenGroup(null); } },
-          { id: 'calendar', label: t.nav.calendar, isActive: clientsView === 'calendar', onClick: () => { onChangeClientsView('calendar'); if (activeGroup !== 'clients') onChangeTab('clients'); setOpenGroup(null); } },
-        ]
-      : openGroup === 'inbox'
-      ? [
-          { id: 'messages', label: t.nav.messages, isActive: activeTab === 'messages', onClick: () => { onChangeTab('messages'); setOpenGroup(null); } },
-          // Leads is super-only, see tabsFor.
-          ...(isSuper
-            ? [{ id: 'leads', label: t.nav.leads, isActive: activeTab === 'leads', onClick: () => { onChangeTab('leads'); setOpenGroup(null); } }]
-            : []),
-          { id: 'assistant', label: t.nav.assistant, isActive: activeTab === 'assistant', onClick: () => { onChangeTab('assistant'); setOpenGroup(null); } },
-        ]
-      : openGroup === 'studio'
-      ? [
-          { id: 'journal', label: t.nav.journal, isActive: activeTab === 'journal', onClick: () => { onChangeTab('journal'); setOpenGroup(null); } },
-          { id: 'gallery', label: t.nav.gallery, isActive: activeTab === 'gallery', onClick: () => { onChangeTab('gallery'); setOpenGroup(null); } },
-          { id: 'reviews', label: t.nav.reviews, isActive: activeTab === 'reviews', onClick: () => { onChangeTab('reviews'); setOpenGroup(null); } },
-          { id: 'weddings', label: t.nav.weddings, isActive: activeTab === 'weddings', onClick: () => { onChangeTab('weddings'); setOpenGroup(null); } },
-        ]
-      : [];
-
-  const toggleGroup = (g: Exclude<NavGroup, 'menu'>) => {
-    setOpenGroup((cur) => (cur === g ? null : g));
-  };
-
-  const groups: Array<{ id: NavGroup; label: string; icon: typeof FaUsers; onClick: () => void; hasSubmenu: boolean }> = [
-    { id: 'clients', label: t.nav.clients, icon: FaUsers, onClick: () => toggleGroup('clients'), hasSubmenu: true },
-    { id: 'inbox', label: t.nav.inbox, icon: FaInbox, onClick: () => toggleGroup('inbox'), hasSubmenu: true },
-    { id: 'studio', label: t.nav.studio, icon: FaFolder, onClick: () => toggleGroup('studio'), hasSubmenu: true },
-    { id: 'menu', label: t.nav.menu, icon: FaBars, onClick: () => { setOpenGroup(null); onOpenMenu(); }, hasSubmenu: false },
-  ];
-
-  return (
-    <Box
-      ref={navRef}
-      position="fixed"
-      bottom={0}
-      left={0}
-      right={0}
-      zIndex={30}
-      display={{ base: 'block', md: 'none' }}
-      pointerEvents="none"
-    >
-      {/* Sub-nav pill strip, appears ABOVE the bottom bar when a
-          group's sub-menu is open. Cute spring animation (y +12→0
-          with a slight scale bump) so it feels tappable, not just
-          faded in. Pointer-events re-enabled on the pill itself so
-          taps register but the surrounding padding doesn't intercept
-          the outside-click close handler. */}
-      <AnimatePresence initial={false} mode="wait">
-        {subNav.length > 1 && (
-          <MotionBox
-            key={openGroup}
-            initial={{ opacity: 0, y: 16, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.92 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 26, mass: 0.6 }}
-            display="flex"
-            justifyContent="center"
-            px={3}
-            mb={2}
-            pointerEvents="none"
-          >
-            <HStack
-              spacing={1}
-              bg="white"
-              border="1px solid"
-              borderColor="gray.200"
-              borderRadius="full"
-              p="4px"
-              maxW="100%"
-              boxShadow="0 14px 34px -12px rgba(29, 26, 23, 0.4)"
-              pointerEvents="auto"
-            >
-              {subNav.map((s) => (
-                <Box
-                  key={s.id}
-                  as="button"
-                  type="button"
-                  onClick={s.onClick}
-                  aria-pressed={s.isActive}
-                  // Four Studio tabs have to fit a 320px phone, in Russian too.
-                  px="clamp(6px, 2.4vw, 16px)"
-                  whiteSpace="nowrap"
-                  py={2}
-                  minH="44px"
-                  fontSize={{ base: 'clamp(0.8125rem, 3.7vw, 0.9375rem)', sm: 'sm' }}
-                  fontWeight="500"
-                  color={s.isActive ? 'white' : 'gray.700'}
-                  bg={s.isActive ? 'brand.chosen' : 'transparent'}
-                  borderRadius="full"
-                  border="none"
-                  cursor="pointer"
-                  transition="all 0.15s"
-                  _active={{ bg: s.isActive ? 'brand.chosenHover' : 'gray.100' }}
-                  sx={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  {s.label}
-                </Box>
-              ))}
-            </HStack>
-          </MotionBox>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom nav bar, 4 groups, always visible. Chevron above the
-          icon signals "tap opens a sub-menu"; the chevron rotates
-          180° when its group's sub-menu is open. */}
-      <Box
-        bg="white"
-        borderTop="1px solid"
-        borderColor="gray.200"
-        pb="env(safe-area-inset-bottom)"
-        boxShadow="0 -2px 12px -6px rgba(0, 0, 0, 0.08)"
-        pointerEvents="auto"
-      >
-        <Flex align="stretch" role="tablist">
-          {groups.map((g) => {
-            const isActive = activeGroup === g.id;
-            const isOpen = openGroup === g.id;
-            return (
-              <Box
-                key={g.id}
-                as="button"
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-expanded={g.hasSubmenu ? isOpen : undefined}
-                // Blur any focused input on pointerdown so the tap
-                // reliably registers on iOS Safari, otherwise the
-                // keyboard dismissal reflow can eat the synthesized
-                // click. Complements the visualViewport translation.
-                onPointerDown={() => {
-                  const el = document.activeElement;
-                  if (el instanceof HTMLElement && el !== document.body) el.blur();
-                }}
-                onClick={g.onClick}
-                flex="1"
-                minH="60px"
-                position="relative"
-                display="flex"
-                flexDirection="column"
-                alignItems="center"
-                justifyContent="center"
-                gap={1}
-                bg="transparent"
-                border="none"
-                borderTop="2px solid"
-                borderTopColor={isActive && g.id !== 'menu' ? 'brand.accent' : 'transparent'}
-                color={isActive && g.id !== 'menu' ? 'brand.chosen' : 'gray.500'}
-                cursor="pointer"
-                transition="color 0.15s, background 0.15s"
-                _active={{ bg: 'rgba(201, 169, 110, 0.08)' }}
-                sx={{ WebkitTapHighlightColor: 'transparent' }}
-              >
-                {/* Chevron affordance, signals the tab opens a submenu.
-                    Small enough to not compete with the icon; rotates
-                    when the submenu is open. */}
-                {g.hasSubmenu && (
-                  <Box
-                    position="absolute"
-                    top="4px"
-                    left="50%"
-                    transform={`translateX(-50%) rotate(${isOpen ? 180 : 0}deg)`}
-                    transition="transform 0.2s ease"
-                    color={isActive ? 'brand.accent' : 'gray.400'}
-                    fontSize="8px"
-                    lineHeight="1"
-                    pointerEvents="none"
-                    aria-hidden
-                  >
-                    ▲
-                  </Box>
-                )}
-                <Icon as={g.icon} boxSize={5} mt={g.hasSubmenu ? '4px' : 0} />
-                <Text textStyle="fieldLabel"
-                  as="span"
-                >
-                  {g.label}
-                </Text>
-              </Box>
-            );
-          })}
-        </Flex>
-      </Box>
-    </Box>
-  );
-}
-
-/**
- * Menu drawer, the "More" panel behind the Menu bottom-nav slot.
- * Slides in from the right on both mobile + desktop (Chakra's default
- * for Drawer placement="right"). Holds the meta-actions that don't
- * belong in a tab: sign out, jump-to-public-site links, and (for
- * super only) a shortcut to the Integrations tab.
- *
- * Deliberately a Drawer rather than an inline dropdown so it can hold
- * arbitrarily many items in future without eating bottom-nav space.
- */
-function AdminMenuDrawer({
-  isOpen,
-  onClose,
-  adminLevel,
-  onSignOut,
-  onGoIntegrations,
-  onGoCrons,
-  onGoUsers,
-  onGoDrone,
-  onGoTax,
-  onGoAnalytics,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  adminLevel: 'admin' | 'super';
-  onSignOut: () => void;
-  onGoIntegrations: () => void;
-  onGoCrons: () => void;
-  onGoUsers: () => void;
-  onGoDrone: () => void;
-  onGoTax: () => void;
-  onGoAnalytics: () => void;
-}) {
-  const { t, lang, setLang } = useAdminLang();
-  return (
-    <Drawer isOpen={isOpen} onClose={onClose} placement="right" size="xs">
-      <DrawerOverlay />
-      <DrawerContent>
-        <DrawerCloseButton size="lg" top={3} right={3} />
-        <Box px={6} pt={6} pb={2}>
-          <Text as="h2" textStyle="adminTitle">
-            {t.menuDrawer.title}
-          </Text>
-        </Box>
-        <DrawerBody
-          pb="max(env(safe-area-inset-bottom), 24px)"
-          px={0}
-        >
-          <VStack align="stretch" spacing={0} mt={4}>
-            {/* Language toggle, sits at the top of the drawer so Vero
-                can find it fast if the interface came up in the wrong
-                language. Two-pill segmented switch, persists per
-                browser (localStorage) once she picks explicitly. */}
-            <MenuSectionLabel>{t.menuDrawer.language}</MenuSectionLabel>
-            <Box px={6} py={3}>
-              <MenuLanguageToggle value={lang} onChange={setLang} />
-            </Box>
-
-            {/* Public site jumps, Vero's own website links so she
-                can preview what she's building. Opens in a new tab
-                so the admin session stays intact. */}
-            <MenuSectionLabel>{t.menuDrawer.publicSite}</MenuSectionLabel>
-            <MenuLink href="/" icon={FaHome} label={t.menuDrawer.home} newTab />
-            <MenuLink href="/gallery" icon={FaImage} label={t.nav.gallery} newTab />
-            <MenuLink href="/journal" icon={FaBookOpen} label={t.nav.journal} newTab />
-            <MenuLink href="/portal" icon={FaExternalLinkAlt} label={t.menuDrawer.clientPortal} newTab />
-
-            <MenuSectionLabel>{t.menuDrawer.numbers}</MenuSectionLabel>
-            <MenuButton icon={FaChartBar} label={t.nav.analytics} onClick={onGoAnalytics} />
-
-            {/* Both levels. Out of the tab bar on purpose: it is a checklist
-                worked through over a few weeks, not a daily surface. */}
-            <MenuSectionLabel>{t.menuDrawer.licences}</MenuSectionLabel>
-            <MenuButton icon={FaHelicopter} label={t.nav.drone} onClick={onGoDrone} />
-
-            {adminLevel === 'super' && (
-              <>
-                <MenuSectionLabel>{t.menuDrawer.super}</MenuSectionLabel>
-                <MenuButton icon={FaClock} label={t.nav.crons} onClick={onGoCrons} />
-                <MenuButton icon={FaUsersCog} label={t.nav.users} onClick={onGoUsers} />
-                <MenuButton icon={FaPlug} label={t.nav.integrations} onClick={onGoIntegrations} />
-                <MenuButton icon={FaFileInvoiceDollar} label={t.nav.tax} onClick={onGoTax} />
-              </>
-            )}
-
-            <MenuSectionLabel>{t.menuDrawer.session}</MenuSectionLabel>
-            {adminLevel !== 'super' && (
-              <MenuButton icon={FaUsersCog} label={t.users.selfTabTitle} onClick={onGoUsers} />
-            )}
-            <MenuButton icon={FaSignOutAlt} label={t.menuDrawer.signOut} onClick={onSignOut} danger />
-          </VStack>
-        </DrawerBody>
-      </DrawerContent>
-    </Drawer>
-  );
-}
-
-/** Two-pill RU/EN switcher used in the Menu drawer. */
-function MenuLanguageToggle({
-  value,
-  onChange,
-}: {
-  value: AdminLang;
-  onChange: (l: AdminLang) => void;
-}) {
-  return (
-    <Segmented
-      value={value}
-      onChange={onChange}
-      options={(['ru', 'en'] as const).map((l) => ({ value: l, label: l.toUpperCase() }))}
-    />
-  );
-}
-
-function MenuSectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <Text textStyle="fieldLabel"
-      color="gray.500"
-      px={6}
-      pt={4}
-      pb={2}
-    >
-      {children}
-    </Text>
-  );
-}
-
-function MenuLink({
-  href,
-  icon,
-  label,
-  newTab,
-}: {
-  href: string;
-  icon: typeof FaHome;
-  label: string;
-  newTab?: boolean;
-}) {
-  return (
-    <Box
-      as="a"
-      href={href}
-      target={newTab ? '_blank' : undefined}
-      rel={newTab ? 'noopener noreferrer' : undefined}
-      display="flex"
-      alignItems="center"
-      gap={3}
-      px={6}
-      py={3.5}
-      minH="52px"
-      color="gray.700"
-      textDecoration="none"
-      transition="background 0.15s"
-      _hover={{ bg: 'gray.50' }}
-      _active={{ bg: 'gray.100' }}
-      sx={{ WebkitTapHighlightColor: 'transparent' }}
-    >
-      <Icon as={icon} boxSize={4} color="brand.accent" />
-      <Text fontSize="md">{label}</Text>
-      {newTab && <Icon as={FaExternalLinkAlt} boxSize={2.5} color="gray.400" ml="auto" />}
-    </Box>
-  );
-}
-
-function MenuButton({
-  icon,
-  label,
-  onClick,
-  danger = false,
-}: {
-  icon: typeof FaHome;
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <Box
-      as="button"
-      type="button"
-      onClick={onClick}
-      display="flex"
-      alignItems="center"
-      gap={3}
-      w="100%"
-      textAlign="left"
-      px={6}
-      py={3.5}
-      minH="52px"
-      color={danger ? 'red.600' : 'gray.700'}
-      bg="transparent"
-      border="none"
-      cursor="pointer"
-      transition="background 0.15s"
-      _hover={{ bg: danger ? 'red.50' : 'gray.50' }}
-      _active={{ bg: danger ? 'red.100' : 'gray.100' }}
-      sx={{ WebkitTapHighlightColor: 'transparent' }}
-    >
-      <Icon as={icon} boxSize={4} color={danger ? 'red.500' : 'brand.accent'} />
-      <Text fontSize="md">{label}</Text>
-    </Box>
   );
 }
 

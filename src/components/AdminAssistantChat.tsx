@@ -1,3 +1,4 @@
+import { LinePlus, LineTrash } from '../icons/adminLine';
 import {
   Box, Button, Flex, Text, HStack, VStack, Textarea, Icon, Spinner, IconButton,
   Menu, MenuButton, MenuList, MenuItem, MenuDivider,
@@ -8,10 +9,8 @@ import FaCheck from '../icons/fa/FaCheck';
 import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaLanguage from '../icons/fa/FaLanguage';
 import FaPaperPlane from '../icons/fa/FaPaperPlane';
-import FaPlus from '../icons/fa/FaPlus';
 import FaRedo from '../icons/fa/FaRedo';
 import FaRegLightbulb from '../icons/fa/FaRegLightbulb';
-import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
 import { ASSISTANT_HANDOFF_KEY } from './AdminMessages';
 import { loadDraft, saveDraft, clearDraft, sweepDrafts } from './draftStore';
@@ -798,8 +797,9 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
       // dvh (dynamic viewport height) plays nicely with iOS Safari's
       // collapsing address bar. minH removed so small phones don't
       // force page-scroll from a mismatched minimum.
-      h={embedded ? '100%' : { base: 'calc(100dvh - 260px)', md: '78vh' }}
-      maxW={embedded ? 'none' : '900px'}
+      h={embedded ? '100%' : '100%'}
+      minH={0}
+      maxW="none"
       mx={embedded ? 0 : 'auto'}
       px={embedded ? 2 : 0}
       overflow="hidden"
@@ -808,7 +808,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
           the reset icon so vertical space is preserved. Reset button
           is an icon-only 36×36 button (with tooltip) to save the
           full-line real estate the old label chip was eating. */}
-      <Flex align="center" justify="space-between" mb={2} px={1} gap={2}>
+      <Flex align="center" justify="space-between" mb={embedded ? 2 : 0} px={embedded ? 1 : 4} py={embedded ? 0 : 3} borderBottom={embedded ? 'none' : '1px solid'} borderColor="gray.100" gap={2}>
         {/* Quick actions + the hint share the left side, so on mobile
             where the hint is hidden and this row held nothing but the
             right-aligned reset, the menu costs no extra vertical space.
@@ -888,9 +888,9 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
         flex={1}
         overflowY="auto"
         bg="white"
-        border="1px solid"
+        border={embedded ? '1px solid' : 'none'}
         borderColor="gray.200"
-        borderRadius="sm"
+        borderRadius={embedded ? 'sm' : 0}
         p={{ base: 4, md: 6 }}
       >
         {loading ? (
@@ -952,7 +952,7 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
          * Safe-area padding still clears the iOS home indicator when this pane
          * goes edge to edge; the admin container clears the fixed bottom nav.
          */
-        mt={{ base: 2, md: 3 }}
+        mt={embedded ? { base: 2, md: 3 } : 0}
         mx={embedded ? -2 : 0}
         px={{ base: 3, md: 4 }}
         pt={{ base: 3, md: 4 }}
@@ -987,14 +987,14 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
             // height on mobile (calc(100dvh - 260px)), so every pixel the
             // composer takes comes straight out of the message list. Desktop
             // has the room; a phone does not.
-            rows={3}
+            rows={embedded ? 3 : 2}
             resize="vertical"
             // 120px from lg up is the Messages composer's figure, not a new
             // one: the button column beside this divides the row's height 2:1
             // and the mic cannot go below its own 48px, so the field's height
             // decides how send and mic split. A different number here made the
             // same two buttons come out different sizes in the two panes.
-            minH={embedded ? { base: '112px', lg: '120px' } : { base: '112px', md: '132px' }}
+            minH={embedded ? { base: '112px', lg: '120px' } : { base: '56px', md: '96px' }}
             maxH={{ base: '40vh', md: '50vh' }}
             // 16px prevents iOS Safari from zooming the whole page in
             // when the textarea gets focused; matches the Messages tab.
@@ -1064,8 +1064,8 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
               ariaLabelUploading={lang === 'ru' ? 'Расшифровываю…' : 'Transcribing…'}
               variant="outline"
               size="lg"
-              minW={embedded ? { base: '48px', lg: '100%' } : { base: '48px', md: 'auto' }}
-              minH={{ base: '48px', md: 'auto' }}
+              minW={embedded ? { base: '48px', lg: '100%' } : '48px'}
+              minH={{ base: '48px', md: '44px' }}
               // Bottom third of the icon column on desktop.
               w={embedded ? { lg: '100%' } : undefined}
               h={embedded ? { lg: '100%' } : undefined}
@@ -1282,10 +1282,10 @@ function EmptyState({
   );
 }
 
-const TOAST_META: Record<DbWrite['type'], { icon: typeof FaPlus }> = {
-  created: { icon: FaPlus },
+const TOAST_META: Record<DbWrite['type'], { icon: typeof LinePlus }> = {
+  created: { icon: LinePlus },
   updated: { icon: FaCheck },
-  deleted: { icon: FaTrash },
+  deleted: { icon: LineTrash },
 };
 
 // (Old Web Speech API type declarations lived here, no longer

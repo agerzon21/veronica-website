@@ -76,3 +76,9 @@ export function gridSrcSet(url: string | undefined, originalWidth?: number | nul
   if (!rungs.length) return undefined;
   return rungs.join(', ');
 }
+
+/** One rung's file, for a caller that paints the photograph itself (a canvas has no srcset). */
+export function gridFile(url: string, width: 400 | 800 | 1600): string {
+  const match = import.meta.env.PROD ? GALLERY_PHOTO.exec(url) : null;
+  return match ? `/assets/grid/${match[1]}/${match[2]}-g${width}.webp` : url;
+}

@@ -1,3 +1,4 @@
+import { LinePen, LinePlus, LineSearch, LineTrash } from '../icons/adminLine';
 import {
   Box, Flex, VStack, HStack, Text, Icon, Input, Textarea, Select, Spinner,
   Modal, ModalOverlay, ModalContent, ModalHeader, ModalCloseButton, ModalBody, ModalFooter,
@@ -5,13 +6,9 @@ import {
   Badge, Stack,
 } from '@chakra-ui/react';
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import FaEdit from '../icons/fa/FaEdit';
 import FaHandPaper from '../icons/fa/FaHandPaper';
 import FaLock from '../icons/fa/FaLock';
 import FaMagic from '../icons/fa/FaMagic';
-import FaPlus from '../icons/fa/FaPlus';
-import FaSearch from '../icons/fa/FaSearch';
-import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
 import { useAdminLang } from '../i18n/admin';
 import AdminNotice from './ui/AdminNotice';
@@ -136,7 +133,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
       >
         <InputGroup size={{ base: 'lg', md: 'md' } as any} maxW={{ base: '100%', md: '360px' }} flex={1}>
           <InputLeftElement pointerEvents="none">
-            <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+            <Icon as={LineSearch} color="gray.400" boxSize={3.5} />
           </InputLeftElement>
           <Input
             value={search}
@@ -152,7 +149,7 @@ const AdminAssistantData = ({ adminPassword }: Props) => {
         </InputGroup>
         <CTAButton
           onClick={() => setEditing('new')}
-          icon={FaPlus}
+          icon={LinePlus}
           variant="solid"
           size="sm"
           fullWidth={{ base: true, md: false }}
@@ -290,7 +287,7 @@ function FactCard({ entry, onEdit }: { entry: ContextEntry; onEdit: () => void }
             {entry.content}
           </Text>
         </VStack>
-        <Icon as={FaEdit} color="gray.300" boxSize={{ base: 4, md: 3 }} mt={1} flexShrink={0} />
+        <Icon as={LinePen} color="gray.300" boxSize={{ base: 4, md: 3 }} mt={1} flexShrink={0} />
       </Flex>
     </Box>
   );
@@ -516,7 +513,7 @@ function EditModal({
                 onClick={handleDelete}
                 isDisabled={saving}
                 color="red.500"
-                leftIcon={<Icon as={FaTrash} boxSize={3.5} />}
+                leftIcon={<Icon as={LineTrash} boxSize={4} />}
                 mr={{ base: 0, md: 'auto' }}
                 minH={{ base: '44px', md: 'auto' }}
                 w={{ base: '100%', md: 'auto' }}
@@ -646,7 +643,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         {t.assistantData.emptyDescription}
       </Text>
       <Box pt={5}>
-        <CTAButton onClick={onAdd} icon={FaPlus} variant="outline" size="sm">
+        <CTAButton onClick={onAdd} icon={LinePlus} variant="outline" size="sm">
           {t.assistantData.addYourFirstFact}
         </CTAButton>
       </Box>

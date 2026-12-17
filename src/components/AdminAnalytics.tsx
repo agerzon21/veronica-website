@@ -9,6 +9,7 @@
  * what is left still shows.
  */
 
+import { LineOut } from '../icons/adminLine';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, Code, Flex, HStack, ListItem, OrderedList, SimpleGrid, Spinner, Text, VStack } from '@chakra-ui/react';
 import AdminCard from './ui/AdminCard';
@@ -18,7 +19,6 @@ import { formatMoney } from './adminClients';
 import { easternToday } from '../data/tax-calendar';
 import { useAdminLang, type AdminT } from '../i18n/admin';
 import FaCopy from '../icons/fa/FaCopy';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import AdminPageHeader from './ui/AdminPageHeader';
 import AdminNotice from './ui/AdminNotice';
 
@@ -332,7 +332,7 @@ function ConnectCard({ report, a }: { report: Report; a: AdminT['analytics'] }) 
               href={`https://console.cloud.google.com/flows/enableapi?apiid=analyticsdata.googleapis.com,analyticsadmin.googleapis.com,searchconsole.googleapis.com&project=${encodeURIComponent(setup.project)}`}
               variant="outline"
               size="sm"
-              icon={FaExternalLinkAlt}
+              icon={LineOut}
             >
               {a.connect.step1Link}
             </CTAButton>
@@ -341,7 +341,7 @@ function ConnectCard({ report, a }: { report: Report; a: AdminT['analytics'] }) 
         {traffic.state !== 'ok' && (
           <ListItem>
             <Text mb={2}>{a.connect.step2}</Text>
-            <CTAButton href="https://analytics.google.com/analytics/web/#/admin" variant="outline" size="sm" icon={FaExternalLinkAlt}>
+            <CTAButton href="https://analytics.google.com/analytics/web/#/admin" variant="outline" size="sm" icon={LineOut}>
               {a.connect.step2Link}
             </CTAButton>
           </ListItem>
@@ -349,7 +349,7 @@ function ConnectCard({ report, a }: { report: Report; a: AdminT['analytics'] }) 
         {search.state !== 'ok' && (
           <ListItem>
             <Text mb={2}>{a.connect.step3}</Text>
-            <CTAButton href="https://search.google.com/search-console/users" variant="outline" size="sm" icon={FaExternalLinkAlt}>
+            <CTAButton href="https://search.google.com/search-console/users" variant="outline" size="sm" icon={LineOut}>
               {a.connect.step3Link}
             </CTAButton>
           </ListItem>

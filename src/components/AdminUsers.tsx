@@ -1,13 +1,10 @@
+import { LineKey, LineSignOut, LineTrash, LineUserPlus } from '../icons/adminLine';
 import {
   Box, VStack, HStack, Text, Flex, Badge, useToast, Spinner, Input, Select, FormControl, FormLabel, Collapse, Divider,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
 import FaCopy from '../icons/fa/FaCopy';
-import FaKey from '../icons/fa/FaKey';
-import FaSignOutAlt from '../icons/fa/FaSignOutAlt';
-import FaTrash from '../icons/fa/FaTrash';
-import FaUserPlus from '../icons/fa/FaUserPlus';
 import CTAButton from './ui/CTAButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import AdminCard from './ui/AdminCard';
@@ -411,7 +408,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
                     <CTAButton
                       variant="ghost"
                       size="sm"
-                      icon={FaTrash}
+                      icon={LineTrash}
                       isDisabled={busyId === u.id}
                       onClick={() => setConfirmDelete(u)}
                     >
@@ -427,7 +424,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
         {/* ─── Add someone ─────────────────────────────────── */}
         {isSuper && !loading && (
           <AdminCard>
-            <Flex justify="space-between" align="center" gap={3}>
+            <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={3}>
               <VStack align="flex-start" spacing={0} minW={0}>
                 <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.addTitle}</Text>
                 <Text fontSize="xs" color="gray.500" fontWeight="400">
@@ -435,7 +432,7 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
                 </Text>
               </VStack>
               {!addOpen && (
-                <CTAButton variant="outline" size="sm" icon={FaUserPlus} onClick={() => setAddOpen(true)}>
+                <CTAButton variant="outline" size="sm" icon={LineUserPlus} onClick={() => setAddOpen(true)}>
                   {t.users.addOpen}
                 </CTAButton>
               )}
@@ -504,14 +501,14 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
         {/* The milder version of a password change: end other sessions,
             keep the password. */}
         <AdminCard>
-          <Flex justify="space-between" align="center" gap={3}>
+          <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={3}>
             <VStack align="flex-start" spacing={0} minW={0}>
               <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.othersTitle}</Text>
               <Text fontSize="xs" color="gray.500" fontWeight="400">{t.users.othersBody}</Text>
             </VStack>
             <Box flexShrink={0}>
               <CTAButton
-                variant="outline" size="sm" icon={FaSignOutAlt}
+                variant="outline" size="sm" icon={LineSignOut}
                 isLoading={signingOut}
                 onClick={signOutOthers}
               >
@@ -523,13 +520,13 @@ const AdminUsers = ({ adminPassword, adminLevel }: Props) => {
 
         {/* ─── Your own password ───────────────────────────── */}
         <AdminCard>
-          <Flex justify="space-between" align="center" gap={3}>
+          <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={3}>
             <VStack align="flex-start" spacing={0} minW={0}>
               <Text fontSize="sm" fontWeight="500" color="gray.800">{t.users.ownTitle}</Text>
               <Text fontSize="xs" color="gray.500" fontWeight="400">{t.users.ownBody}</Text>
             </VStack>
             {!ownOpen && (
-              <CTAButton variant="outline" size="sm" icon={FaKey} onClick={() => setOwnOpen(true)}>
+              <CTAButton variant="outline" size="sm" icon={LineKey} onClick={() => setOwnOpen(true)}>
                 {t.users.ownOpen}
               </CTAButton>
             )}

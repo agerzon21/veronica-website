@@ -17,6 +17,7 @@
  * in both languages; this file is the behaviour.
  */
 
+import { LineOut } from '../icons/adminLine';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Box,
@@ -36,7 +37,6 @@ import { useAdminLang } from '../i18n/admin';
 import FaCheck from '../icons/fa/FaCheck';
 import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaChevronUp from '../icons/fa/FaChevronUp';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import {
   DRONE_FIELDS,
   DRONE_PLAN_KEY,
@@ -277,7 +277,7 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
   const testAfterChange = Boolean(testDate && testDate >= DRONE_TEST_CHANGES_ON && !isDone('test'));
 
   return (
-    <Box maxW="860px" mx="auto">
+    <Box maxW="admin" mx="auto" sx={{ '& > *': { maxW: '54rem' } }}>
       <AdminPageHeader
         title={t.drone.tabTitle}
         sub={t.drone.subtitle}
@@ -492,7 +492,7 @@ export default function AdminDroneLicense({ adminPassword }: { adminPassword: st
                             href={l.href}
                             variant="outline"
                             size="sm"
-                            icon={FaExternalLinkAlt}
+                            icon={LineOut}
                             wrapText
                             // A column of equal buttons on a phone, a row on a desktop.
                             fullWidth={{ base: true, sm: false }}

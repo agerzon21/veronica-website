@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import SubTabButton from './ui/SubTabButton';
+import { LineAssistant, LineFolder, LineMessages, LineOut, LinePen, LineTrash, LineUserPlus } from '../icons/adminLine';
 import {
   Box,
   VStack,
@@ -41,26 +42,20 @@ import FaCopy from '../icons/fa/FaCopy';
 import FaEnvelope from '../icons/fa/FaEnvelope';
 import FaEraser from '../icons/fa/FaEraser';
 import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
-import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaEye from '../icons/fa/FaEye';
 import FaEyeSlash from '../icons/fa/FaEyeSlash';
-import FaFolder from '../icons/fa/FaFolder';
 import FaInstagram from '../icons/fa/FaInstagram';
 import FaLanguage from '../icons/fa/FaLanguage';
 import FaWhatsapp from '../icons/fa/FaWhatsapp';
 import FaLightbulb from '../icons/fa/FaLightbulb';
 import FaPaperPlane from '../icons/fa/FaPaperPlane';
-import FaPenNib from '../icons/fa/FaPenNib';
 import FaPowerOff from '../icons/fa/FaPowerOff';
-import FaRobot from '../icons/fa/FaRobot';
 import FaSync from '../icons/fa/FaSync';
 import FaTimes from '../icons/fa/FaTimes';
 import FaStar from '../icons/fa/FaStar';
 import FaUndo from '../icons/fa/FaUndo';
-import FaTrash from '../icons/fa/FaTrash';
 import FaUser from '../icons/fa/FaUser';
 import FaUserFriends from '../icons/fa/FaUserFriends';
-import FaUserPlus from '../icons/fa/FaUserPlus';
 import AdminAssistantChat from './AdminAssistantChat';
 import CTAButton from './ui/CTAButton';
 import PillButton from './ui/PillButton';
@@ -1010,7 +1005,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
               state={globalAiState}
               onClick={adminLevel === 'super' ? handleToggleGlobal : undefined}
             />
-            <AdminIconButton icon={FaPenNib} label={t.messages.signatureEdit} iconSize={3.5}
+            <AdminIconButton icon={LinePen} label={t.messages.signatureEdit} iconSize={5}
               onClick={() => setSignatureOpen(true)} />
       </AdminPageHeader>
 
@@ -1054,8 +1049,8 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
         <Flex
           gap={{ base: 0, lg: 4 }}
           direction={{ base: 'column', lg: 'row' }}
-          minH={{ lg: '75vh' }}
-          maxH={{ lg: '85vh' }}
+          // The whole window under the title: both panes end where the screen does.
+          h={{ lg: 'max(540px, calc(100dvh - 172px))' }}
         >
           {/* Left rail, conversation list. Hidden on mobile when a
               thread is open so it doesn't stack awkwardly under the
@@ -1074,8 +1069,8 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
             {/* Fold control. Desktop only, on mobile the rail and the thread
                 are already separate screens, so there is nothing to fold. */}
             <Flex
-              display={{ base: 'none', lg: 'flex' }}
-              justify={listCollapsed ? 'center' : 'flex-end'}
+              display={{ base: 'none', lg: listCollapsed ? 'flex' : 'none' }}
+              justify="center"
               align="center"
               px={2}
               py={1.5}
@@ -1087,13 +1082,13 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
               borderColor="gray.100"
             >
               <IconButton
-                aria-label={listCollapsed ? t.messages.railExpand : t.messages.railCollapse}
-                title={listCollapsed ? t.messages.railExpand : t.messages.railCollapse}
-                icon={<Icon as={listCollapsed ? FaChevronRight : FaChevronLeft} boxSize={3} />}
-                size="xs"
+                aria-label={t.messages.railExpand}
+                title={t.messages.railExpand}
+                icon={<Icon as={FaChevronRight} boxSize={3} />}
+                size="sm"
                 variant="ghost"
                 color="gray.500"
-                onClick={() => setListCollapsed((v) => !v)}
+                onClick={() => setListCollapsed(false)}
               />
             </Flex>
             {/* SEARCH, above the list, hidden while the rail is folded to
@@ -1106,7 +1101,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                     placeholder={t.messages.searchPlaceholder}
                     aria-label={t.messages.searchPlaceholder}
-                    h="36px"
+                    h="44px"
                     bg="white"
                     border="1px solid"
                     borderColor="gray.300"
@@ -1124,6 +1119,17 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                       onClick={() => setSearchQuery('')}
                     />
                   )}
+                  {/* Folds the list to make room for the thread. Beside the search, so it costs no row. */}
+                  <IconButton
+                    display={{ base: 'none', lg: 'inline-flex' }}
+                    aria-label={t.messages.railCollapse}
+                    title={t.messages.railCollapse}
+                    icon={<Icon as={FaChevronLeft} boxSize={3} />}
+                    size="sm"
+                    variant="ghost"
+                    color="gray.500"
+                    onClick={() => setListCollapsed(true)}
+                  />
                 </Flex>
                 {searchResults !== null && (
                   <Text fontSize="xs" color="gray.500" mt={1.5} px={1}>
@@ -1270,7 +1276,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                     reopen the panel on top of the always-visible AI strip at
                     the top of the thread, so it went. */}
                 <HStack spacing={2} minW={0} flex={1}>
-                  <Icon as={FaRobot} boxSize={3.5} color="brand.accentText" />
+                  <Icon as={LineAssistant} boxSize={4} color="brand.accentText" />
                   <Text textStyle="fieldLabel"
                     color="brand.accentText"
                     noOfLines={1}
@@ -1315,7 +1321,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                   />
                   <SubTabButton
                     active={panelTab === 'assistant'}
-                    icon={FaRobot}
+                    icon={LineAssistant}
                     label={t.messages.aiTabAssistant}
                     onClick={() => setPanelTab('assistant')}
                   />
@@ -1406,7 +1412,9 @@ function GlobalAiTogglePill({
       alignItems="center"
       gap={2}
       px={3.5}
-      minH={{ base: '44px', md: '38px' }}
+      minH="44px"
+      whiteSpace="nowrap"
+      flexShrink={0}
       bg={config.bg}
       color={config.color}
       // A visible edge when it can be pressed: flat, it read as a label.
@@ -1434,12 +1442,18 @@ function GlobalAiTogglePill({
           },
         } : {}}
       />
-      {config.label}
+      {/* On, a phone shows the dot and two letters, so the title keeps its line. Paused always says so. */}
+      {state === 'on' ? (
+        <>
+          <Box as="span" display={{ base: 'inline', md: 'none' }}>AI</Box>
+          <Box as="span" display={{ base: 'none', md: 'inline' }}>{config.label}</Box>
+        </>
+      ) : config.label}
       {/* Power icon inside the pill so its interactivity is legible
           at a glance, Alex specifically flagged that the plain
           pill "still looks like a label." Only shown for super. */}
       {interactive && (
-        <Icon as={FaPowerOff} boxSize={2.5} opacity={0.75} />
+        <Icon as={FaPowerOff} boxSize={2.5} opacity={0.75} display={{ base: 'none', md: 'block' }} />
       )}
     </Box>
   );
@@ -1675,7 +1689,7 @@ function ConversationList({
   }
 
   const filterRow = (
-    <Flex gap={2} px={3} py={2.5} wrap="wrap" bg="white">
+    <Flex gap={2} px={3} py={2.5} bg="white" overflowX="auto" sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, '& > *': { flexShrink: 0 } }}>
       <PillButton label={t.messages.filterAll} isActive={filter === 'all'} onClick={() => pickFilter('all')} fullWidth={false} />
       <PillButton
         label={t.messages.filterStarred(starredCount)}
@@ -1921,6 +1935,11 @@ function ConversationListRow({
                 {formatRelative(conv.last_message_at, t)}
               </Text>
             )}
+            {conv.unread_count > 0 && (
+              <Badge bg="brand.chosen" color="white" borderRadius="full" flexShrink={0}>
+                {conv.unread_count}
+              </Badge>
+            )}
           </Flex>
           <Text
             fontSize="xs"
@@ -1984,11 +2003,6 @@ function ConversationListRow({
                 {t.messages.clientBadge}
               </Badge>
             )}
-            {conv.unread_count > 0 && (
-              <Badge bg="brand.chosen" color="white" borderRadius="full">
-                {conv.unread_count}
-              </Badge>
-            )}
           </HStack>
         </VStack>
       </Flex>
@@ -2035,17 +2049,13 @@ function PlatformAvatar({
         h="44px"
         borderRadius="full"
         overflow="hidden"
-        // Always the dark fill, never gray.100. The initials sit underneath the
-        // image now, so a light background would render white-on-light the
-        // moment a broken avatar reveals them. When the image loads it covers
-        // this completely (objectFit cover at 100%/100%), so the fill is only
-        // ever visible when there is no usable image, which is exactly when
-        // the initials need contrast.
-        bg="gray.700"
+        // Dark gold initials on the pale gold of the Clients list. They sit
+        // under the image, so they show only when there is no usable one.
+        bg="admin.tint"
         display="flex"
         alignItems="center"
         justifyContent="center"
-        color="white"
+        color="brand.accentText"
         fontWeight="500"
         fontSize="sm"
       >
@@ -3528,7 +3538,7 @@ function ConversationView({
                 // thread has a client behind it is being able to get there.
                 aria-label={t.messages.linkedToPortal}
                 title={t.messages.linkedToPortal}
-                icon={<Icon as={FaExternalLinkAlt} boxSize={3} />}
+                icon={<Icon as={LineOut} boxSize={4} />}
                 // The thread goes along, so Back from the client lands here
                 // again rather than on the whole inbox (2026-10-25).
                 onClick={() => {
@@ -3544,7 +3554,7 @@ function ConversationView({
             ) : (
               <IconButton
                 aria-label={t.messages.createClientFromThread}
-                icon={<Icon as={FaUserPlus} boxSize={4} />}
+                icon={<Icon as={LineUserPlus} boxSize={5} />}
                 onClick={() => onCreateFullClient?.(buildPrefill())}
                 title={t.messages.createClientFromThread}
                 variant="ghost"
@@ -3600,7 +3610,7 @@ function ConversationView({
                 as={IconButton}
                 aria-label={t.messages.filingActions}
                 title={t.messages.filingActions}
-                icon={<Icon as={FaFolder} boxSize={3.5} />}
+                icon={<Icon as={LineFolder} boxSize={5} />}
                 variant="ghost"
                 // Gold whenever either flag is set, so the header still says at
                 // a glance that this thread is filed somewhere, which the two
@@ -3652,7 +3662,7 @@ function ConversationView({
                 as={IconButton}
                 aria-label={t.messages.dangerActions}
                 title={t.messages.dangerActions}
-                icon={<Icon as={FaTrash} boxSize={3.5} />}
+                icon={<Icon as={LineTrash} boxSize={5} />}
                 variant="ghost"
                 // Red at rest, not on hover: this is the one control in the
                 // header that can lose data, and it should say so before it is
@@ -3673,7 +3683,7 @@ function ConversationView({
                   {t.messages.resetConversation}
                 </MenuItem>
                 <MenuItem
-                  icon={<Icon as={FaTrash} boxSize={3.5} />}
+                  icon={<Icon as={LineTrash} boxSize={5} />}
                   color="red.500"
                   onClick={() => setDeleteConfirmOpen(true)}
                 >
@@ -3699,7 +3709,7 @@ function ConversationView({
                 pipeline behind this switch. */}
             {detail.platform === 'instagram' && (
               <>
-                <Icon as={FaRobot} boxSize={3.5} color={detail.ai_enabled ? 'brand.accent' : 'gray.400'} />
+                <Icon as={LineAssistant} boxSize={4} color={detail.ai_enabled ? 'brand.accent' : 'gray.400'} />
                 <Switch
                   isChecked={detail.ai_enabled}
                   onChange={handleToggleAi}
@@ -3793,7 +3803,7 @@ function ConversationView({
             <VStack spacing={2} w="100%" align="stretch">
               <CTAButton
                 onClick={handleInstructionToAssistant}
-                icon={FaRobot}
+                icon={LineAssistant}
                 variant="solid"
                 size="sm"
                 data-testid="instruction-to-assistant"
@@ -4473,7 +4483,7 @@ function MessageBubble({
       ? FaEnvelope
       : FaUser
     : isAi
-    ? FaRobot
+    ? LineAssistant
     : FaUser;
 
   // Direction comes from the message text, via translationTargetFor inside the
@@ -4604,8 +4614,8 @@ function SelectPrompt() {
   const { t } = useAdminLang();
   return (
     <Flex flex={1} justify="center" align="center" p={8} direction="column" gap={3} color="gray.500">
-      <Icon as={FaCommentDots} boxSize={10} />
-      <Text fontSize="sm" fontWeight="400" textAlign="center">
+      <Icon as={LineMessages} boxSize="36px" color="brand.accent" />
+      <Text textAlign="center">
         {t.messages.selectPrompt}
       </Text>
     </Flex>
@@ -4714,7 +4724,7 @@ function DraftPanel({
   if (!draft) {
     return (
       <Flex direction="column" align="center" justify="center" h="100%" px={6} py={10}>
-        <Icon as={FaRobot} boxSize={5} color="gray.300" mb={3} />
+        <Icon as={LineAssistant} boxSize={5} color="gray.300" mb={3} />
         <Text fontSize="sm" color="gray.500" textAlign="center" lineHeight="1.6" mb={4}>
           {t.messages.aiNoDraft}
         </Text>
@@ -4816,7 +4826,7 @@ function DraftPanel({
           variant="outline"
           size="sm"
           minH="40px"
-          leftIcon={<Icon as={FaRobot} boxSize={3} />}
+          leftIcon={<Icon as={LineAssistant} boxSize={4} />}
           onClick={onRefine}
         >
           {t.messages.draftRefine}
@@ -5693,7 +5703,7 @@ function SignatureModal({
             </Button>
             <CTAButton
               onClick={handleSave}
-              icon={FaPenNib}
+              icon={LinePen}
               variant="solid"
               size="sm"
               isLoading={saving}

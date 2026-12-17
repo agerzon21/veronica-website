@@ -8,8 +8,8 @@
  * subfolder's name, as a draft, and gallery_photos.category is CHECKed
  * against this same list (migration 053).
  *
- * ADDING ONE: a migration widening that CHECK, this list, its tile and hero
- * (src/components/GalleryCategories.tsx, src/pages/Gallery.tsx), its SEO
+ * ADDING ONE: a migration widening that CHECK, this list, its name on
+ * the front page (src/components/GalleryRing.tsx), its hero (src/pages/Gallery.tsx), its SEO
  * entry (src/components/SEO.tsx), its page copy (CATEGORY_META in
  * scripts/prerender-photos.mjs) and its admin label (gallery.categoryNames
  * in src/i18n/admin.ts). The build scripts read this file directly
@@ -33,9 +33,9 @@ export function isGalleryCategory(v: unknown): v is GalleryCategory {
  * sitemap and related photos, even once published in the admin, so photos
  * can be synced, reviewed and published ahead of the opening.
  *
- * OPENING ONE is a single change: take it off this list, give it a cover in
- * GalleryCategories.tsx and Gallery.tsx (and build that photo's hero
- * variants, scripts/build-hero-variants.mjs), add its SEO entry, and add it to
+ * OPENING ONE is a single change: take it off this list, put its photographs on
+ * the ribbon (RING_PHOTOS, scripts/build-wall-photos.mjs), give it a cover in
+ * Gallery.tsx (and build that photo's hero variants, scripts/build-hero-variants.mjs), add its SEO entry, and add it to
  * the /gallery/:category rewrite in vercel.json.
  */
 export const GALLERY_COMING_SOON: readonly GalleryCategory[] = ['aerial'];

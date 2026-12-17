@@ -88,8 +88,8 @@ const ruPlural = (n: number, one: string, few: string, many: string): string => 
   return many;
 };
 
-const portalCountEn = (n: number): string => `${n} portal${n === 1 ? '' : 's'}`;
-const portalCountRu = (n: number): string => `${n} ${ruPlural(n, 'портал', 'портала', 'порталов')}`;
+const portalCountEn = (n: number): string => `${n} booking${n === 1 ? '' : 's'}`;
+const portalCountRu = (n: number): string => `${n} ${ruPlural(n, 'бронирование', 'бронирования', 'бронирований')}`;
 
 const dict = {
   common: {
@@ -141,7 +141,23 @@ const dict = {
   },
 
   nav: {
-    // Bottom-nav group labels (mobile) + desktop tab-strip labels
+    // The side menu on a computer, the bar and the More sheet on a phone.
+    today: { en: 'Today', ru: 'Сегодня' },
+    more: { en: 'More', ru: 'Ещё' },
+    groupWebsite: { en: 'Website', ru: 'Сайт' },
+    groupBusiness: { en: 'Business', ru: 'Бизнес' },
+    groupSetup: { en: 'Setup', ru: 'Настройки' },
+    viewSite: { en: 'View the site', ru: 'Открыть сайт' },
+    viewPortal: { en: 'View the client portal', ru: 'Открыть портал клиента' },
+    newClient: { en: 'New client', ru: 'Новый клиент' },
+    unread: { en: (n: number) => `${n} unread`, ru: (n: number) => `непрочитанных: ${n}` },
+    waiting: { en: (n: number) => `${n} waiting for you`, ru: (n: number) => `ждут тебя: ${n}` },
+    leaveForm: {
+      title: { en: 'Leave this form?', ru: 'Выйти из формы?' },
+      body: { en: 'What you typed here will not be saved.', ru: 'То, что здесь введено, не сохранится.' },
+      leave: { en: 'Leave', ru: 'Выйти' },
+      stay: { en: 'Keep editing', ru: 'Остаться' },
+    },
     clients: { en: 'Clients', ru: 'Клиенты' },
     inbox: { en: 'Inbox', ru: 'Входящие' },
     studio: { en: 'Studio', ru: 'Студия' },
@@ -163,6 +179,58 @@ const dict = {
     analytics: { en: 'Analytics', ru: 'Аналитика' },
   },
 
+  /** The page the admin opens on (2026-12-17). */
+  today: {
+    sub: {
+      en: (n: number) => (n === 0 ? 'Nothing is waiting for you.' : n === 1 ? 'One thing needs you.' : `${n} things need you.`),
+      ru: (n: number) => (n === 0 ? 'Сейчас ничего не ждёт.' : `${n} ${ruPlural(n, 'дело ждёт', 'дела ждут', 'дел ждут')} тебя.`),
+    },
+    needsYou: { en: 'Needs you', ru: 'Нужно сделать' },
+    clear: { en: 'All clear. Everyone has signed, paid and received their photos.', ru: 'Всё сделано: контракты подписаны, оплаты и фото на месте.' },
+    followUp: { en: 'Follow up', ru: 'Напомнить' },
+    followedUp: { en: 'Sent today', ru: 'Отправлено' },
+    addPhotos: { en: 'Add photos', ru: 'Добавить фото' },
+    sendPhotos: { en: 'Send photos', ru: 'Отправить фото' },
+    deliverWhy: { en: 'Session done, photos not sent yet', ru: 'Съёмка прошла, фото ещё не отправлены' },
+    messages: { en: 'New messages', ru: 'Новые сообщения' },
+    noMessages: { en: 'Nothing unread.', ru: 'Непрочитанных нет.' },
+    allMessages: { en: 'All messages', ru: 'Все сообщения' },
+    comingUp: { en: 'Coming up', ru: 'Скоро' },
+    noSessions: { en: 'No sessions booked ahead.', ru: 'Впереди съёмок пока нет.' },
+    openCalendar: { en: 'Calendar', ru: 'Календарь' },
+    allClients: { en: 'All clients', ru: 'Все клиенты' },
+    figures: {
+      upcoming: { en: 'sessions ahead', ru: 'съёмок впереди' },
+      owed: { en: 'still to be paid', ru: 'осталось получить' },
+      deliver: { en: 'galleries to send', ru: 'галерей отправить' },
+    },
+    showAll: { en: (n: number) => `Show ${n} more`, ru: (n: number) => `Показать ещё ${n}` },
+  },
+  calendar: {
+    month: { en: 'Month', ru: 'Месяц' },
+    list: { en: 'List', ru: 'Список' },
+    previous: { en: 'Previous month', ru: 'Предыдущий месяц' },
+    next: { en: 'Next month', ru: 'Следующий месяц' },
+    more: { en: (n: number) => `${n} more`, ru: (n: number) => `ещё ${n}` },
+    empty: { en: 'No sessions this month.', ru: 'В этом месяце съёмок нет.' },
+    sessions: {
+      en: (n: number) => (n === 0 ? 'No sessions' : `${n} session${n === 1 ? '' : 's'}`),
+      ru: (n: number) => (n === 0 ? 'Съёмок нет' : `${n} ${ruPlural(n, 'съёмка', 'съёмки', 'съёмок')}`),
+    },
+    reserved: { en: 'Signed', ru: 'Подписан' },
+    waiting: { en: 'Not signed yet', ru: 'Ещё не подписан' },
+    unpaid: { en: 'Balance still owed', ru: 'Есть остаток к оплате' },
+  },
+  /** The four steps of a booking, on the Clients list. */
+  steps: {
+    contract: { en: 'Contract', ru: 'Контракт' },
+    deposit: { en: 'Deposit', ru: 'Задаток' },
+    session: { en: 'Session', ru: 'Съёмка' },
+    photos: { en: 'Photos', ru: 'Фото' },
+    allDone: { en: 'All done', ru: 'Всё готово' },
+    sent: { en: 'Photos sent', ru: 'Фото отправлены' },
+    waitingSession: { en: 'Ready for the session', ru: 'Готово к съёмке' },
+  },
   menuDrawer: {
     title: { en: 'Menu', ru: 'Меню' },
     publicSite: { en: 'Public site', ru: 'Сайт' },
@@ -192,10 +260,10 @@ const dict = {
       en: portalCountEn,
       ru: portalCountRu,
     },
-    newClient: { en: 'New', ru: 'Новый' },
+    newClient: { en: 'New client', ru: 'Новый клиент' },
     emptyState: {
-      en: 'No portals yet. Tap "+ New" above to create the first one.',
-      ru: 'Пока нет порталов. Нажми «+ Новый» вверху, чтобы создать первый.',
+      en: 'No clients yet. Tap "New client" above to add the first one.',
+      ru: 'Клиентов пока нет. Нажми «Новый клиент» вверху, чтобы добавить первого.',
     },
     // Fallback name shown when a portal has neither a display name nor
     // an email address to fall back on.
@@ -240,10 +308,10 @@ const dict = {
       },
     },
     needs: {
-      deposit: { en: (x: string) => `Needs: deposit ${x}`, ru: (x: string) => `Нужно: задаток ${x}` },
-      unsigned: { en: () => 'Needs: contract signed', ru: () => 'Нужно: подпись контракта' },
-      balance: { en: (x: string) => `Needs: balance ${x}`, ru: (x: string) => `Нужно: остаток ${x}` },
-      deliver: { en: () => 'Needs: photos delivered', ru: () => 'Нужно: отправить фото' },
+      deposit: { en: (x: string) => `Deposit ${x} not in`, ru: (x: string) => `Нет задатка ${x}` },
+      unsigned: { en: () => 'Contract not signed', ru: () => 'Контракт не подписан' },
+      balance: { en: (x: string) => `Balance ${x} due`, ru: (x: string) => `Остаток ${x}` },
+      deliver: { en: () => 'Photos to send', ru: () => 'Отправить фото' },
     },
     status: {
       pendingInvite: { en: 'Pending invite', ru: 'Приглашение отправлено' },
@@ -309,6 +377,7 @@ const dict = {
       ru: (label: string, n: number) => `${label} ${n}`,
     },
     sortLabel: { en: 'Sort', ru: 'Сортировка' },
+    sortPill: { en: (by: string) => `Sort: ${by.toLowerCase()}`, ru: (by: string) => `Порядок: ${by.toLowerCase()}` },
     // Which way the arrow points, spelled out for the mobile action sheet
     // and for the column header's accessible name. Per column, because
     // "first to last" says nothing useful about a column of money.
@@ -416,19 +485,15 @@ const dict = {
     // Small uppercase kicker above the H1
     kicker: { en: 'New Client', ru: 'Новый клиент' },
     title: { en: 'What kind of booking?', ru: 'Что за съёмка?' },
-    fullTitle: { en: 'Full Portal', ru: 'Полный портал' },
+    fullTitle: { en: 'Full booking', ru: 'Полное бронирование' },
     fullDescription: {
-      en: 'A new booking with a contract to sign, payment tracking, onboarding email, and photo delivery later. Use this for weddings and most paid shoots.',
-      // Split into two shorter sentences, the English one runs long
-      // and reads awkwardly translated as a single Russian clause.
-      ru: 'Новая съёмка с контрактом на подпись, отслеживанием оплаты, приветственным письмом и передачей фото потом. Подходит для свадеб и большинства платных съёмок.',
+      en: 'Contract, payments and photos in one place, with a welcome email. For weddings and most paid sessions.',
+      ru: 'Контракт, оплаты и фото в одном месте, с приветственным письмом. Для свадеб и большинства платных съёмок.',
     },
-    galleryOnlyTitle: { en: 'Gallery Only', ru: 'Только галерея' },
+    galleryOnlyTitle: { en: 'Photos only', ru: 'Только фото' },
     galleryOnlyDescription: {
-      en: "Just share a Google Drive gallery with a password. No contract, no email, no login, replaces the manual photo handoffs. Use this after a shoot when there's no portal flow.",
-      // "manual photo handoffs" → «ручной передачи фото» keeps the
-      // specific technical meaning; the em-dash carries over cleanly.
-      ru: 'Просто отправить галерею в Google Drive с паролем. Без контракта, без письма, без входа, заменяет ручную передачу фото. Подходит для съёмок, где полный портал не нужен.',
+      en: 'Only the photos, behind a password. No contract, no emails. For a session that is already done.',
+      ru: 'Только фото под паролем. Без контракта и писем. Для съёмки, которая уже прошла.',
     },
   },
 
@@ -1246,6 +1311,9 @@ const dict = {
     },
     steps: {
       heading: { en: 'Adding new photos', ru: 'Как добавить новые фото' },
+      openDriveShort: { en: 'Open Drive', ru: 'Открыть' },
+      syncShort: { en: 'Sync', ru: 'Загрузить' },
+      reviewShort: { en: 'Review', ru: 'Проверить' },
       addTitle: { en: 'Put them in Drive', ru: 'Положите их в Drive' },
       addBody: {
         en: 'Drop the photos into the right category folder inside the Gallery folder on Google Drive.',
@@ -1516,10 +1584,8 @@ const dict = {
     kicker: { en: 'New Gallery', ru: 'Новая галерея' },
     heading: { en: 'Share a photo gallery', ru: 'Отправить галерею' },
     intro: {
-      en: "Use this for any booking that doesn't need a contract, portraits, family sessions, anniversaries, etc. You can create it as soon as you get the order and fill in the Drive URL later, or paste the URL now to deliver immediately.",
-      // Translated for meaning: keep the "no-contract" idea + the "create
-      // now, fill in later" flexibility. Split into two sentences.
-      ru: 'Используй для съёмок без контракта, портреты, семейные, годовщины и всё в таком духе. Можно создать галерею как только получила заказ и вставить ссылку на Drive позже, или сразу вставить ссылку и отправить клиенту.',
+      en: 'For a session without a contract. Add the Drive link now to send the photos at once, or come back to it later.',
+      ru: 'Для съёмки без контракта. Вставь ссылку на Drive сейчас, чтобы сразу отправить фото, или добавь её позже.',
     },
 
     // Field labels + help text
@@ -1822,7 +1888,7 @@ const dict = {
     scheduleResync: { en: 'Rebuild from the places above', ru: 'Собрать заново по местам выше' },
     // Header
     kicker: { en: 'New Client', ru: 'Новый клиент' },
-    headline: { en: 'Set up a portal', ru: 'Создать портал' },
+    headline: { en: 'New booking', ru: 'Новое бронирование' },
 
     // Shown when the form was opened from a conversation rather than the
     // Clients tab, so it is obvious where the values came from.
@@ -2814,6 +2880,14 @@ const dict = {
     actOpenGallery: { en: 'Open gallery', ru: 'Открыть галерею' },
     actOpenPayments: { en: 'All payments', ru: 'Все оплаты' },
     overviewMoney: { en: 'Money', ru: 'Деньги' },
+    nextStep: { en: 'Next step', ru: 'Следующий шаг' },
+    whereItStands: { en: 'Where it stands', ru: 'Этапы' },
+    contactTitle: { en: 'Contact', ru: 'Контакты' },
+    contactEdit: { en: 'Edit', ru: 'Изменить' },
+    noEmailYet: { en: 'No email yet', ru: 'Почта не указана' },
+    noPhoneYet: { en: 'No phone yet', ru: 'Телефон не указан' },
+    viewAsClient: { en: 'View as client', ru: 'Как видит клиент' },
+    viewAsClientShort: { en: 'Portal', ru: 'Портал' },
     retainerPaid: { en: 'Paid', ru: 'Оплачен' },
     retainerNotPaid: { en: 'Not paid yet', ru: 'Ещё не оплачен' },
     retainerPartly: {
@@ -4288,6 +4362,7 @@ const dict = {
     // job on the page, plus the Drive folder feeding the background
     // tapestry (which DOES reshuffle).
     pinnedTitle: { en: 'Pinned photos', ru: 'Закреплённые фото' },
+    pinnedChange: { en: 'Change or crop', ru: 'Сменить или кадрировать' },
     pinnedIntro: {
       en: 'These photos are pinned: they never get shuffled with the rest. Each slot has one fixed job on the page. Paste a Google Drive file link or a direct https image link, then drag the preview to set the crop.',
       ru: 'Эти фото закреплены: они не перемешиваются вместе с остальными. У каждого слота своя фиксированная роль на странице. Вставь ссылку на файл в Google Drive или прямую https-ссылку, затем перетащи превью, чтобы настроить кадр.',

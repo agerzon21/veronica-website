@@ -1,3 +1,4 @@
+import { LineGear, LineSelect, LineTrash } from '../icons/adminLine';
 import {
   Box, VStack, HStack, Text, Flex, Icon, Badge, Image, Spinner, useToast,
   Modal, ModalOverlay, ModalContent, ModalHeader, ModalBody, ModalFooter, ModalCloseButton,
@@ -6,12 +7,9 @@ import {
 } from '@chakra-ui/react';
 import { useEffect, useState, useCallback } from 'react';
 import FaCheck from '../icons/fa/FaCheck';
-import FaCheckSquare from '../icons/fa/FaCheckSquare';
-import FaCog from '../icons/fa/FaCog';
 import FaExclamationTriangle from '../icons/fa/FaExclamationTriangle';
 import FaGoogleDrive from '../icons/fa/FaGoogleDrive';
 import FaImage from '../icons/fa/FaImage';
-import FaTrash from '../icons/fa/FaTrash';
 import CTAButton from './ui/CTAButton';
 import GalleryPublishSteps from './GalleryPublishSteps';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -297,7 +295,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
       >
         <CTAButton
             onClick={() => setSettingsOpen(true)}
-            icon={FaCog}
+            icon={LineGear}
             variant="outline"
             size="sm"
             aria-label={t.gallery.ariaSettings}
@@ -417,15 +415,15 @@ const AdminGallery = ({ adminPassword }: Props) => {
       {/* Filters, two Selects side by side on every breakpoint (each
           takes 50% on mobile, capped width on desktop). Count sits
           below on its own compact line. */}
-      <VStack align="stretch" mb={4} spacing={2}>
-        <HStack spacing={2}>
+      <Flex direction={{ base: 'column', md: 'row' }} align={{ base: 'stretch', md: 'center' }} mb={4} gap={{ base: 2, md: 4 }}>
+        <HStack spacing={2} flexShrink={0}>
           <Select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
             size={{ base: 'md', md: 'sm' } as any}
             fontSize={{ base: 'md', md: 'sm' } as any}
-            flex={1}
-            maxW={{ base: '100%', md: '200px' }}
+            flex={{ base: 1, md: 'none' }}
+            w={{ md: '190px' }}
             bg="white"
           >
             <option value="all">{t.gallery.allCategories}</option>
@@ -438,8 +436,8 @@ const AdminGallery = ({ adminPassword }: Props) => {
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             size={{ base: 'md', md: 'sm' } as any}
             fontSize={{ base: 'md', md: 'sm' } as any}
-            flex={1}
-            maxW={{ base: '100%', md: '200px' }}
+            flex={{ base: 1, md: 'none' }}
+            w={{ md: '190px' }}
             bg="white"
           >
             <option value="all">{t.gallery.allStatuses}</option>
@@ -470,7 +468,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
               <CTAButton
                 variant={selectMode ? 'outline' : 'ghost'}
                 size="sm"
-                icon={selectMode ? undefined : FaCheckSquare}
+                icon={selectMode ? undefined : LineSelect}
                 onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
               >
                 {selectMode ? t.gallery.bulkCancel : t.gallery.bulkSelect}
@@ -478,7 +476,7 @@ const AdminGallery = ({ adminPassword }: Props) => {
             </HStack>
           )}
         </HStack>
-      </VStack>
+      </Flex>
 
       {error && (
         <AdminNotice>{error}</AdminNotice>
@@ -878,7 +876,7 @@ function PhotoCard({
               </CTAButton>
             </Box>
           )}
-          <AdminIconButton icon={FaTrash} label={t.gallery.ariaDelete} iconSize={3.5} onClick={onDelete} />
+          <AdminIconButton icon={LineTrash} label={t.gallery.ariaDelete} iconSize={5} onClick={onDelete} />
         </HStack>
       </VStack>
     </Box>

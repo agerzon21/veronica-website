@@ -3,54 +3,6 @@
     "width": 3033,
     "height": 4360
   },
-  "about-tab-book-1.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-book-2.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-book-3.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-journal-1.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-journal-2.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-journal-3.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-wedding-1.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-wedding-2.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-wedding-3.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-work-1.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-work-2.webp": {
-    "width": 96,
-    "height": 144
-  },
-  "about-tab-work-3.webp": {
-    "width": 96,
-    "height": 144
-  },
   "aerial-view-red-bikini-palm-leaf.webp": {
     "width": 3000,
     "height": 4588
@@ -318,6 +270,54 @@
   "family-white-beach.webp": {
     "width": 2000,
     "height": 1332
+  },
+  "fan-book-1.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-book-2.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-book-3.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-journal-1.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-journal-2.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-journal-3.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-wedding-1.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-wedding-2.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-wedding-3.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-work-1.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-work-2.webp": {
+    "width": 192,
+    "height": 288
+  },
+  "fan-work-3.webp": {
+    "width": 192,
+    "height": 288
   },
   "father-kids-autumn-park.webp": {
     "width": 2000,

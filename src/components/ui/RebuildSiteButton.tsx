@@ -1,5 +1,5 @@
+import { LineRefresh } from '../../icons/adminLine';
 import { Box, HStack, Text, VStack } from '@chakra-ui/react';
-import FaSyncAlt from '../../icons/fa/FaSyncAlt';
 import CTAButton from './CTAButton';
 import { useAdminLang, type AdminT } from '../../i18n/admin';
 import { useSiteUpdate, type SiteUpdateNotice } from './useSiteUpdate';
@@ -32,7 +32,7 @@ const RebuildSiteButton = ({
   const button = (
     <CTAButton
       onClick={site.run}
-      icon={FaSyncAlt}
+      icon={LineRefresh}
       variant={status?.pending || status?.build.state === 'stalled' ? 'solid' : 'ghost'}
       size="sm"
       isLoading={site.busy || building}

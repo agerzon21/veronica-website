@@ -105,7 +105,7 @@ export interface WhenWords {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const formatDate = (iso: string | null): string => {
+export const formatDate = (iso: string | null, lang: string = 'en'): string => {
   // No long dashes, anywhere. An empty cell reads as empty on its own, and this
   // one renders straight onto the Clients list for any booking with no date.
   if (!iso) return '';
@@ -116,12 +116,9 @@ export const formatDate = (iso: string | null): string => {
   // formatting so the date that gets typed is the date that gets shown.
   const at = eventDayUtc(iso);
   if (at === null) return iso;
-  return new Date(at).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  return new Date(at)
+    .toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+    .replace(' г.', '');
 };
 
 export const formatMoney = (amount: number | null | undefined): string => {
