@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import SubTabButton from './ui/SubTabButton';
 import { LineAssistant, LineFolder, LineMessages, LineOut, LinePen, LineTrash, LineUserPlus } from '../icons/adminLine';
+import { TONES, personTone } from './adminTones';
 import {
   Box,
   VStack,
@@ -1936,7 +1937,7 @@ function ConversationListRow({
               </Text>
             )}
             {conv.unread_count > 0 && (
-              <Badge bg="brand.chosen" color="white" borderRadius="full" flexShrink={0}>
+              <Badge bg={TONES.owed.solid} color="white" borderRadius="full" flexShrink={0}>
                 {conv.unread_count}
               </Badge>
             )}
@@ -1999,7 +2000,7 @@ function ConversationListRow({
               </Badge>
             )}
             {conv.linked_client_portal_id && (
-              <Badge colorScheme="green">
+              <Badge bg={TONES.messages.bg} color={TONES.messages.fg}>
                 {t.messages.clientBadge}
               </Badge>
             )}
@@ -2049,13 +2050,13 @@ function PlatformAvatar({
         h="44px"
         borderRadius="full"
         overflow="hidden"
-        // Dark gold initials on the pale gold of the Clients list. They sit
-        // under the image, so they show only when there is no usable one.
-        bg="admin.tint"
+        // The person's own colour, the same one the Clients list gives them.
+        // They sit under the image, so they show only when there is no usable one.
+        bg={personTone(displayName).bg}
         display="flex"
         alignItems="center"
         justifyContent="center"
-        color="brand.accentText"
+        color={personTone(displayName).fg}
         fontWeight="500"
         fontSize="sm"
       >
@@ -3518,7 +3519,7 @@ function ConversationView({
                   {contactIdentifier ?? detail.platform}
                 </Text>
                 {detail.linked_client_display_name && (
-                  <Badge colorScheme="green">
+                  <Badge bg={TONES.messages.bg} color={TONES.messages.fg}>
                     {t.messages.clientBadge}
                   </Badge>
                 )}

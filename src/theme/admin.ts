@@ -29,7 +29,7 @@ const adminTheme = extendTheme(base, {
       700: '#3d3833',
       800: '#25211d',
     },
-    admin: { ground: '#f4f0e8', rail: '#fbf9f5', tint: '#f3ead6' },
+    admin: { ground: '#f2f0ec', rail: '#fbfaf8', tint: '#f3ead6' },
   },
 
   fontSizes: {

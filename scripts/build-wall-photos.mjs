@@ -12,8 +12,8 @@
  * opens a page or plays on the home camera, shown the same way while the real
  * one is still on its way.
  *
- * And src/data/gallery-ring.json: the ribbon of photographs on /gallery
- * (src/components/GalleryRing.tsx), each with its gallery, its shape and the
+ * And src/data/gallery-ring.json: the photographs the tiles on /gallery turn
+ * through (src/components/GalleryMosaic.tsx), each with its gallery, its shape, its width and the
  * one colour that stands in for it until it lands.
  *
  * Run `npm run wall-photos` after changing the list and commit the result.
@@ -72,8 +72,8 @@ const PHOTOS = [
   'weddings/newlyweds-panoramic-ocean-mountains',
 ];
 
-// The ribbon on /gallery, in order. Each gallery's photographs stay together:
-// the one in the middle of the ribbon says which name is lit.
+// The tiles on /gallery: each gallery's tile turns slowly through its own
+// photographs, in this order, starting with the first.
 const RING_PHOTOS = [
   'weddings/newlyweds-running-sea',
   'weddings/elegant-bride-flowing-veil',
@@ -125,10 +125,46 @@ const measure = async (id) => {
 };
 const photos = [];
 for (const id of PHOTOS) photos.push(await measure(id));
+// Where the subject is, as a CSS object-position. A wide photograph in a tall
+// phone card, or a tall one in a wide tile, keeps only a slice of itself, and
+// the middle slice is often the wrong one (the bride in the veil photograph
+// stands at the far left). sharp's attention crop finds the part a person
+// looks at first: cut a tall slice to get the x, a wide one to get the y.
+// Where the attention crop guessed wrong, checked by eye on a contact sheet of
+// every photograph cut tall (a phone card) and wide (a computer tile).
+const FOCUS = {
+  'weddings/loving-wedding-embrace-bw': '62% 50%',
+  'portraits/blue-gown-majesty-glacier': '50% 22%',
+  'portraits/ocean-swimming-joy': '50% 60%',
+  'portraits/magnolia-pink-sweater': '50% 88%',
+};
+const focusOf = async (id, ratio) => {
+  if (FOCUS[id]) return FOCUS[id];
+  const at = async (w, h) =>
+    (await sharp(fileOf(id)).rotate().resize({ width: w, height: h, fit: 'cover', position: sharp.strategy.attention })
+      .toBuffer({ resolveWithObject: true })).info;
+  // A slice that loses under a fifth of the photograph stays centred: there the
+  // attention crop is splitting hairs, and a centred one is the safer guess.
+  const pct = (offset, spare, whole) =>
+    spare > whole / 5 ? Math.min(100, Math.round((Math.abs(offset ?? 0) / spare) * 100)) : 50;
+  const tall = 400 * ratio;
+  const wide = 640 / ratio;
+  const x = pct((await at(240, 400)).cropOffsetLeft, tall - 240, tall);
+  const y = pct((await at(640, 400)).cropOffsetTop, wide - 400, wide);
+  return `${x}% ${y}%`;
+};
 const ring = [];
 for (const id of RING_PHOTOS) {
   const [r, g, b] = await sharp(fileOf(id)).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer();
-  ring.push({ category: id.split('/')[0], ...(await measure(id)), tint: `rgb(${r}, ${g}, ${b})` });
+  const { width, height, orientation } = await sharp(fileOf(id)).metadata();
+  const shape = await measure(id);
+  ring.push({
+    category: id.split('/')[0],
+    ...shape,
+    width: (orientation ?? 1) >= 5 ? height : width,
+    focus: await focusOf(id, shape.ratio),
+    tint: `rgb(${r}, ${g}, ${b})`,
+  });
 }
 
 if (process.argv.includes('--check')) {
@@ -138,7 +174,7 @@ if (process.argv.includes('--check')) {
     process.exit(1);
   }
   // Not the tint: a different sharp may round it differently, and it only has to be close.
-  const shapes = (list) => JSON.stringify(list.map(({ src, ratio }) => [src, ratio]));
+  const shapes = (list) => JSON.stringify(list.map(({ src, ratio, width }) => [src, ratio, width]));
   if (shapes(JSON.parse(readFileSync(RING, 'utf8'))) !== shapes(ring)) {
     console.error('[wall-photos] src/data/gallery-ring.json is out of date. Run: npm run wall-photos');
     process.exit(1);
@@ -167,7 +203,7 @@ writeFileSync(OUT, `${JSON.stringify({ cols: COLS, rows, photos, sheet: `data:im
 console.log(`[wall-photos] ${photos.length} photographs, sheet ${sheet.length} bytes.`);
 
 writeFileSync(RING, `${JSON.stringify(ring, null, 2)}\n`);
-console.log(`[wall-photos] ${ring.length} photographs on the gallery ribbon.`);
+console.log(`[wall-photos] ${ring.length} photographs on the gallery tiles.`);
 
 const soft = {};
 for (const path of softPaths) {

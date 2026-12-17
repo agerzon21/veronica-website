@@ -79,6 +79,7 @@ import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import AdminPortalPreview from './AdminPortalPreview';
 import { buildShareMessage, galleryDirectUrl } from './galleryShare';
 import AdminIconButton from './ui/AdminIconButton';
+import { TONES, type Tone } from './adminTones';
 
 interface Props {
   portalId: string;
@@ -1034,11 +1035,12 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       note={retainerAmount > 0 ? retainerState.label : undefined}
       noteTone={retainerState.tone}
     />
-    <Stat label={t.clientDetail.statPaid} value={formatMoney(portal.paid_to_date)} />
+    <Stat label={t.clientDetail.statPaid} value={formatMoney(portal.paid_to_date)} valueColor={paidSoFar > 0 ? TONES.money.fg : undefined} />
     <Stat
       label={t.clientDetail.statRemaining}
       value={formatMoney(balanceRemaining)}
       emphasize
+      valueColor={balanceRemaining !== null && balanceRemaining > 0 ? TONES.owed.fg : TONES.money.fg}
       note={
         cardPricingOf(portal.card_pricing) === 'dual' && balanceRemaining !== null && balanceRemaining > 0
           ? t.clientDetail.remainingByCardShort(formatMoney(cardAmountFor(balanceRemaining, 'dual')))
@@ -1329,7 +1331,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             {moneyStatsGrid}
             {(portal.contract_total_amount ?? 0) > 0 && balanceRemaining !== null && (
               <Box mt={5} h="6px" borderRadius="full" bg="gray.100" overflow="hidden" aria-hidden>
-                <Box h="100%" borderRadius="full" bg="brand.accent" w={`${Math.min(100, (paidSoFar / Math.max(1, paidSoFar + balanceRemaining)) * 100)}%`} />
+                <Box h="100%" borderRadius="full" bg={TONES.money.solid} w={`${Math.min(100, (paidSoFar / Math.max(1, paidSoFar + balanceRemaining)) * 100)}%`} />
               </Box>
             )}
           </Section>
@@ -2314,6 +2316,8 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
       {steps.map((s, i) => {
         const done = s.state === 'done';
         const act = s.state === 'action';
+        // Something to chase wears the colour of what it is about.
+        const tone = s.key === 'contract' ? TONES.contract : s.key === 'photos' ? TONES.photos : s.key === 'session' ? TONES.session : TONES.owed;
         return (
           <Flex
             key={s.key}
@@ -2336,7 +2340,7 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
             sx={{ WebkitTapHighlightColor: 'transparent' }}
           >
             {i > 0 && (
-              <Box position="absolute" left="22px" top="-12px" h="24px" w="2px" bg={steps[i - 1].state === 'done' ? 'brand.accent' : 'gray.200'} />
+              <Box position="absolute" left="22px" top="-12px" h="24px" w="2px" bg={steps[i - 1].state === 'done' ? TONES.money.solid : 'gray.200'} />
             )}
             <Flex
               position="relative"
@@ -2345,15 +2349,15 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
               align="center"
               justify="center"
               flexShrink={0}
-              bg={done ? 'brand.accentText' : act ? 'admin.tint' : 'white'}
+              bg={done ? TONES.money.fg : act ? tone.bg : 'white'}
               border="1.5px solid"
-              borderColor={done ? 'brand.accentText' : act ? 'brand.accent' : 'gray.300'}
-              color={done ? 'white' : act ? 'brand.accentText' : 'gray.500'}
+              borderColor={done ? TONES.money.fg : act ? tone.fg : 'gray.300'}
+              color={done ? 'white' : act ? tone.fg : 'gray.500'}
             >
               {done ? <Icon as={LineCheck} boxSize="17px" /> : <Text fontSize="sm" fontWeight="500" lineHeight="1">{i + 1}</Text>}
             </Flex>
             <Text flex="1" minW={0} fontWeight={act ? '500' : '400'} color={s.state === 'waiting' ? 'gray.600' : 'gray.800'}>{s.label}</Text>
-            <Text fontSize="sm" textAlign="right" fontWeight={act ? '500' : '400'} color={act ? 'brand.accentText' : 'gray.500'}>{s.detail}</Text>
+            <Text fontSize="sm" textAlign="right" fontWeight={act ? '500' : '400'} color={act ? tone.fg : done ? TONES.money.fg : 'gray.500'}>{s.detail}</Text>
           </Flex>
         );
       })}
@@ -2362,13 +2366,15 @@ function Stepper({ steps, onOpen }: { steps: TrackerStep[]; onOpen: (tab: Client
 }
 
 /** One of the things she reaches for: a round button with its word under it on a phone, a pill on a computer. */
-function QuickAction({ icon, label, shortLabel, href, onClick, disabled }: {
+function QuickAction({ icon, label, shortLabel, href, onClick, disabled, tone }: {
   icon: React.ElementType;
   label: string;
   shortLabel?: string;
   href?: string;
   onClick?: () => void;
   disabled?: boolean;
+  /** Its own colour, so the five read as five different things at a glance. */
+  tone: Tone;
 }) {
   const link = Boolean(href) && !disabled;
   const props = link
@@ -2400,10 +2406,8 @@ function QuickAction({ icon, label, shortLabel, href, onClick, disabled }: {
         justify="center"
         boxSize={{ base: '52px', md: 'auto' }}
         borderRadius="full"
-        bg={{ base: 'white', md: 'transparent' }}
-        border={{ base: '1px solid', md: 'none' }}
-        borderColor={{ base: 'gray.200', md: 'transparent' }}
-        color="brand.accentText"
+        bg={{ base: tone.bg, md: 'transparent' }}
+        color={tone.fg}
       >
         <Icon as={icon} boxSize={{ base: '22px', md: '18px' }} />
       </Flex>
@@ -2518,18 +2522,19 @@ function ClientHeader({
           flexShrink={0}
           data-testid="header-actions"
         >
-          <QuickAction icon={LinePhone} label={t.clientDetail.summaryCall} href={phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined} disabled={!phone} />
+          <QuickAction tone={TONES.messages} icon={LinePhone} label={t.clientDetail.summaryCall} href={phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined} disabled={!phone} />
           <QuickAction
+            tone={TONES.contract}
             icon={LineMail}
             label={t.clientDetail.summaryEmail}
             onClick={email && onEmail ? onEmail : undefined}
             href={email && !onEmail ? `mailto:${email}` : undefined}
             disabled={!email}
           />
-          <QuickAction icon={LinePin} label={t.clientDetail.summaryDirections} onClick={() => setDirectionsOpen(true)} disabled={!address} />
-          <QuickAction icon={LinePhotos} label={t.clientDetail.summaryGallery} href={galleryHref} disabled={!galleryHref} />
+          <QuickAction tone={TONES.owed} icon={LinePin} label={t.clientDetail.summaryDirections} onClick={() => setDirectionsOpen(true)} disabled={!address} />
+          <QuickAction tone={TONES.photos} icon={LinePhotos} label={t.clientDetail.summaryGallery} href={galleryHref} disabled={!galleryHref} />
           {onPreviewPortal && (
-            <QuickAction icon={LineEye} label={t.clientDetail.viewAsClient} shortLabel={t.clientDetail.viewAsClientShort} onClick={onPreviewPortal} />
+            <QuickAction tone={TONES.session} icon={LineEye} label={t.clientDetail.viewAsClient} shortLabel={t.clientDetail.viewAsClientShort} onClick={onPreviewPortal} />
           )}
         </Grid>
       </Flex>
@@ -3263,10 +3268,13 @@ function Stat({
   emphasize,
   note,
   noteTone,
+  valueColor,
 }: {
   label: string;
   value: string;
   emphasize?: boolean;
+  /** Money in green, money still owed in terracotta (adminTones). */
+  valueColor?: string;
   /** A short line under the figure: what it includes, or whether it was paid. */
   note?: string;
   noteTone?: 'good' | 'warn' | 'muted';
@@ -3276,14 +3284,14 @@ function Stat({
       <Text textStyle="fieldLabel" color="gray.500">
         {label}
       </Text>
-      <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight={emphasize ? '500' : '300'} color={emphasize ? 'gray.800' : 'gray.700'} lineHeight="1.2">
+      <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight={emphasize ? '500' : '300'} color={valueColor ?? (emphasize ? 'gray.800' : 'gray.700')} lineHeight="1.2">
         {value}
       </Text>
       {note && (
         <Text
           fontSize="xs"
           fontWeight={noteTone === 'good' || noteTone === 'warn' ? '500' : '400'}
-          color={noteTone === 'good' ? 'green.700' : noteTone === 'warn' ? 'orange.700' : 'gray.500'}
+          color={noteTone === 'good' ? TONES.money.fg : noteTone === 'warn' ? TONES.owed.fg : 'gray.500'}
         >
           {note}
         </Text>

@@ -6,6 +6,7 @@ import CTAButton from './ui/CTAButton';
 import AdminPageHeader from './ui/AdminPageHeader';
 import { PhonePlus } from './AdminNav';
 import { todoAmount, todoItems, useFollowUp, type TodoItem } from './adminFollowUps';
+import { TONES, toneOfReason, personTone, type Tone } from './adminTones';
 import {
   balanceOf, countFilters, eventDayUtc, formatDate, formatMoney, isSetAside, relativeDay, todayDayUtc,
   type ActionReason, type AdminPortalSummary, type ClientFilter,
@@ -91,9 +92,9 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
           )}
         </Panel>
         <SimpleGrid columns={3} spacing={{ base: 2.5, md: 5 }}>
-          <Figure value={String(counts.upcoming)} label={t.today.figures.upcoming} onClick={() => onOpenClients('upcoming')} />
-          <Figure value={formatMoney(owed)} label={t.today.figures.owed} onClick={() => onOpenClients('owes')} />
-          <Figure value={String(counts.deliver)} label={t.today.figures.deliver} onClick={() => onOpenClients('deliver')} />
+          <Figure tone={TONES.session} value={String(counts.upcoming)} label={t.today.figures.upcoming} onClick={() => onOpenClients('upcoming')} />
+          <Figure tone={owed > 0 ? TONES.owed : TONES.money} value={formatMoney(owed)} label={t.today.figures.owed} onClick={() => onOpenClients('owes')} />
+          <Figure tone={TONES.photos} value={String(counts.deliver)} label={t.today.figures.deliver} onClick={() => onOpenClients('deliver')} />
         </SimpleGrid>
         </Flex>
 
@@ -106,6 +107,7 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
             ) : (
               unread.slice(0, 4).map((c) => (
                 <RowButton key={c.id} onClick={() => onOpenConversation(c.id)} testId="today-message">
+                  <Person name={c.linked_client_display_name || c.contact_name || c.contact_handle || c.external_user_id || '?'} />
                   <Box flex="1" minW={0}>
                     <Flex gap={3} justify="space-between" align="baseline">
                       <Text fontWeight="500" color="gray.800" noOfLines={1}>{c.linked_client_display_name || c.contact_name || c.contact_handle || c.external_user_id}</Text>
@@ -128,7 +130,7 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
                 const at = new Date(eventDayUtc(p.event_date) as number);
                 return (
                   <RowButton key={p.id} onClick={() => onOpenPortal(p.id)} testId="today-session">
-                    <Flex direction="column" align="center" justify="center" w="52px" h="56px" flexShrink={0} borderRadius="14px" bg="admin.tint" color="gray.800">
+                    <Flex direction="column" align="center" justify="center" w="52px" h="56px" flexShrink={0} borderRadius="14px" bg={TONES.session.bg} color={TONES.session.fg}>
                       <Text fontFamily="heading" fontSize="1.625rem" lineHeight="1" sx={{ fontVariantNumeric: 'lining-nums' }}>{at.getUTCDate()}</Text>
                       <Text fontSize="0.75rem" lineHeight="1" mt="3px">{at.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }).replace('.', '')}</Text>
                     </Flex>
@@ -144,6 +146,17 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
         </Flex>
       </Grid>
     </Box>
+  );
+};
+
+/** A sender's initials in their own colour, the same one Messages gives them. */
+const Person = ({ name }: { name: string }) => {
+  const tone = personTone(name);
+  const letters = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return (
+    <Flex align="center" justify="center" boxSize="40px" flexShrink={0} borderRadius="full" bg={tone.bg} color={tone.fg} fontSize="sm" fontWeight="500" aria-hidden="true">
+      {letters || '?'}
+    </Flex>
   );
 };
 
@@ -211,7 +224,7 @@ function TodoRow({ item, busy, onOpen, onFollowUp }: { item: TodoItem; busy: boo
         role="group"
         sx={{ WebkitTapHighlightColor: 'transparent' }}
       >
-        <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg={done ? '#e6f2ea' : 'admin.tint'} color={done ? '#1d6139' : 'brand.accentText'} flexShrink={0}>
+        <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg={done ? TONES.money.bg : toneOfReason(reason).bg} color={done ? TONES.money.fg : toneOfReason(reason).fg} flexShrink={0}>
           <Icon as={done ? LineCheck : ICONS[reason]} boxSize="21px" />
         </Flex>
         <Box flex="1" minW={0}>
@@ -263,7 +276,7 @@ const RowButton = ({ onClick, testId, children }: { onClick: () => void; testId:
   </Flex>
 );
 
-const Figure = ({ value, label, onClick }: { value: string; label: string; onClick: () => void }) => (
+const Figure = ({ value, label, onClick, tone }: { value: string; label: string; onClick: () => void; tone: Tone }) => (
   <Box
     as="button"
     type="button"
@@ -280,10 +293,10 @@ const Figure = ({ value, label, onClick }: { value: string; label: string; onCli
     py={{ base: 3.5, md: 5 }}
     minW={0}
     transition="border-color 0.15s"
-    _hover={{ borderColor: 'brand.accent' }}
+    _hover={{ borderColor: tone.solid }}
     sx={{ WebkitTapHighlightColor: 'transparent' }}
   >
-    <Text fontFamily="heading" fontSize={{ base: '1.75rem', md: '2.5rem' }} lineHeight="1" color="gray.800" sx={{ fontVariantNumeric: 'lining-nums' }}>
+    <Text fontFamily="heading" fontSize={{ base: '1.75rem', md: '2.5rem' }} lineHeight="1" color={tone.fg} sx={{ fontVariantNumeric: 'lining-nums' }}>
       {value}
     </Text>
     <Text fontSize={{ base: 'xs', md: 'sm' }} color="gray.600" mt={2} lineHeight="1.3">{label}</Text>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Helmet } from 'react-helmet-async';
 import PhotoHero from '../components/ui/PhotoHero';
-import GalleryRing from '../components/GalleryRing';
+import GalleryMosaic from '../components/GalleryMosaic';
 import GalleryGrid from '../components/GalleryGrid';
 import NotFound from './NotFound';
 import { useSmartBack } from '../components/ui/useSmartBack';
@@ -31,7 +31,7 @@ interface PublicPhoto {
   height: number | null;
 }
 
-/** What a shared link to /gallery shows. The page itself opens on the ribbon. */
+/** What a shared link to /gallery shows. The page itself opens on the gallery tiles. */
 const GALLERY_SHARE = '/assets/photos/site/gallery-hero.webp';
 
 /**
@@ -151,7 +151,7 @@ const Gallery = () => {
         <Helmet>
           <meta property="og:image" content={`https://vero.photography${GALLERY_SHARE}`} />
         </Helmet>
-        <GalleryRing />
+        <GalleryMosaic />
       </Box>
     );
   }

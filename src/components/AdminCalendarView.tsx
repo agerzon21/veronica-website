@@ -5,6 +5,7 @@ import FaChevronRight from '../icons/fa/FaChevronRight';
 import { useAdminLang } from '../i18n/admin';
 import { balanceOf, eventDayUtc, isSetAside, relativeDay, todayDayUtc, type AdminPortalSummary } from './adminClients';
 import AdminIconButton from './ui/AdminIconButton';
+import { TONES } from './adminTones';
 import AdminPageHeader from './ui/AdminPageHeader';
 import CTAButton from './ui/CTAButton';
 import Segmented from './ui/Segmented';
@@ -120,8 +121,8 @@ const AdminCalendarView = ({ portals, onOpenPortal }: Props) => {
           ]}
         />
         <HStack spacing={4} fontSize="sm" color="gray.600" flexWrap="wrap">
-          <Key dot="brand.accent" label={t.calendar.reserved} />
-          <Key dot="#d98a3d" label={t.calendar.waiting} />
+          <Key dot={TONES.session.solid} label={t.calendar.reserved} />
+          <Key dot={TONES.owed.solid} label={t.calendar.waiting} />
         </HStack>
       </Flex>
 
@@ -218,7 +219,7 @@ function Session({ portal: p, onClick }: { portal: AdminPortalSummary; onClick: 
       py={2}
       textAlign="left"
       borderRadius="14px"
-      bg={isReserved(p) ? 'admin.tint' : '#fcefe0'}
+      bg={isReserved(p) ? TONES.session.bg : TONES.owed.bg}
       transition="filter 0.15s"
       _hover={{ filter: 'brightness(0.97)' }}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
@@ -227,7 +228,7 @@ function Session({ portal: p, onClick }: { portal: AdminPortalSummary; onClick: 
         <Text fontWeight="500" color="gray.800" noOfLines={1}>{p.client_display_name || t.clients.unnamed}</Text>
         <Text fontSize="sm" color="gray.600" noOfLines={1}>{[p.session_type, relativeDay(p.event_date, t.clients.when)].filter(Boolean).join(', ')}</Text>
       </Box>
-      {isUnpaid(p) && <Text fontSize="sm" fontWeight="500" color="#8f430e" flexShrink={0}>{t.calendar.unpaid}</Text>}
+      {isUnpaid(p) && <Text fontSize="sm" fontWeight="500" color={TONES.owed.fg} flexShrink={0}>{t.calendar.unpaid}</Text>}
       <Icon as={FaChevronRight} boxSize={2.5} color="gray.400" flexShrink={0} />
     </Flex>
   );
@@ -246,8 +247,8 @@ function Chip({ portal: p, faded, onClick }: { portal: AdminPortalSummary; faded
       px={{ base: '5px', md: '9px' }}
       minH={{ base: '26px', md: '28px' }}
       borderRadius="8px"
-      bg={isReserved(p) ? 'admin.tint' : '#fcefe0'}
-      color={isReserved(p) ? '#5b4720' : '#8f430e'}
+      bg={isReserved(p) ? TONES.session.bg : TONES.owed.bg}
+      color={isReserved(p) ? TONES.session.fg : TONES.owed.fg}
       fontSize={{ base: '0.6875rem', md: 'xs' }}
       fontWeight="500"
       textAlign="left"

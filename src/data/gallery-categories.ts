@@ -9,7 +9,7 @@
  * against this same list (migration 053).
  *
  * ADDING ONE: a migration widening that CHECK, this list, its name on
- * the front page (src/components/GalleryRing.tsx), its hero (src/pages/Gallery.tsx), its SEO
+ * the front page (a tile in TILES, src/components/GalleryMosaic.tsx), its hero (src/pages/Gallery.tsx), its SEO
  * entry (src/components/SEO.tsx), its page copy (CATEGORY_META in
  * scripts/prerender-photos.mjs) and its admin label (gallery.categoryNames
  * in src/i18n/admin.ts). The build scripts read this file directly
@@ -34,7 +34,7 @@ export function isGalleryCategory(v: unknown): v is GalleryCategory {
  * can be synced, reviewed and published ahead of the opening.
  *
  * OPENING ONE is a single change: take it off this list, put its photographs on
- * the ribbon (RING_PHOTOS, scripts/build-wall-photos.mjs), give it a cover in
+ * its tile (RING_PHOTOS, scripts/build-wall-photos.mjs), give it a cover in
  * Gallery.tsx (and build that photo's hero variants, scripts/build-hero-variants.mjs), add its SEO entry, and add it to
  * the /gallery/:category rewrite in vercel.json.
  */

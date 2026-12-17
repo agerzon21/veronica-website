@@ -1,4 +1,5 @@
 import { LineSearch } from '../icons/adminLine';
+import { TONES, toneOfReason, personTone } from './adminTones';
 import {
   Box,
   VStack,
@@ -491,8 +492,9 @@ function ClientRow({ portal, onClick }: { portal: AdminPortalSummary; onClick: (
 const Initials = ({ name }: { name: string }) => {
   const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => !/^(the|and|family)$/i.test(w));
   const letters = words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const tone = personTone(name);
   return (
-    <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg="admin.tint" color="brand.accentTextDeep" fontSize="0.9375rem" fontWeight="500" aria-hidden="true">
+    <Flex align="center" justify="center" boxSize="44px" borderRadius="full" bg={tone.bg} color={tone.fg} fontSize="0.9375rem" fontWeight="500" aria-hidden="true">
       {letters || '?'}
     </Flex>
   );
@@ -529,13 +531,21 @@ function Steps({ portal }: { portal: AdminPortalSummary }) {
   return (
     <Box>
       <Flex gap="4px" aria-label={steps.map((s) => `${t.steps[s.key]}: ${s.done ? t.common.yes : t.common.no}`).join(', ')} role="img">
+        {/* Done steps green; the step that needs her in the colour of what it is about. */}
         {steps.map((s) => (
-          <Box key={s.key} flex="1" h="5px" borderRadius="full" bg={s.done ? 'brand.accent' : 'gray.200'} title={t.steps[s.key]} />
+          <Box
+            key={s.key}
+            flex="1"
+            h="5px"
+            borderRadius="full"
+            bg={s.done ? TONES.money.solid : action && s.key === steps.find((x) => !x.done)?.key ? toneOfReason(action.reason).solid : 'gray.200'}
+            title={t.steps[s.key]}
+          />
         ))}
       </Flex>
       <Flex mt={2} gap={3} align="center" justify="space-between">
         {needs ? (
-          <Text fontSize="sm" fontWeight="500" color="#8f430e" noOfLines={1} data-testid="needs-line">{needs}</Text>
+          <Text fontSize="sm" fontWeight="500" color={action ? toneOfReason(action.reason).fg : TONES.owed.fg} noOfLines={1} data-testid="needs-line">{needs}</Text>
         ) : (
           <Text fontSize="sm" color="gray.500" noOfLines={1}>{calm}</Text>
         )}

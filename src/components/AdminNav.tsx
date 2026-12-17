@@ -3,6 +3,7 @@ import {
 } from '@chakra-ui/react';
 import { useEffect, useRef } from 'react';
 import { LineGlobe, LineMore, LinePlus, LineSignOut } from '../icons/adminLine';
+import { TONES } from './adminTones';
 import { useAdminLang } from '../i18n/admin';
 import Segmented from './ui/Segmented';
 import { allowed, BUSINESS_TABS, MAIN_TABS, PHONE_BAR, SETUP_TABS, WEBSITE_TABS, type DashTab, type TabDef } from './adminTabs';
@@ -74,7 +75,9 @@ const Count = ({ n, small = false }: { n: number; small?: boolean }) => (
     h={small ? '18px' : '22px'}
     px="5px"
     borderRadius="full"
-    bg="brand.chosen"
+    // Terracotta, not the gold of the page she is on: a count is something
+    // waiting for her, and has to stand out from the menu around it.
+    bg={TONES.owed.solid}
     color="white"
     fontSize={small ? '0.6875rem' : '0.75rem'}
     fontWeight="600"
