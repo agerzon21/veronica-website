@@ -380,20 +380,19 @@ const GoogleReviewsSection = () => {
                 key={i}
                 flex={1}
                 spacing={5}
-                p={{ base: 5, md: 6 }}
+                p={{ base: 6, md: 8 }}
                 align="start"
-                border="1px solid"
-                borderColor="whiteAlpha.200"
+                bg="white"
                 borderRadius="sm"
               >
-                <Box h="14px" w="100px" bg="whiteAlpha.300" borderRadius="sm" />
+                <Box h="14px" w="100px" bg="gray.100" borderRadius="sm" />
                 <VStack spacing={3} align="stretch" w="100%" h={QUOTE_HEIGHT} pt={1}>
-                  <Box h="14px" w="100%" bg="whiteAlpha.300" borderRadius="sm" />
-                  <Box h="14px" w="95%" bg="whiteAlpha.300" borderRadius="sm" />
-                  <Box h="14px" w="80%" bg="whiteAlpha.300" borderRadius="sm" />
+                  <Box h="14px" w="100%" bg="gray.100" borderRadius="sm" />
+                  <Box h="14px" w="95%" bg="gray.100" borderRadius="sm" />
+                  <Box h="14px" w="80%" bg="gray.100" borderRadius="sm" />
                 </VStack>
-                <Box h="12px" w="140px" bg="whiteAlpha.300" borderRadius="sm" />
-                <Box h={{ base: '78px', md: '90px' }} w="100%" bg="whiteAlpha.200" borderRadius="sm" />
+                <Box h="12px" w="140px" bg="gray.100" borderRadius="sm" />
+                <Box h={{ base: '78px', md: '90px' }} w="100%" bg="gray.100" borderRadius="sm" />
               </VStack>
             ))}
           </Flex>

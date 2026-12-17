@@ -1406,7 +1406,7 @@ const PortalHeader = ({
                   fontSize="10px"
                   letterSpacing="0.14em"
                   textTransform="uppercase"
-                  color="gray.500"
+                  color="brand.mutedText"
                 >
                   Your day
                 </Text>
@@ -2002,7 +2002,7 @@ function NavBar({
           fontWeight="500"
           textTransform="uppercase"
           letterSpacing="0.12em"
-          color="gray.500"
+          color="brand.mutedText"
           lineHeight="1.2"
           whiteSpace="nowrap"
           overflow="hidden"
@@ -2070,7 +2070,7 @@ function NavBar({
           data-portal-bar-counter="true"
           display={part.display}
           fontSize="2xs"
-          color="gray.500"
+          color="brand.mutedText"
           flexShrink={0}
           opacity={contentOpacity}
           transform={contentShift}
@@ -2094,7 +2094,7 @@ function NavBar({
         <Icon
           as={FaChevronDown}
           boxSize={2.5}
-          color="gray.500"
+          color="brand.mutedText"
           display="block"
           transform={open ? 'rotate(180deg)' : 'rotate(0deg)'}
           transition={`transform ${MENU_FADE} ease`}
@@ -2492,7 +2492,7 @@ function PhoneMenuPanel({
       sx={{ ...STILL, [DESKTOP_AT]: { display: 'none' } }}
     >
       <Text textStyle="portalLabelSmall"
-        color="gray.500"
+        color="brand.mutedText"
         px={4}
         pt={3}
         pb={2}
@@ -2638,7 +2638,7 @@ function DesktopMenuPanel({
       sx={{ ...STILL, [DESKTOP_AT]: { display: 'block' } }}
     >
       <Text textStyle="portalLabelSmall"
-        color="gray.500"
+        color="brand.mutedText"
         px={2}
         pt={1}
         pb={2}
@@ -3033,7 +3033,7 @@ function ProgressPanel({
       aria-label="Your booking"
     >
       <Text textStyle="portalLabelSmall"
-        color="gray.500"
+        color="brand.mutedText"
         px={4}
         pt={3}
         pb={2}

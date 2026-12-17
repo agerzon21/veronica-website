@@ -15,7 +15,7 @@ export function GalleryTitle({ heading }: { heading: string }) {
   return (
     <>
       <Text textStyle="portalLabel"
-        color="brand.accent"
+        color="brand.accentText"
         mb={3}
       >
         Private Gallery
@@ -105,7 +105,7 @@ export function ExpiryRibbon({
       <Text
         mt={1.5}
         fontSize="2xs"
-        color="gray.500"
+        color="brand.mutedText"
         fontWeight="300"
         lineHeight="1.5"
       >

@@ -74,9 +74,6 @@ const AuthorBadge = ({ review }: { review: Review }) => {
     <Flex
       w="100%"
       mt="auto"
-      border="1px solid"
-      borderColor="whiteAlpha.300"
-      bg="rgba(255, 255, 255, 0.05)"
       align="stretch"
       overflow="hidden"
     >
@@ -84,9 +81,7 @@ const AuthorBadge = ({ review }: { review: Review }) => {
         flex="none"
         w={{ base: '76px', md: '88px' }}
         h={{ base: '76px', md: '88px' }}
-        borderRight="1px solid"
-        borderColor="whiteAlpha.300"
-        bg="whiteAlpha.200"
+        bg="brand.surfaceSunken"
         // Not positioned: a positioned box here would paint over the card
         // button's stretched ::after and swallow taps on the portrait.
       >
@@ -107,7 +102,7 @@ const AuthorBadge = ({ review }: { review: Review }) => {
               fontWeight="300"
               fontSize="statementSmall"
               letterSpacing="0.06em"
-              color="whiteAlpha.900"
+              color="brand.accentText"
             >
               {initials}
             </Text>
@@ -115,7 +110,7 @@ const AuthorBadge = ({ review }: { review: Review }) => {
         )}
       </Box>
       <Flex flex="1" align="center" px={{ base: 4, md: 5 }} minW={0}>
-        <Text textStyle="eyebrowOnDark" noOfLines={2}>
+        <Text textStyle="eyebrow" lineHeight="1.6" noOfLines={2}>
           {review.author_name}
         </Text>
       </Flex>
@@ -178,21 +173,18 @@ export const ReviewCard = ({
       flex={1}
       minW={0}
       w="100%"
-      bg="rgba(255, 255, 255, 0.07)"
-      border="1px solid"
-      borderColor="whiteAlpha.300"
+      // White paper on the sky. It was frosted glass, where the gold names
+      // and links disappeared whenever a cloud drifted behind them.
+      bg="white"
       borderRadius="sm"
-      backdropFilter="blur(6px)"
       cursor="pointer"
-      transition="background-color 0.3s, border-color 0.3s"
-      _hover={{ bg: 'rgba(255, 255, 255, 0.1)', borderColor: 'whiteAlpha.500' }}
       onPointerEnter={active ? onWarm : undefined}
       onTouchStart={active ? onWarm : undefined}
       onFocusCapture={active ? onWarm : undefined}
     >
       <VStack
         spacing={5}
-        p={{ base: 5, md: 6 }}
+        p={{ base: 6, md: 8 }}
         align="start"
         h="100%"
         opacity={active ? 1 : 0}
@@ -209,7 +201,7 @@ export const ReviewCard = ({
           {photoCount > 0 && (
             <HStack spacing={1.5}>
               <Icon as={FaCamera} boxSize={3} color="brand.accent" />
-              <Text textStyle="metaCaption" color="whiteAlpha.800">
+              <Text textStyle="metaCaption">
                 {photoCount} {photoCount === 1 ? 'photo' : 'photos'}
               </Text>
             </HStack>
@@ -219,7 +211,7 @@ export const ReviewCard = ({
         <Text
           ref={quoteRef}
           textStyle="bodyLead"
-          color="whiteAlpha.900"
+          color="gray.700"
           noOfLines={QUOTE_LINES}
           h={QUOTE_HEIGHT}
           w="100%"
@@ -238,9 +230,9 @@ export const ReviewCard = ({
           p={0}
           bg="transparent"
           textStyle="ctaLabel"
-          color="brand.accent"
+          color="brand.accentText"
           transition="color 0.3s"
-          _groupHover={{ color: 'brand.accentSoft' }}
+          _groupHover={{ color: 'brand.accentTextDeep' }}
           sx={{
             WebkitTapHighlightColor: 'transparent',
             '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: 'sm' },
@@ -286,8 +278,7 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 const SLIDE = { duration: 0.6, ease: [0.22, 1, 0.36, 1] };
 
-// Round glass arrow, the same family as the Instagram popup's arrows but
-// lighter, because it sits on the photograph rather than a black backdrop.
+// Round white arrow, straddling the edge of the white cards.
 const SideArrow = ({
   direction,
   onClick,
@@ -310,15 +301,14 @@ const SideArrow = ({
     transform="translate(-50%, -50%)"
     borderRadius="full"
     border="1px solid"
-    borderColor="whiteAlpha.400"
-    bg="rgba(10, 16, 32, 0.45)"
-    color="whiteAlpha.900"
-    backdropFilter="blur(8px)"
+    borderColor="brand.accentBorder"
+    bg="white"
+    color="brand.accentText"
     display="flex"
     alignItems="center"
     justifyContent="center"
     transition="background-color 0.25s, border-color 0.25s, color 0.25s"
-    _hover={{ bg: 'rgba(201, 169, 110, 0.22)', borderColor: 'brand.accent', color: 'white' }}
+    _hover={{ bg: 'brand.surface', borderColor: 'brand.accent' }}
     _focusVisible={{ outline: 'none', boxShadow: '0 0 0 2px #c9a96e' }}
     sx={{ WebkitTapHighlightColor: 'transparent' }}
   >

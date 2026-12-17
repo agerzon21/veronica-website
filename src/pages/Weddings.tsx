@@ -8,7 +8,7 @@ import { Helmet } from 'react-helmet-async';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import CTAButton from '../components/ui/CTAButton';
-import PageHeader from '../components/ui/PageHeader';
+import PhotoHero from '../components/ui/PhotoHero';
 import {
   SlideIndexRail,
   WINDOW_SIZE,
@@ -18,7 +18,6 @@ import {
 import { partWord } from '../utils/seriesWords';
 import Reveal, { useReveal } from '../components/ui/Reveal';
 import weddingData from '../data/wedding-page.json';
-import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
 
 /**
  * The weddings page: photographs woven through packages, planning help,
@@ -735,77 +734,33 @@ const Weddings = () => {
       {/* ─── Hero. Two photographs, not one: the picked frame is a wide
           landscape that crops awkwardly into a phone's tall window, so
           small screens keep the ocean ceremony shot that was made for
-          this slot. Desktop sits a little taller than 49vh and anchors
-          at 45% so the groom's head clears the top edge. ─── */}
-      {/* One hero height across the whole site. These were 45/53 here, 46/50
-          on the journal, 45/50 and 40/45 across the two gallery views and
-          52/58 on weddings, five different first impressions for one site.
-          About's is the reference. */}
-      <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden">
-        {/* srcSet carries ONLY the two derivatives, never the original.
-            ocean-vows-ceremony.webp is 995KB and was being painted into a
-            390px window, which made it the single heaviest thing on this page
-            by a wide margin. With w descriptors a browser that understands
-            srcset picks from these candidates and never touches src, so the
-            original survives purely as the fallback for one that does not.
-
-            The derivatives come from scripts/build-hero-variants.mjs, the same
-            generator and the same committed-not-built rule as the homepage
-            carousel, so there is one mechanism and one --check to trust.
-
-            The two heroes stay two elements rather than becoming one <picture>.
-            They are different photographs with different descriptions, and a
-            picture element has room for exactly one alt, so collapsing them
-            would have cost a real description to save a hidden 182KB fetch.
-            That trade is recorded rather than taken. */}
-        <Image
-          src={pageHeroFallback(MOBILE_HERO)}
-          srcSet={pageHeroSrcSet(MOBILE_HERO)}
-          sizes="100vw"
-          alt="Wedding couple exchanging vows by the ocean."
-          display={{ base: 'block', lg: 'none' }}
-          objectFit="cover"
-          objectPosition="center 35%"
-          w="100%"
-          h="100%"
-          fetchPriority="high"
-        />
-        {/* The DESKTOP hero, and it was missed when its mobile twin was
-            fixed: they are two elements, so doing one says nothing about the
-            other. 2400x1600 into a 1440x477 band. */}
-        <Image
-          src={pageHeroFallback(DESKTOP_HERO)}
-          srcSet={pageHeroSrcSet(DESKTOP_HERO)}
-          sizes="100vw"
-          alt="Bride and groom kissing on a pier at sunset, her veil lifting in the wind."
-          display={{ base: 'none', lg: 'block' }}
-          objectFit="cover"
-          objectPosition="center 45%"
-          w="100%"
-          h="100%"
-          fetchPriority="high"
-        />
-        <Box position="absolute" inset={0} bg="rgba(0,0,0,0.42)" />
-        <Flex position="absolute" inset={0} align="center" justify="center" pt={{ base: "64px", md: "72px" }}>
-          {/* `immediate`: the page hero fades in on arrival, which is what
-              the bare `animate` always meant. */}
-          <Reveal immediate from={{ opacity: 0, y: 20 }} duration={0.8}>
-            <Box px={6} maxW="720px">
-              <PageHeader
-                onDark
-                eyebrow="Weddings"
-                title={
-                  <>
-                    No two weddings are the same.
-                    <br />
-                    Neither is the way I photograph them.
-                  </>
-                }
-              />
-            </Box>
-          </Reveal>
-        </Flex>
-      </Box>
+          this slot. They stay two elements rather than one <picture>, which
+          has room for only one alt. ─── */}
+      <PhotoHero
+        photos={[
+          {
+            src: MOBILE_HERO,
+            alt: 'Wedding couple exchanging vows by the ocean.',
+            position: 'center 35%',
+            display: { base: 'block', lg: 'none' },
+          },
+          {
+            src: DESKTOP_HERO,
+            alt: 'Bride and groom kissing on a pier at sunset, her veil lifting in the wind.',
+            position: 'center 52%',
+            display: { base: 'none', lg: 'block' },
+          },
+        ]}
+        eyebrow="Weddings"
+        titleMaxW="36ch"
+        title={
+          <>
+            No two weddings are the same.
+            <br />
+            Neither is the way I photograph them.
+          </>
+        }
+      />
 
       {/* ─── Approach, tapestry prints live behind the words ─── */}
       <Box bg="white" py={{ base: 16, md: 24 }} px={{ base: 8, md: 12 }} position="relative" overflow="hidden" sx={{ isolation: 'isolate' }}>
@@ -876,11 +831,7 @@ const Weddings = () => {
             {weddingData.broadNote}
           </Text>
 
-          {/* Each card is one link to the prefilled contact form. With a
-              pinned photo (admin slots 1-3, with focus) the WHOLE card is
-              the photograph: it shows through at the top and dissolves
-              into white where the text lives (Alex's transparency idea).
-              Without one, the curated fallback rides on top as before. */}
+          {/* Each card is one link to the prefilled contact form. */}
           {/* 1 -> 2 -> 3. It used to jump straight from one to three at 768px,
               so every width from a large phone to a landscape tablet got a
               single card stretched across the whole column with its photograph
@@ -915,94 +866,36 @@ const Weddings = () => {
                   border="1px solid"
                   borderColor="brand.accentBorder"
                   overflow="hidden"
-                  transition="transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease"
-                  _hover={{
-                    transform: 'translateY(-4px)',
-                    boxShadow: '0 18px 40px -18px rgba(15, 15, 15, 0.35)',
-                    borderColor: 'brand.accent',
-                  }}
+                  transition="border-color 0.3s ease"
+                  _hover={{ borderColor: 'brand.accent' }}
                 >
-                  {pin ? (
-                    /* Photo across the top, the package NAME over it (no
-                       box, a scrim and a shadow carry legibility), then
-                       the image dissolves into the card body. Zoom and
-                       focal point both come from the admin drag editor. */
-                    <Box position="relative" h={{ base: '230px', md: '265px' }} overflow="hidden" flexShrink={0}>
-                      <Image
-                        src={pin.fullUrl}
-                        alt=""
-                        position="absolute"
-                        inset={0}
-                        w="100%"
-                        h="100%"
-                        objectFit="cover"
-                        objectPosition={pin.focus}
-                        transform={`scale(${pin.zoom ?? 1})`}
-                        transformOrigin={pin.focus}
-                        loading="lazy"
-                        transition="transform 0.7s ease"
-                        _groupHover={{ transform: `scale(${(pin.zoom ?? 1) * 1.04})` }}
-                      />
-                      {/* One scrim, no fade: Alex wanted the photograph to end
-                          on a clean edge, not dissolve into the card. */}
-                      <Box
-                        position="absolute"
-                        inset={0}
-                        bg="linear-gradient(180deg, rgba(12,10,6,0.04) 0%, rgba(12,10,6,0.16) 40%, rgba(12,10,6,0.55) 78%, rgba(12,10,6,0.68) 100%)"
-                      />
-                      <VStack
-                        position="absolute"
-                        left={0}
-                        right={0}
-                        bottom={{ base: '16px', md: '20px' }}
-                        spacing={1}
-                        px={5}
-                        align="flex-start"
-                      >
-                        <Text textStyle="eyebrow" color="whiteAlpha.900" textShadow="0 1px 8px rgba(0,0,0,0.5)">
-                          {pkg.coverage}
-                        </Text>
-                        <Text
-                          as="h3"
-                          fontFamily="heading"
-                          fontWeight="400"
-                          fontSize={{ base: '1.7rem', md: '1.9rem' }}
-                          lineHeight="1.15"
-                          color="white"
-                          textShadow="0 2px 14px rgba(0,0,0,0.55)"
-                        >
-                          {pkg.name}
-                        </Text>
-                      </VStack>
-                    </Box>
-                  ) : (
-                    <Box h={{ base: '170px', md: '190px' }} overflow="hidden" flexShrink={0}>
-                      <Image
-                        src={photoUrl(fallback.id)}
-                        alt={fallback.alt}
-                        w="100%"
-                        h="100%"
-                        objectFit="cover"
-                        loading="lazy"
-                        transition="transform 0.6s ease"
-                        _groupHover={{ transform: 'scale(1.05)' }}
-                      />
-                    </Box>
-                  )}
+                  {/* The photograph, full colour and clear of type, then the
+                      words. Zoom and focal point come from the admin editor. */}
+                  <Box h={{ base: '240px', md: '280px' }} overflow="hidden" flexShrink={0} bg="brand.surfaceSunken">
+                    <Image
+                      src={packagePhoto}
+                      alt={pin ? '' : fallback.alt}
+                      w="100%"
+                      h="100%"
+                      objectFit="cover"
+                      objectPosition={pin?.focus ?? 'center'}
+                      transform={`scale(${pin?.zoom ?? 1})`}
+                      transformOrigin={pin?.focus ?? 'center'}
+                      loading="lazy"
+                      transition="transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)"
+                      _groupHover={{ transform: `scale(${(pin?.zoom ?? 1) * 1.03})` }}
+                    />
+                  </Box>
                   <Flex direction="column" p={{ base: 6, md: 7 }} flex="1" position="relative" zIndex={1}>
-                    {!pin && (
-                      <>
-                        <Text textStyle="eyebrow">{pkg.coverage}</Text>
-                        <Text as="h3" textStyle="cardTitle" mt={2}>
-                          {pkg.name}
-                        </Text>
-                      </>
-                    )}
+                    <Text textStyle="eyebrow">{pkg.coverage}</Text>
+                    <Text as="h3" textStyle="sectionTitle" fontWeight="300" mt={3}>
+                      {pkg.name}
+                    </Text>
                     <Text
                       fontFamily="heading"
-                      fontSize={{ base: '2xl', md: '3xl' }}
+                      fontSize="statementSmall"
                       fontWeight="300"
-                      color="gray.800"
+                      color="brand.accentText"
                       mt={1}
                     >
                       {pkg.price}
@@ -1024,17 +917,11 @@ const Weddings = () => {
                         </HStack>
                       ))}
                     </VStack>
-                    {/* The hover reveal on desktop; always visible on touch,
-                        where hover doesn't exist. */}
                     <HStack
                       spacing={2}
                       mt="auto"
                       pt={5}
                       color="brand.accentText"
-                      opacity={{ base: 1, md: 0 }}
-                      transform={{ base: 'none', md: 'translateY(4px)' }}
-                      transition="opacity 0.25s ease, transform 0.25s ease"
-                      _groupHover={{ opacity: 1, transform: 'translateY(0)' }}
                     >
                       <Text textStyle="ctaLabel">Start with this package</Text>
                       <Icon as={FaArrowRight} boxSize={3} />
@@ -1735,10 +1622,10 @@ const Weddings = () => {
 
       <MobilePrintSeam photos={tapestry.seams[5]} />
 
-      {/* ─── CTA ─── */}
-      <Box position="relative" py={{ base: 16, md: 24 }} px={{ base: 8, md: 12 }} overflow="hidden">
-        {ctaPin ? (
-          <>
+      {/* ─── CTA: her photograph on one side, the invitation on the other. ─── */}
+      <Grid ref={ctaRef} templateColumns={{ base: 'minmax(0, 1fr)', md: ctaPin ? '1fr 1fr' : 'minmax(0, 1fr)' }} bg="brand.surface">
+        {ctaPin && (
+          <Box h={{ base: '62vw', md: 'auto' }} minH={{ md: '480px' }} position="relative" overflow="hidden" bg="brand.surfaceSunken">
             <Image
               src={ctaPin.fullUrl}
               alt=""
@@ -1752,30 +1639,25 @@ const Weddings = () => {
               transformOrigin={ctaPin.focus}
               loading="lazy"
             />
-            <Box position="absolute" inset={0} bg="rgba(15,15,15,0.55)" />
-          </>
-        ) : (
-          <Box position="absolute" inset={0} bg="brand.surfaceSunken" />
+          </Box>
         )}
-        <Flex justify="center" ref={ctaRef} position="relative">
+        <Flex align="center" justify="center" py={{ base: 14, md: 24 }} px={{ base: 8, md: 12 }}>
           <Reveal shown={ctaShown} from={{ opacity: 0, y: 20 }} duration={0.7}>
-            <VStack spacing={6} textAlign="center" maxW="560px">
-              <Text as="h2" textStyle="sectionTitle" color={ctaPin ? 'white' : undefined}>
+            <VStack spacing={6} textAlign="center" maxW="480px">
+              <Text as="h2" textStyle="contentTitle">
                 Tell me about your day
               </Text>
-              <Text textStyle="bodyLead" color={ctaPin ? 'whiteAlpha.900' : undefined}>
+              <Text textStyle="bodyLead">
                 Where you're getting married, roughly when, and how much of it you'd like
                 photographed. That's enough for me to come back with a recommendation.
               </Text>
-              <HStack spacing={4} flexWrap="wrap" justify="center">
-                <CTAButton to="/contact" variant="solid" size="lg">
-                  Request a quote
-                </CTAButton>
-              </HStack>
+              <CTAButton to="/contact" variant="solid" size="lg">
+                Request a quote
+              </CTAButton>
             </VStack>
           </Reveal>
         </Flex>
-      </Box>
+      </Grid>
     </Box>
   );
 };

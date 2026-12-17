@@ -3,8 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import CTAButton from '../components/ui/CTAButton';
-import PageHeader from '../components/ui/PageHeader';
-import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
+import PhotoHero from '../components/ui/PhotoHero';
 
 /** Also the site-wide og:image, which keeps pointing at the original. */
 const CONTACT_HERO = '/assets/photos/site/contact-bg.webp';
@@ -669,57 +668,21 @@ const Contact = () => {
 
   return (
     <Box
-      /* THE FOLD CREAM, for the seam with the footer, the same change as the
-         About page and the photo pages. Unlike those two this page has no
-         separate closing band: the whole page is one tinted box, so it is the
-         whole page that meets the footer and the whole page that moves. The
-         footer opens with a 60px WHITE face, and against brand.surface that
-         face measured 1.05:1, visible but weightless, which reads as a
-         printing fault rather than as a band somebody drew. */
       position="relative"
       minH="100vh"
-      bg="brand.surfaceFold"
+      bg="white"
     >
       <Helmet>
         <title>Book a Session | Vero Photography</title>
         <meta property="og:image" content="https://vero.photography/assets/photos/site/contact-bg.webp" />
       </Helmet>
 
-      {/* Hero: the same band every other page opens with: 45vh / 53vh, the
-          same veil, the same header ramp. */}
-      <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden" bg="#3a342d">
-          {/* srcSet is the whole ladder, mobile rungs and desktop rungs
-              together, because this is ONE element serving every screen: there
-              is no breakpoint to choose by, so the browser picks on width. The
-              original stays the widest candidate, so a large retina display
-              still gets the untouched file.
-              The `src` is the widest MOBILE rung rather than the original: a
-              browser old enough to ignore srcSet is not one to send 4289
-              pixels to. The original URL is untouched everywhere it matters as
-              an og:image, which is a crawler fetching a file, not a layout. */}
-        <Image
-          src={pageHeroFallback(CONTACT_HERO)}
-          srcSet={pageHeroSrcSet(CONTACT_HERO)}
-          sizes="100vw"
-          alt=""
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          objectPosition={{ base: '13% 30%', md: 'center 30%' }}
-          fetchPriority="high"
-        />
-        <Box position="absolute" inset={0} bg="rgba(0,0,0,0.45)" />
-        <Flex position="absolute" inset={0} align="center" justify="center" px={6} pt={{ base: '64px', md: '72px' }}>
-          <Box maxW="46ch">
-            <PageHeader
-              onDark
-              eyebrow="Get in touch"
-              title="Book a session"
-              lead="Tell me about your vision and let's create something beautiful together."
-            />
-          </Box>
-        </Flex>
-      </Box>
+      <PhotoHero
+        photos={[{ src: CONTACT_HERO, alt: '', position: { base: '13% 45%', md: 'center 48%' } }]}
+        eyebrow="Get in touch"
+        title="Book a session"
+        lead="Tell me about your vision and let's create something beautiful together."
+      />
 
       <Box maxW="1120px" mx="auto" px={{ base: 5, md: 10 }} pt={{ base: 12, md: 16 }} pb={{ base: 16, md: '88px' }}>
         <Reveal amount="some" from={{ opacity: 0, y: 20 }} duration={0.8}>
@@ -1184,7 +1147,7 @@ const Contact = () => {
                 // is up the bar hides instead; see the media query below.
                 bottom={0}
                 zIndex={40}
-                bg="brand.surface"
+                bg="white"
                 mt="-300px"
                 py={3.5}
                 mx={{ base: -5, md: -10, lg: '-40px' }}
@@ -1253,10 +1216,10 @@ const Contact = () => {
                   pointerEvents: 'none',
                   opacity: floating ? 1 : 0,
                   transition: 'opacity 0.25s',
-                  // brand.surface at zero alpha, NOT `transparent`, the
+                  // white at zero alpha, NOT `transparent`, the
                   // keyword interpolates through rgba(0,0,0,0) and greys the
                   // middle of the fade.
-                  bgGradient: 'linear(to-t, brand.surface, rgba(253, 249, 240, 0))',
+                  bgGradient: 'linear(to-t, white, rgba(255, 255, 255, 0))',
                 }}
               >
                 <Box w="100%" maxW="320px">

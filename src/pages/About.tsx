@@ -6,7 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import { m, useInView } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import CTAButton from '../components/ui/CTAButton';
-import PageHeader from '../components/ui/PageHeader';
+import PhotoHero from '../components/ui/PhotoHero';
 import Reveal, { useReveal } from '../components/ui/Reveal';
 import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
 
@@ -27,12 +27,8 @@ const MotionDiv = m.div;
  * anchored high so the subject survives the landscape crop; everywhere else
  * they sit in portrait frames that respect the original shape.
  *
- * PHONES (below lg) got their own arrangement in 2026-09 (Alex picked "H" of
- * seven mocks): the first block of text is a white card that rides up over
- * the bottom of the hero, so the first screen shows words and a card cut off
- * by the screen edge, which is what says "keep scrolling". Each section's two
- * portraits then sit side by side (PortraitPair). Desktop keeps its layout;
- * only its buttons and the fourth photograph changed.
+ * PHONES (below lg): each section's two portraits sit side by side
+ * (PortraitPair), with the next label tucked into the gap under the first.
  */
 
 /**
@@ -125,7 +121,7 @@ const HeroFacts = () => {
       mt={{ base: 4, md: 5 }}
       gap={{ base: 2.5, md: 4 }}
       align="center"
-      justify={{ base: 'center', md: 'flex-start' }}
+      justify="center"
       wrap="wrap"
       rowGap={2}
     >
@@ -144,7 +140,7 @@ const HeroFacts = () => {
                   fontWeight="400"
                   letterSpacing={{ base: '0.14em', md: '0.18em' }}
                   textTransform="uppercase"
-                  color="whiteAlpha.900"
+                  color="gray.600"
                   whiteSpace="nowrap"
                   sx={{ fontVariantNumeric: 'tabular-nums' }}
                 >
@@ -199,8 +195,8 @@ interface Frame {
  * wall of photographs, and there are words on screen sooner.
  *
  * Desktop (lg): the same two frames become the overlapping pair. The first
- * fills the column; the second rides over one of its bottom corners in a
- * white border, the photographer and the subject in one composition. Which
+ * fills the column; the second rides over one of its bottom corners, cut out
+ * of it by a margin in the section's own colour, the photographer and the subject in one composition. Which
  * corner is per section: the dance floor shot has Vero lying in its bottom
  * right, so its inset takes the bottom left instead (Alex, 2026-09-17).
  *
@@ -213,6 +209,7 @@ const PortraitPair = ({
   inset,
   insetSide,
   insetHang,
+  frame = 'white',
   tuck,
 }: {
   main: Frame;
@@ -222,6 +219,8 @@ const PortraitPair = ({
   // past the column there (negative).
   insetSide: 'left' | 'right';
   insetHang: string;
+  /** The section's own ground, so the overlap reads as a gap, not a frame. */
+  frame?: string;
   tuck: React.ReactNode;
 }) => (
   <Box
@@ -273,8 +272,8 @@ const PortraitPair = ({
       overflow="hidden"
       borderRadius="sm"
       bg="blackAlpha.700"
-      border={{ base: 'none', lg: '6px solid white' }}
-      boxShadow={{ base: 'none', lg: '0 26px 60px -30px rgba(20, 15, 5, 0.6)' }}
+      border={{ base: 'none', lg: '10px solid' }}
+      borderColor={{ lg: frame }}
     >
       {/* The inset is the smaller of the pair: 165px on a phone, 225-257px
           from lg up. */}
@@ -309,7 +308,6 @@ const TuckedEyebrow = ({
   textStyle = 'eyebrow',
 }: {
   children: React.ReactNode;
-  /** `eyebrowOnFold` where the band is brand.surfaceFold. Default unchanged. */
   textStyle?: string;
 }) => (
   <VStack align="flex-start" spacing={4}>
@@ -334,78 +332,31 @@ const About = () => {
         <meta property="og:image" content="https://vero.photography/assets/photos/site/vero-camera.webp" />
       </Helmet>
 
-      {/* ─── Hero: the camera portrait, full bleed. Anchored at 30% so the
-          crop keeps her and the lens in frame on wide screens, and the
-          gradient runs sideways so the heading has dark to sit on while
-          the right side of the photograph stays open. ─── */}
-      {/* Same 45vh / 53vh band every other page opens with (Alex wanted the
-          heroes to match). Below lg the approach card overlaps its bottom
-          44px, so the text is centred in the part the card leaves alone
-          (the bottom padding); without that the card covered the facts line
-          on short phones.
-          The height is a MINIMUM with the text in flow: only where the text
-          cannot fit (the smallest phones, 375x667 and below) does the hero
-          grow past 45vh, instead of clipping its text. */}
-      <Flex
-        position="relative"
-        minH={{ base: '45vh', md: '53vh' }}
-        overflow="hidden"
+      {/* ─── Hero: the camera portrait, full colour, then the title and the
+          three facts on white under it. ─── */}
+      <PhotoHero
+        photos={[
+          {
+            src: ABOUT_HERO,
+            alt: 'Veronika Polbina kneeling on the grass with her camera.',
+            position: { base: 'center 38%', md: 'center 36%' },
+          },
+        ]}
+        eyebrow="About Me"
+        titleMaxW="30ch"
+        title="Creating images that feel as natural as the moment itself."
       >
-        <Image
-          src={pageHeroFallback(ABOUT_HERO)}
-          srcSet={pageHeroSrcSet(ABOUT_HERO)}
-          sizes="100vw"
-          alt="Veronika Polbina kneeling on the grass with her camera."
-          position="absolute"
-          inset={0}
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          objectPosition={{ base: 'center 20%', md: 'center 32%' }}
-          fetchPriority="high"
-        />
-        <Box
-          position="absolute"
-          inset={0}
-          bg={{
-            base: 'rgba(10,8,5,0.48)',
-            md: 'linear-gradient(90deg, rgba(10,8,5,0.68) 0%, rgba(10,8,5,0.34) 55%, rgba(10,8,5,0.08) 100%)',
-          }}
-        />
-        <Flex
-          position="relative"
-          flex="1"
-          minW={0}
-          align="center"
-          justify={{ base: 'center', md: 'flex-start' }}
-          px={{ base: 6, md: '7vw' }}
-          pt={{ base: '64px', md: '72px' }}
-          pb={{ base: '52px', lg: 0 }}
-        >
-          <Box maxW={{ base: '520px', md: '620px' }} textAlign={{ base: 'center', md: 'left' }}>
-            <PageHeader
-              onDark
-              align="left"
-              eyebrow="About Me"
-              title={
-                <>
-                  Creating images that feel as natural as the moment itself.
-                </>
-              }
-            />
-            <HeroFacts />
-          </Box>
-        </Flex>
-      </Flex>
+        <HeroFacts />
+      </PhotoHero>
 
       {/* ─── Who she is: approach and the modeling story as ONE section.
           Desktop: the portrait pair on the left, both blocks of text on the
           right, centred against it (the 1fr rows above and below take the
-          slack). Phones reorder the same three pieces: the approach card
-          first, over the hero, then the pair, then the modeling story. ─── */}
+          slack). Phones reorder the same three pieces: the approach first,
+          then the pair, then the modeling story. ─── */}
       <Box
         bg="white"
-        pt={{ base: 0, lg: 24 }}
+        pt={{ base: 16, md: 24 }}
         pb={{ base: 16, md: 24 }}
         px={{ base: 6, md: 12 }}
         position="relative"
@@ -416,23 +367,13 @@ const About = () => {
             templateRows={{ lg: '1fr auto auto 1fr' }}
             columnGap={{ lg: 14 }}
           >
-            {/* The approach. On phones this is the card: white, a gold top
-                edge, pulled 44px up over the hero. */}
+            {/* The approach. */}
             <GridItem
               gridColumn={{ lg: 2 }}
               gridRow={{ base: 1, lg: 2 }}
               position="relative"
               zIndex={1}
-              mt={{ base: '-44px', lg: 0 }}
-              mx={{ base: -2, lg: 0 }}
-              pl={{ base: 4, lg: 16 }}
-              pr={{ base: 4, lg: 0 }}
-              pt={{ base: 7, lg: 0 }}
-              pb={{ base: 1, lg: 0 }}
-              bg={{ base: 'white', lg: 'transparent' }}
-              borderTop={{ base: '2px solid', lg: 'none' }}
-              borderColor="brand.accent"
-              boxShadow={{ base: '0 -18px 30px -22px rgba(10, 8, 5, 0.55)', lg: 'none' }}
+              pl={{ lg: 16 }}
             >
               <Reveal shown={approachShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
                 <VStack align="flex-start" spacing={5}>
@@ -558,19 +499,8 @@ const About = () => {
           its old shape, the photographs on the left and both thoughts on the
           right, centred against them by the 1fr rows. The ceremony-lawn frame
           was added 2026-09-17 so the invitation has a photograph of its own. ─── */}
-      {/* THE FOLD CREAM, not brand.surface, and the reason is the footer.
-          The footer opens with a 60px WHITE face that exists to give the seal
-          room, then the gold crease, then this same cream. Against
-          brand.surface that face measured 1.05:1: visible but weightless, an
-          off-white strip on an off-white page, which reads as a printing fault
-          rather than as a band somebody drew. Matching the fold puts the same
-          colour above and below, so the face and the crease read as one inset
-          ribbon carrying the seal. The eyebrows in here move to eyebrowOnFold
-          because the plain gold is only 3.96:1 on this cream. */}
       <Box
-        bg="brand.surfaceFold"
-        borderTop="1px solid"
-        borderColor="brand.accentBorder"
+        bg="brand.surface"
         py={{ base: 16, md: 24 }}
         px={{ base: 6, md: 12 }}
         ref={angleRef}
@@ -585,7 +515,7 @@ const About = () => {
             <GridItem gridColumn={{ lg: 2 }} gridRow={{ base: 1, lg: 2 }}>
               <Reveal shown={angleShown} from={{ opacity: 0, y: 24 }} duration={FADE_IN_SEC}>
                 <VStack align="flex-start" spacing={5}>
-                  <Text as="h2" textStyle="eyebrowOnFold">Whatever the Angle Asks For</Text>
+                  <Text as="h2" textStyle="eyebrow">Whatever the Angle Asks For</Text>
                   <Box w="35px" h="1px" bg="brand.accent" />
                   <Text
                     fontFamily="heading"
@@ -639,7 +569,8 @@ const About = () => {
                 // 992px.
                 insetSide="left"
                 insetHang="-9%"
-                tuck={<TuckedEyebrow textStyle="eyebrowOnFold">Your Turn</TuckedEyebrow>}
+                frame="brand.surface"
+                tuck={<TuckedEyebrow textStyle="eyebrow">Your Turn</TuckedEyebrow>}
               />
             </GridItem>
 
@@ -656,7 +587,7 @@ const About = () => {
                     bg="brand.accentBorder"
                     my={3}
                   />
-                  <Text as="h2" textStyle="eyebrowOnFold" display={{ base: 'none', lg: 'block' }}>
+                  <Text as="h2" textStyle="eyebrow" display={{ base: 'none', lg: 'block' }}>
                     Your Turn
                   </Text>
                   <Text

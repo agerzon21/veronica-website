@@ -200,9 +200,9 @@ export default function ClientAccountHome({
       >
         <Flex justify="space-between" align="baseline" gap={3} wrap="wrap">
           <Text fontSize="lg" fontWeight="400" color="gray.800">{titleOf(s)}</Text>
-          {s.event_date && <Text fontSize="sm" color="gray.500">{formatDate(s.event_date)}</Text>}
+          {s.event_date && <Text fontSize="sm" color="brand.mutedText">{formatDate(s.event_date)}</Text>}
         </Flex>
-        {where && <Text fontSize="sm" color="gray.500" mt={0.5}>{where}</Text>}
+        {where && <Text fontSize="sm" color="brand.mutedText" mt={0.5}>{where}</Text>}
         {chips.length > 0 && (
           <Flex gap={1.5} wrap="wrap" mt={3}>
             {chips.map((c, i) => <Chip key={i} line={c} />)}
@@ -218,7 +218,7 @@ export default function ClientAccountHome({
       <Box pt={HEADER_CLEARANCE}>
         {/* The portal's own welcome block, same markup and buttons. */}
         <Box px={6} py={{ base: 8, md: 10 }} textAlign="center">
-          <Text textStyle="portalLabel" color="brand.accent" mb={3}>
+          <Text textStyle="portalLabel" color="brand.accentText" mb={3}>
             Your Portal
           </Text>
           <Box w="40px" h="1px" bg="brand.accent" mx="auto" mb={5} />
@@ -266,7 +266,7 @@ export default function ClientAccountHome({
               <VStack align="stretch" spacing={1.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 <Flex justify="space-between" gap={3}>
                   <Text fontSize="sm" color="gray.600">Booked separately</Text>
-                  <Text fontSize="sm" color="gray.500" textDecoration="line-through">{formatMoney(p.regular)}</Text>
+                  <Text fontSize="sm" color="brand.mutedText" textDecoration="line-through">{formatMoney(p.regular)}</Text>
                 </Flex>
                 <Flex justify="space-between" gap={3}>
                   <Text fontSize="md" color="gray.800">Your package price</Text>
@@ -277,7 +277,7 @@ export default function ClientAccountHome({
                   <Text fontSize="sm" fontWeight="500" color="green.700">{formatMoney(p.saving)}</Text>
                 </Flex>
               </VStack>
-              <Text fontSize="xs" color="gray.500" mt={2.5}>
+              <Text fontSize="xs" color="brand.mutedText" mt={2.5}>
                 {p.taxed ? 'Plus 6% PA sales tax. ' : ''}Each session has its own contract and its own balance.
               </Text>
             </Box>
@@ -285,7 +285,7 @@ export default function ClientAccountHome({
 
           {upcoming.length > 0 && (
             <VStack align="stretch" spacing={3}>
-              <Text textStyle="portalLabel" color="gray.500">
+              <Text textStyle="portalLabel" color="brand.mutedText">
                 {past.length > 0 ? 'Upcoming sessions' : 'Your sessions'}
               </Text>
               {upcoming.map(card)}
@@ -293,7 +293,7 @@ export default function ClientAccountHome({
           )}
           {past.length > 0 && (
             <VStack align="stretch" spacing={3}>
-              <Text textStyle="portalLabel" color="gray.500">
+              <Text textStyle="portalLabel" color="brand.mutedText">
                 {upcoming.length > 0 ? 'Past sessions' : 'Your sessions'}
               </Text>
               {past.map(card)}

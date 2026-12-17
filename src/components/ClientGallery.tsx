@@ -676,10 +676,10 @@ const ClientGallery = ({
           // hearted count in parens so clients see at a glance how
           // many they've picked out. Sections count follows as a
           // secondary bullet.
-          <Text textStyle="portalBody" color="gray.500" mt={2}>
+          <Text textStyle="portalBody" color="brand.mutedText" mt={2}>
             {totalCount} {totalCount === 1 ? 'photo' : 'photos'}
             {favoritesEnabled && favoritesCount > 0 && (
-              <Text as="span" color="brand.accent" fontWeight="400">
+              <Text as="span" color="brand.accentText" fontWeight="400">
                 {' '}({favoritesCount} favorited)
               </Text>
             )}
@@ -904,7 +904,7 @@ const ClientGallery = ({
                     Consistent with the rest of the site's typography. */}
                 <Box textAlign="center" mb={{ base: 6, md: 8 }} px={4}>
                   <Text textStyle="portalLabelSmall"
-                    color="brand.accent"
+                    color="brand.accentText"
                     mb={2}
                   >
                     Section
@@ -921,7 +921,7 @@ const ClientGallery = ({
                     {section.name}
                   </Text>
                   <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={1.5} />
-                  <Text textStyle="portalNote" color="gray.500">
+                  <Text textStyle="portalNote" color="brand.mutedText">
                     {section.files.length} {section.files.length === 1 ? 'photo' : 'photos'}
                   </Text>
                 </Box>
@@ -969,7 +969,7 @@ const ClientGallery = ({
         // Vero removed a photo the client had hearted). Give a
         // clear way out.
         <Box textAlign="center" py={16} px={6}>
-          <Text color="gray.500" fontWeight="300" mb={4}>
+          <Text color="brand.mutedText" fontWeight="300" mb={4}>
             No favorited photos in the current view.
           </Text>
           <CTAButton
@@ -982,7 +982,7 @@ const ClientGallery = ({
         </Box>
       ) : (
         <Box textAlign="center" py={20} px={6}>
-          <Text color="gray.500" fontWeight="300" mb={4}>
+          <Text color="brand.mutedText" fontWeight="300" mb={4}>
             Photo previews aren't loading, but your gallery is ready.
           </Text>
           <CTAButton href={driveUrl} icon={FaExternalLinkAlt}>
@@ -1329,17 +1329,15 @@ function FavoritesInfoSection({
           so the two feel like siblings. */}
       <Box textAlign="center" mb={{ base: 6, md: 8 }} px={4}>
         <Text textStyle="portalLabelSmall"
-          color="brand.accent"
+          color="brand.accentText"
           mb={2}
         >
           Favorites
         </Text>
         <Text
+          textStyle="sectionTitle"
           as="h2"
-          fontSize={{ base: 'xl', md: '2xl' }}
-          fontWeight="200"
-          color="gray.800"
-          letterSpacing="0.02em"
+          fontWeight="300"
           m={0}
           mb={2}
         >
@@ -1348,7 +1346,7 @@ function FavoritesInfoSection({
             : `${count} ${count === 1 ? 'photo' : 'photos'} saved`}
         </Text>
         <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={2} />
-        <Text textStyle="portalNote" color="gray.500" maxW="440px" mx="auto" lineHeight="1.7">
+        <Text textStyle="portalNote" color="brand.mutedText" maxW="440px" mx="auto" lineHeight="1.7">
           A quick way to keep track of the photos you love, for
           picking prints, sharing with family, or building an album.
         </Text>
@@ -1428,7 +1426,7 @@ function FavoritesInfoSection({
           textAlign="center"
         >
           <Text textStyle="portalLabelSmall"
-            color="gray.500"
+            color="brand.mutedText"
             mb={2}
           >
             Coming soon
@@ -1443,7 +1441,7 @@ function FavoritesInfoSection({
             Request a printed album from your favorites
           </Text>
           <Text textStyle="portalNote"
-            color="gray.500"
+            color="brand.mutedText"
             maxW="440px"
             mx="auto"
             lineHeight="1.7"
@@ -2170,14 +2168,14 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
           </CTAButton>
           <Text textStyle="portalNote"
             mt={4}
-            color="gray.500"
+            color="brand.mutedText"
             fontFamily="'SFMono-Regular', Menlo, Consolas, monospace"
             noOfLines={1}
             wordBreak="break-all"
           >
             {directUrl}
           </Text>
-          <Text textStyle="portalNote" mt={2} color="gray.500" lineHeight="1.6">
+          <Text textStyle="portalNote" mt={2} color="brand.mutedText" lineHeight="1.6">
             Paste anywhere: text, email, WhatsApp. Opens the gallery instantly, no password to type.
           </Text>
         </Box>
@@ -2190,7 +2188,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
           <Flex align="center" gap={3} mb={5}>
             <Box flex={1} h="1px" bg="gray.200" />
             <Text textStyle="portalLabelSmall"
-              color="gray.400"
+              color="brand.mutedText"
               whiteSpace="nowrap"
             >
               Or, more ways
@@ -2200,7 +2198,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
 
           {/* Email invite */}
           <VStack w="100%" spacing={2} align="stretch" mb={6}>
-            <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6">
+            <Text fontSize="xs" color="brand.mutedText" fontWeight="400" lineHeight="1.6">
               Have us email the one-click link:
             </Text>
             <Flex gap={2} direction={{ base: 'column', sm: 'row' }}>
@@ -2227,7 +2225,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
                 Send Invite
               </CTAButton>
             </Flex>
-            <Text textStyle="portalNote" color="gray.500" lineHeight="1.5">
+            <Text textStyle="portalNote" color="brand.mutedText" lineHeight="1.5">
               Up to 5 invites per 24-hour period so nothing gets spammy.
               {remainingToday !== null && (
                 <> ({remainingToday} left today.)</>
@@ -2248,7 +2246,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
               when someone can't click the link but can type a password
               read aloud over a call). */}
           <VStack w="100%" spacing={2} align="stretch">
-            <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6">
+            <Text fontSize="xs" color="brand.mutedText" fontWeight="400" lineHeight="1.6">
               Or go to <Text as="span" fontWeight="500" color="gray.700">vero.photography/portal/pass</Text> and enter this password:
             </Text>
             <Flex
@@ -2280,7 +2278,7 @@ function GalleryShareSection({ galleryPassword }: { galleryPassword: string }) {
                 aria-label="Copy password"
                 p={1.5}
                 borderRadius="sm"
-                color="gray.500"
+                color="brand.mutedText"
                 cursor="pointer"
                 _hover={{ color: 'brand.accent', bg: 'gray.100' }}
                 sx={{ WebkitTapHighlightColor: 'transparent' }}

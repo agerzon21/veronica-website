@@ -1,12 +1,10 @@
-import { Box, Text, Flex, Image, Spinner } from '@chakra-ui/react';
-import { useParams } from 'react-router-dom';
+import { Box, Text, Flex, Spinner } from '@chakra-ui/react';
+import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Helmet } from 'react-helmet-async';
-import PageHeader from '../components/ui/PageHeader';
-import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
+import PhotoHero from '../components/ui/PhotoHero';
 import GalleryCategories from '../components/GalleryCategories';
-import Reveal from '../components/ui/Reveal';
 import GalleryGrid from '../components/GalleryGrid';
 import NotFound from './NotFound';
 import { useSmartBack } from '../components/ui/useSmartBack';
@@ -73,9 +71,8 @@ export const categoryDetails: Record<Category, {
     title: 'Proposals',
     description: 'The question, the answer, and the first photographs as an engaged couple.',
     image: '/assets/photos/proposals/lantern-festival-kiss.webp',
-    // The couple and their lantern, not just the sky above them: the date sits
-    // above the title and the kiss below it.
-    backgroundPosition: 'center 55%',
+    // The couple and their lantern, not just the sky above them.
+    backgroundPosition: 'center 62%',
   },
   aerial: {
     title: 'Aerial',
@@ -84,6 +81,35 @@ export const categoryDetails: Record<Category, {
     backgroundPosition: 'center 50%',
   },
 };
+
+/** The other galleries, one tap away. The open one carries the gold rule. */
+const CategoryNav = ({ current }: { current: Category }) => (
+  <Flex as="nav" aria-label="Galleries" wrap="wrap" justify="center" columnGap={{ base: 5, md: 9 }} rowGap={1} pt={{ base: 1, md: 2 }}>
+    {NAV_ORDER.filter((c) => !GALLERY_COMING_SOON.includes(c) && categoryDetails[c].image).map((c) => {
+      const open = c === current;
+      return (
+        <Text
+          key={c}
+          as={Link}
+          to={`/gallery/${c}`}
+          aria-current={open ? 'page' : undefined}
+          textStyle="ctaLabel"
+          color={open ? 'brand.accentText' : 'gray.600'}
+          borderBottom="1px solid"
+          borderColor={open ? 'brand.accent' : 'transparent'}
+          py={2.5}
+          transition="color 0.3s, border-color 0.3s"
+          _hover={{ color: 'brand.accentText' }}
+        >
+          {categoryDetails[c].title}
+        </Text>
+      );
+    })}
+  </Flex>
+);
+
+/** The same order as the tiles on /gallery. */
+const NAV_ORDER: Category[] = ['weddings', 'portraits', 'maternity', 'family', 'proposals', 'aerial'];
 
 const Gallery = () => {
   const back = useSmartBack({ to: '/gallery', label: 'Back' });
@@ -132,44 +158,11 @@ const Gallery = () => {
         <Helmet>
           <meta property="og:image" content={`https://vero.photography${GALLERY_HERO_IMAGE}`} />
         </Helmet>
-        {/* Hero */}
-        <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden">
-          <Image
-            src={pageHeroFallback(GALLERY_HERO_IMAGE)}
-            srcSet={pageHeroSrcSet(GALLERY_HERO_IMAGE)}
-            sizes="100vw"
-            alt="Gallery"
-            objectFit="cover"
-            objectPosition="center 15%"
-            w="100%"
-            h="100%"
-            // The LCP element here, same as its neighbours on /contact and
-            // /wedding-photography, which have said so for a while.
-            fetchPriority="high"
-          />
-          <Box position="absolute" inset={0} bg="rgba(0,0,0,0.5)" />
-          <Flex
-            position="absolute"
-            inset={0}
-            align="center"
-            justify="center"
-          >
-            {/* `immediate`: this is the page hero, so it fades in on arrival
-                rather than on scroll, which is what the bare `animate` here
-                always meant. It takes the gate for the same reason everything
-                else does, since a mount fade is just as invisible and just as
-                tappable while it runs. */}
-            <Reveal immediate from={{ opacity: 0, y: 20 }} duration={0.8}>
-              <Box px={6}>
-                <PageHeader
-                  onDark
-                  eyebrow="Portfolio"
-                  title="A collection of my recent work"
-                />
-              </Box>
-            </Reveal>
-          </Flex>
-        </Box>
+        <PhotoHero
+          photos={[{ src: GALLERY_HERO_IMAGE, alt: '', position: 'center 22%' }]}
+          eyebrow="Portfolio"
+          title="A collection of my recent work"
+        />
 
         {/* Categories */}
         <GalleryCategories />
@@ -193,77 +186,36 @@ const Gallery = () => {
       <Helmet>
         <meta property="og:image" content={`https://vero.photography${heroImage}`} />
       </Helmet>
-      {/* Category Hero */}
-      <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden">
-        {/* The same ladder as every other page hero, and fetchPriority
-            because this is the LCP element on a category page. It was the
-            one full-bleed hero on the site still serving its original: a
-            3500x2333 file into a 390px window. */}
-        <Image
-          src={pageHeroFallback(heroImage)}
-          srcSet={pageHeroSrcSet(heroImage)}
-          sizes="100vw"
-          alt={categoryInfo.title}
-          objectFit="cover"
-          objectPosition={categoryInfo.backgroundPosition}
-          w="100%"
-          h="100%"
-          fetchPriority="high"
-        />
-        <Box position="absolute" inset={0} bg="rgba(0,0,0,0.5)" />
-        <Flex
-          position="absolute"
-          inset={0}
-          pt="36px"
-          align="center"
-          justify="center"
-        >
-          {/* Category hero, same mount fade as the index hero above. */}
-          <Reveal immediate from={{ opacity: 0, y: 20 }} duration={0.8}>
-            <Box px={6}>
-              <PageHeader onDark eyebrow="Gallery" title={categoryInfo.title} />
-            </Box>
-          </Reveal>
-        </Flex>
-
-        {/* Back Button */}
-        <Box
-          position="absolute"
-          top="calc(50% + 18px)"
-          left={{ base: 4, md: 8 }}
-          transform="translateY(-50%)"
-          zIndex={2}
-        >
-          {/* Was a hard link to /gallery, so arriving here from the weddings
-              page and pressing Back dropped you on the gallery index, a page
-              you had never seen. */}
-          <Box
+      <PhotoHero
+        photos={[{ src: heroImage, alt: '', position: categoryInfo.backgroundPosition }]}
+        eyebrow="Gallery"
+        title={categoryInfo.title}
+        back={
+          // Goes back where the visitor came from, not always to /gallery.
+          <Flex
             as="button"
             type="button"
             onClick={back.onClick}
             aria-label={back.label}
-            display="block"
-            bg="transparent"
-            border="none"
-            p={0}
+            align="center"
+            gap={2}
+            py={2}
+            color="gray.600"
+            transition="color 0.3s"
+            _hover={{ color: 'brand.accentText' }}
           >
-            <Flex
-              align="center"
-              color="whiteAlpha.800"
-              transition="all 0.3s"
-              _hover={{ color: 'brand.accent' }}
-              cursor="pointer"
-              gap={2}
-            >
-              <ArrowBackIcon />
-              <Text textStyle="ctaLabel">{back.label}</Text>
-            </Flex>
-          </Box>
-        </Box>
-      </Box>
+            <ArrowBackIcon />
+            <Text textStyle="ctaLabel" display={{ base: 'none', md: 'block' }}>
+              {back.label}
+            </Text>
+          </Flex>
+        }
+      >
+        <CategoryNav current={category as Category} />
+      </PhotoHero>
 
       {/* Images Grid */}
-      <Box py={{ base: 6, md: 10 }} px={{ base: 4, md: 12 }}>
+      <Box pt={{ base: 8, md: 12 }} pb={{ base: 12, md: 20 }} px={{ base: 4, md: 8, lg: 12 }}>
         {images === null ? (
           // Initial fetch, before we know how many tiles there are.
           // Center a spinner + subtle label so the empty space reads

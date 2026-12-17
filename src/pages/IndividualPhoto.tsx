@@ -624,13 +624,7 @@ const IndividualPhoto: React.FC = () => {
         {/* Related photos */}
         {relatedPhotos.length > 0 && (
           <Box
-            /* THE FOLD CREAM, so the footer's white face reads as part of the
-               footer rather than as a stray band between two near-identical
-               off-whites. Same change and same reason as the About page's
-               closing band. The eyebrow below moves with it because the plain
-               gold is only 3.96:1 on this cream, which is also one of the
-               contrast failures Lighthouse reports on this page. */
-            bg="brand.surfaceFold"
+            bg="brand.surface"
             layerStyle="sectionTight"
             px={{ base: 4, md: 8 }}
           >
@@ -640,7 +634,7 @@ const IndividualPhoto: React.FC = () => {
                     the heading here is an h2 at sectionTitle, PageHeader only
                     offers pageTitle/contentTitle, so it can't render this one. */}
                 <VStack spacing={{ base: 4, md: 5 }}>
-                  <Text textStyle="eyebrowOnFold">Related</Text>
+                  <Text textStyle="eyebrow">Related</Text>
                   <Box w="40px" h="1px" bg="brand.accent" />
                   <Text as="h2" textStyle="sectionTitle" m={0}>
                     More like this
@@ -669,7 +663,6 @@ const IndividualPhoto: React.FC = () => {
                         // the hover transform runs on the img.
                         '&:hover > div > img': {
                           transform: 'scale(1.03)',
-                          filter: 'brightness(0.85)',
                         },
                       }}
                     >
@@ -683,42 +676,9 @@ const IndividualPhoto: React.FC = () => {
                         imgObjectFit="cover"
                         spinnerSize="sm"
                         imgStyle={{
-                          transition: 'transform 0.5s ease, filter 0.3s ease',
+                          transition: 'transform 0.8s ease',
                         }}
                       />
-                      <Box
-                        position="absolute"
-                        inset={0}
-                        bgGradient="linear(to-t, rgba(0,0,0,0.55), rgba(0,0,0,0))"
-                        opacity={0}
-                        transition="opacity 0.3s ease"
-                        _groupHover={{ opacity: 1 }}
-                        // The scrim carries the title below it; both were
-                        // hover-only, so touch users got unlabelled thumbnails.
-                        sx={{ '@media (hover: none)': { opacity: 1 } }}
-                        pointerEvents="none"
-                      />
-                      <Text
-                        position="absolute"
-                        bottom={3}
-                        left={3}
-                        right={3}
-                        textStyle="metaCaption"
-                        color="white"
-                        opacity={0}
-                        transform="translateY(5px)"
-                        transition="all 0.3s ease"
-                        _groupHover={{ opacity: 1, transform: 'translateY(0)' }}
-                        sx={{
-                          '@media (hover: none)': {
-                            opacity: 1,
-                            transform: 'translateY(0)',
-                          },
-                        }}
-                        pointerEvents="none"
-                      >
-                        {rp.title.replace(' | Vero Photography', '')}
-                      </Text>
                     </Box>
                   ))}
                 </SimpleGrid>

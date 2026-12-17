@@ -40,6 +40,8 @@ interface PageHeaderProps {
   as?: 'h1' | 'h2' | 'p';
   /** Step down to contentTitle: journal posts, policies, photo pages. */
   size?: 'page' | 'content';
+  /** A longer measure, for a title that is a sentence or two. */
+  titleMaxW?: string;
   children?: ReactNode;
 }
 
@@ -51,6 +53,7 @@ const PageHeader = ({
   align = 'center',
   as = 'h1',
   size = 'page',
+  titleMaxW,
   children,
 }: PageHeaderProps) => {
   const centred = align === 'center';
@@ -72,7 +75,7 @@ const PageHeader = ({
         color={onDark ? 'white' : undefined}
         // ch rather than px: the measure should follow the type size, and this
         // replaces six different pixel widths that were all approximating it.
-        maxW={size === 'page' ? '18ch' : '24ch'}
+        maxW={titleMaxW ?? (size === 'page' ? '18ch' : '24ch')}
         m={0}
         sx={{ textWrap: 'balance' }}
       >
@@ -84,6 +87,7 @@ const PageHeader = ({
           textStyle="bodyLead"
           color={onDark ? 'whiteAlpha.800' : undefined}
           maxW="46ch"
+          sx={{ textWrap: 'balance' }}
         >
           {lead}
         </Text>

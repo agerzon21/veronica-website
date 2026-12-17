@@ -177,7 +177,7 @@ const Privacy = () => {
               'Contact form submissions: up to 2 years, then deleted or anonymized.',
               'Client portal accounts + delivered galleries: retained for the retention window specified in your photography contract (typically 3 months after gallery delivery), then removed from the Site. Vero retains her working copies of shoot files separately.',
               'Payment records: retained for the period required by tax and business record-keeping law (typically 7 years).',
-              'Analytics: aggregated data may be retained indefinitely; individual pseudonymous events are governed by Google Analytics&rsquo;s own retention settings (currently 14 months).',
+              'Analytics: aggregated data may be retained indefinitely; individual pseudonymous events are governed by Google Analytics’s own retention settings (currently 14 months).',
             ]}
           />
         </PolicySection>
@@ -190,7 +190,7 @@ const Privacy = () => {
               'Correct inaccurate information.',
               'Request deletion of your information (subject to our legal record-keeping obligations, see next section).',
               'Object to or restrict certain processing.',
-              'Opt out of analytics: install a browser extension like Google Analytics Opt-Out, or use your browser&rsquo;s "Do Not Track" setting.',
+              'Opt out of analytics: install a browser extension like Google Analytics Opt-Out, or use your browser’s "Do Not Track" setting.',
               'Opt out of Google Ads personalization at https://adssettings.google.com.',
               'Unsubscribe from email at any time via the "unsubscribe" link at the bottom of any newsletter, or by emailing vero@vero.photography.',
             ]}

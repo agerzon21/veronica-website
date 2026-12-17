@@ -1005,7 +1005,7 @@ function BackToJournalLink({ back = DEFAULT_BACK }: { back?: { to: string; label
         display="inline-flex"
         spacing={2}
         textStyle="ctaLabel"
-        color="gray.500"
+        color="gray.600"
         _hover={{ color: 'brand.accentText' }}
         transition="color 0.2s"
       >
@@ -1039,7 +1039,6 @@ function SiblingNavCard({
         borderColor="gray.200"
         borderRadius="sm"
         bg="gray.50"
-        opacity={0.6}
       >
         <Text textStyle="metaCaption" mb={2}>
           {label}
@@ -1053,73 +1052,52 @@ function SiblingNavCard({
 
   return (
     <RouterLink to={`/journal/${sibling.slug}`}>
-      <Box
+      {/* That post's own cover in full colour, its title beside it. If Drive
+          rate-limits the thumbnail the plain ground shows, not a broken glyph. */}
+      <Flex
         data-group
-        position="relative"
-        h={{ base: '110px', md: '150px' }}
-        borderRadius="sm"
-        overflow="hidden"
-        bg="brand.surface"
-        transition="box-shadow 0.25s"
-        _hover={{ boxShadow: '0 10px 28px -12px rgba(15, 15, 15, 0.45)' }}
-        cursor="pointer"
+        direction={isNext ? 'row-reverse' : 'row'}
+        align="stretch"
+        h="100%"
+        minH={{ base: '104px', md: '132px' }}
+        border="1px solid"
+        borderColor="brand.accentBorder"
+        bg="white"
+        transition="border-color 0.3s"
+        _hover={{ borderColor: 'brand.accent' }}
       >
-        {/* That post's own cover, quietly zooming on hover. The gradient
-            keeps white text readable over any photograph. Drive thumbnails
-            occasionally rate-limit under a burst (this page loads a lot of
-            them), on error the img hides itself so the card degrades to
-            gradient-on-surface instead of a broken-image glyph. */}
-        {sibling.cover_image_url && (
-          <Image
-            src={sibling.cover_image_url}
-            alt=""
-            position="absolute"
-            inset={0}
-            w="100%"
-            h="100%"
-            objectFit="cover"
-            transition="transform 0.6s ease"
-            _groupHover={{ transform: 'scale(1.05)' }}
-            loading="lazy"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-            }}
-          />
-        )}
-        <Box
-          position="absolute"
-          inset={0}
-          bg="linear-gradient(180deg, rgba(15,15,15,0.16) 0%, rgba(15,15,15,0.35) 45%, rgba(15,15,15,0.66) 100%)"
-        />
-        <Flex
-          position="relative"
-          direction="column"
-          justify="space-between"
-          h="100%"
-          p={{ base: 3.5, md: 4 }}
-          textAlign={isNext ? 'right' : 'left'}
-        >
-          <HStack
-            spacing={2}
-            justify={isNext ? 'flex-end' : 'flex-start'}
-            color="whiteAlpha.900"
-          >
+        <Box flex="none" w={{ base: '34%', md: '38%' }} position="relative" overflow="hidden" bg="brand.surfaceSunken">
+          {sibling.cover_image_url && (
+            <Image
+              src={sibling.cover_image_url}
+              alt=""
+              position="absolute"
+              inset={0}
+              w="100%"
+              h="100%"
+              objectFit="cover"
+              transition="transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)"
+              _groupHover={{ transform: 'scale(1.03)' }}
+              loading="lazy"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+            />
+          )}
+        </Box>
+        <Flex direction="column" justify="center" gap={2.5} flex="1" minW={0} p={{ base: 4, md: 6 }} textAlign={isNext ? 'right' : 'left'}>
+          <HStack spacing={2} justify={isNext ? 'flex-end' : 'flex-start'} color="brand.accentText">
             {!isNext && <Icon as={FaArrowLeft} boxSize={2.5} />}
-            <Text textStyle="metaCaption" color="whiteAlpha.900">
+            <Text textStyle="metaCaption" color="inherit">
               {label}
             </Text>
             {isNext && <Icon as={FaArrowRight} boxSize={2.5} />}
           </HStack>
-          <Text
-            textStyle="cardTitle"
-            color="white"
-            noOfLines={2}
-            textShadow="0 1px 10px rgba(0, 0, 0, 0.45)"
-          >
+          <Text textStyle="cardTitle" fontSize={{ base: '1.125rem', md: '1.25rem' }} noOfLines={3}>
             {sibling.title}
           </Text>
         </Flex>
-      </Box>
+      </Flex>
     </RouterLink>
   );
 }

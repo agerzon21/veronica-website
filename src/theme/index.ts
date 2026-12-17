@@ -320,22 +320,6 @@ const theme = extendTheme({
       color: 'brand.accentText',
       marginRight: '-0.32em',
     },
-    /**
-     * The eyebrow on `brand.surfaceFold`. Colour is the ONLY difference from
-     * `eyebrow`, exactly as with `eyebrowOnDark`: at 11px the plain accentText
-     * gold measures 3.96:1 on that cream, under AA's 4.5:1 floor. Same reason
-     * `metaCaption` sits on gray.600 rather than gray.500.
-     */
-    eyebrowOnFold: {
-      fontFamily: 'body',
-      fontSize: '0.6875rem',
-      fontWeight: '500',
-      letterSpacing: '0.32em',
-      textTransform: 'uppercase',
-      lineHeight: 1,
-      color: 'brand.accentTextDeep',
-      marginRight: '-0.32em',
-    },
     eyebrowOnDark: {
       fontFamily: 'body',
       fontSize: '0.6875rem',
@@ -458,7 +442,13 @@ const theme = extendTheme({
     /** Client portal: a section's name, and the smaller name of one thing in it. */
     portalLabel: { fontSize: 'xs', fontWeight: '500', letterSpacing: '0.25em', textTransform: 'uppercase' },
     portalLabelSmall: { fontSize: '2xs', fontWeight: '500', letterSpacing: '0.2em', textTransform: 'uppercase' },
-    portalTitle: { fontSize: { base: '2xl', md: '3xl' }, fontWeight: '200', letterSpacing: '0.02em' },
+    portalTitle: {
+      fontFamily: 'heading',
+      fontSize: { base: '1.875rem', md: '2.5rem' },
+      fontWeight: '300',
+      letterSpacing: '0.005em',
+      lineHeight: 1.15,
+    },
     portalBody: { fontSize: 'sm', fontWeight: '300' },
     portalNote: { fontSize: 'xs', fontWeight: '300' },
     /** The word on a tab or a segmented control. */

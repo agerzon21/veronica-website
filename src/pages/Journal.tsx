@@ -3,12 +3,11 @@ import {
   Box, VStack, Text, Icon, Flex, Spinner, Image, Grid,
 } from '@chakra-ui/react';
 import { Helmet } from 'react-helmet-async';
-import PageHeader from '../components/ui/PageHeader';
+import PhotoHero from '../components/ui/PhotoHero';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import FaBookOpen from '../icons/fa/FaBookOpen';
 import CTAButton from '../components/ui/CTAButton';
-import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
 import { prefetchChunk } from '../components/ChunkErrorBoundary';
 import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
 
@@ -192,34 +191,18 @@ function JournalIndex() {
       {/* Hero, every other section of the site opens on a photograph;
           the journal was the one page that opened on white. Served from
           /assets (no Drive dependency, no layout shift). */}
-      {/* One hero height across the whole site. These were 45/53 here, 46/50
-          on the journal, 45/50 and 40/45 across the two gallery views and
-          52/58 on weddings, five different first impressions for one site.
-          About's is the reference. */}
-      <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden">
-        <Image
-          src={pageHeroFallback(JOURNAL_HERO)}
-          srcSet={pageHeroSrcSet(JOURNAL_HERO)}
-          sizes="100vw"
-          alt="A couple outside a stone building, the bride leaning back across a bench as the groom watches."
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          objectPosition="center 60%"
-          fetchPriority="high"
-        />
-        <Box position="absolute" inset={0} bg="rgba(0,0,0,0.45)" />
-        <Flex position="absolute" inset={0} align="center" justify="center" px={6} pt={{ base: "64px", md: "72px" }}>
-          <Box maxW="46ch">
-            <PageHeader
-              onDark
-              eyebrow="Journal"
-              title="Behind the lens"
-              lead="Stories from recent sessions, and the occasional thought about photographing people."
-            />
-          </Box>
-        </Flex>
-      </Box>
+      <PhotoHero
+        photos={[
+          {
+            src: JOURNAL_HERO,
+            alt: 'A couple outside a stone building, the bride leaning back across a bench as the groom watches.',
+            position: 'center 68%',
+          },
+        ]}
+        eyebrow="Journal"
+        title="Behind the lens"
+        lead="Stories from recent sessions, and the occasional thought about photographing people."
+      />
 
       <Box bg="white" minH="100vh" pt={{ base: 12, md: 16 }} pb={{ base: 20, md: 24 }} px={4}>
 

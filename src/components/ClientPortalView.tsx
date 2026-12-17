@@ -1144,7 +1144,7 @@ const ClientPortalView = ({
           </Box>
         )}
         <Text textStyle="portalLabel"
-          color="brand.accent"
+          color="brand.accentText"
           mb={3}
         >
           Your Portal
@@ -1456,12 +1456,12 @@ const ClientPortalView = ({
             {data.charges.length > 0 && (
               <Box w="100%" pt={6}>
                 <Text textStyle="portalLabelSmall"
-                  color="brand.accent"
+                  color="brand.accentText"
                   mb={2}
                 >
                   Added To Your Booking
                 </Text>
-                <Text textStyle="portalNote" color="gray.500" mb={4} lineHeight="1.7">
+                <Text textStyle="portalNote" color="brand.mutedText" mb={4} lineHeight="1.7">
                   From the Additional Time and Expenses section of your contract.
                 </Text>
                 <VStack spacing={2} align="stretch">
@@ -1484,10 +1484,10 @@ const ClientPortalView = ({
                           <Text fontSize="sm" color="gray.800" fontWeight="500">
                             {formatMoney(c.amount)}
                           </Text>
-                          <Text fontSize="sm" color="gray.500">
+                          <Text fontSize="sm" color="brand.mutedText">
                             · {chargeReasonLabel(c.reason)}
                           </Text>
-                          <Text fontSize="sm" color="gray.400">
+                          <Text fontSize="sm" color="brand.mutedText">
                             · {formatDate(c.charged_at)}
                           </Text>
                         </HStack>
@@ -1510,7 +1510,7 @@ const ClientPortalView = ({
             {data.payments.length > 0 && (
               <Box w="100%" pt={6}>
                 <Text textStyle="portalLabelSmall"
-                  color="brand.accent"
+                  color="brand.accentText"
                   mb={4}
                 >
                   Payments Received
@@ -1561,11 +1561,11 @@ const ClientPortalView = ({
                             </Text>
                           )}
                           {p.method && (
-                            <Text fontSize="sm" color="gray.500">
+                            <Text fontSize="sm" color="brand.mutedText">
                               · {p.method}
                             </Text>
                           )}
-                          <Text fontSize="sm" color="gray.400">
+                          <Text fontSize="sm" color="brand.mutedText">
                             · {formatDate(p.paid_at)}
                           </Text>
                         </HStack>
@@ -1600,7 +1600,7 @@ const ClientPortalView = ({
             {data.payment_plan_enabled && data.installments.length > 0 && (
               <Box w="100%" pt={6}>
                 <Text textStyle="portalLabelSmall"
-                  color="brand.accent"
+                  color="brand.accentText"
                   mb={4}
                 >
                   Payment Schedule
@@ -1624,12 +1624,12 @@ const ClientPortalView = ({
                         textAlign="left"
                       >
                         <VStack align="start" spacing={0.5}>
-                          <Text fontSize="xs" color="gray.500" fontWeight="500">
+                          <Text fontSize="xs" color="brand.mutedText" fontWeight="500">
                             Installment {inst.installment_number}
                           </Text>
                           <Text fontSize="sm" color="gray.700" fontWeight="400">
                             {formatMoney(inst.amount)}
-                            <Text as="span" color="gray.400" fontWeight="300">
+                            <Text as="span" color="brand.mutedText" fontWeight="300">
                               {' · due '}
                               {formatDate(inst.due_date)}
                             </Text>
@@ -1637,7 +1637,7 @@ const ClientPortalView = ({
                         </VStack>
                         <Text textStyle="portalLabelSmall"
                           color={
-                            isPaid ? 'green.500' : isOverdue ? 'red.500' : 'gray.500'
+                            isPaid ? 'green.700' : isOverdue ? 'red.500' : 'brand.mutedText'
                           }
                         >
                           {isPaid
@@ -1767,13 +1767,13 @@ const ClientPortalView = ({
                wrapper, no explicit bg needed here. */
             <Box py={{ base: 14, md: 20 }} px={6} textAlign="center">
               <Text textStyle="portalLabel"
-                color="brand.accent"
+                color="brand.accentText"
                 mb={3}
               >
                 Your Photos
               </Text>
               <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={5} />
-              <Text textStyle="portalBody" color="gray.500" lineHeight="1.7">
+              <Text textStyle="portalBody" color="brand.mutedText" lineHeight="1.7">
                 {/* Two different waits, and saying the wrong one is worse than
                     saying nothing: withheld means the photos are finished and
                     waiting on release, so "will appear once Veronika delivers
@@ -1877,14 +1877,14 @@ const ClientPortalView = ({
                 </CTAButton>
                 <Text textStyle="portalNote"
                   mt={4}
-                  color="gray.500"
+                  color="brand.mutedText"
                   fontFamily="'SFMono-Regular', Menlo, Consolas, monospace"
                   noOfLines={1}
                   wordBreak="break-all"
                 >
                   {shareUrl}
                 </Text>
-                <Text textStyle="portalNote" mt={2} color="gray.500" lineHeight="1.6">
+                <Text textStyle="portalNote" mt={2} color="brand.mutedText" lineHeight="1.6">
                   Paste anywhere: text, email, WhatsApp. Opens the gallery instantly, no password to type.
                 </Text>
               </Box>
@@ -1895,7 +1895,7 @@ const ClientPortalView = ({
                 <Flex align="center" gap={3} mb={5}>
                   <Box flex={1} h="1px" bg="gray.200" />
                   <Text textStyle="portalLabelSmall"
-                    color="gray.400"
+                    color="brand.mutedText"
                     whiteSpace="nowrap"
                   >
                     Or, more ways
@@ -1905,7 +1905,7 @@ const ClientPortalView = ({
 
                 {/* Email invite */}
                 <VStack w="100%" spacing={2} align="stretch" mb={6}>
-                  <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6">
+                  <Text fontSize="xs" color="brand.mutedText" fontWeight="400" lineHeight="1.6">
                     Have us email the one-click link:
                   </Text>
                   <Flex gap={2} direction={{ base: 'column', sm: 'row' }}>
@@ -1932,7 +1932,7 @@ const ClientPortalView = ({
                       Send Invite
                     </CTAButton>
                   </Flex>
-                  <Text textStyle="portalNote" color="gray.500" lineHeight="1.5">
+                  <Text textStyle="portalNote" color="brand.mutedText" lineHeight="1.5">
                     Up to 5 invites per 24-hour period so nothing gets spammy.
                     {invitesRemaining !== null && (
                       <> ({invitesRemaining} left today.)</>
@@ -1955,7 +1955,7 @@ const ClientPortalView = ({
                     prominent block at the top of the section, so the
                     share-flow reads as the primary purpose. */}
                 <VStack w="100%" spacing={2} align="stretch">
-                  <Text fontSize="xs" color="gray.500" fontWeight="400" lineHeight="1.6">
+                  <Text fontSize="xs" color="brand.mutedText" fontWeight="400" lineHeight="1.6">
                     Or go to <Text as="span" fontWeight="500" color="gray.700">vero.photography/portal/pass</Text> and enter this password:
                   </Text>
                   <Flex
@@ -1987,7 +1987,7 @@ const ClientPortalView = ({
                       aria-label="Copy password"
                       p={1.5}
                       borderRadius="sm"
-                      color="gray.500"
+                      color="brand.mutedText"
                       cursor="pointer"
                       _hover={{ color: 'brand.accent', bg: 'gray.100' }}
                       sx={{ WebkitTapHighlightColor: 'transparent' }}
@@ -2003,7 +2003,7 @@ const ClientPortalView = ({
                       ambiguous without context. */}
                   <Text textStyle="portalNote"
                     pt={3}
-                    color="gray.500"
+                    color="brand.mutedText"
                     lineHeight="1.6"
                     textAlign="center"
                   >
@@ -2117,7 +2117,7 @@ export const InfoRow = ({ label, value }: { label: string; value: string }) => (
     textAlign="center"
   >
     <Text textStyle="portalLabelSmall"
-      color="brand.accent"
+      color="brand.accentText"
       flexShrink={0}
     >
       {label}
@@ -2149,7 +2149,7 @@ const BalanceStat = ({
 }) => (
   <VStack spacing={1}>
     <Text textStyle="portalLabelSmall"
-      color={emphasize ? 'brand.accent' : 'gray.400'}
+      color={emphasize ? 'brand.accentText' : 'brand.mutedText'}
     >
       {label}
     </Text>
@@ -2163,7 +2163,7 @@ const BalanceStat = ({
     {note && (
       <Text
         fontSize="2xs"
-        color={noteSaving ? 'green.700' : 'gray.400'}
+        color={noteSaving ? 'green.700' : 'brand.mutedText'}
         fontStyle={noteSaving ? 'normal' : 'italic'}
         fontWeight={noteSaving ? '500' : undefined}
         data-testid={noteSaving ? 'balance-saving' : undefined}
@@ -2265,7 +2265,7 @@ function NextStepsPanel({
     >
       <VStack maxW="560px" mx="auto" spacing={5}>
         <VStack spacing={2}>
-          <Text textStyle="portalLabel" color="brand.accent">
+          <Text textStyle="portalLabel" color="brand.accentText">
             {sectionLabel}
           </Text>
           <Box w="30px" h="1px" bg="brand.accent" />
@@ -2285,7 +2285,7 @@ function NextStepsPanel({
             <PayByCardButton kind="retainer" amount={retainerToSend} cardPricing={cardPricing} credentials={credentials} testMode={cardTestMode} />
             <PaymentMethodsStack amount={retainerToSend} cardPricing={cardPricing} />
 
-            <Text textStyle="portalNote" color="gray.500" textAlign="center" maxW="440px" lineHeight="1.7">
+            <Text textStyle="portalNote" color="brand.mutedText" textAlign="center" maxW="440px" lineHeight="1.7">
               Once you've sent it, reply to this booking's email or message Veronika so she can confirm receipt. <Text as="span" fontWeight="500" color="gray.700">If she's already confirmed and this page hasn't updated, tap "Refresh Portal" up top.</Text>
             </Text>
           </>
@@ -2356,10 +2356,10 @@ function NextStepsPanel({
               <Text fontSize="xs" color="gray.600" fontWeight="400" lineHeight="1.7">
                 <Text as="span" fontWeight="500" color="gray.700">Cash</Text> is also accepted on the day of {wording.occasion}.
               </Text>
-              <Text textStyle="portalNote" color="gray.500" lineHeight="1.7">
+              <Text textStyle="portalNote" color="brand.mutedText" lineHeight="1.7">
                 If your contract's Additional Notes section specifies different payment terms for this booking, those take precedence over the standard schedule above.
               </Text>
-              <Text textStyle="portalNote" color="gray.500" lineHeight="1.7">
+              <Text textStyle="portalNote" color="brand.mutedText" lineHeight="1.7">
                 Once you've sent payment, message Veronika so she can confirm. <Text as="span" fontWeight="500" color="gray.700">If she's already confirmed and this page hasn't updated, tap "Refresh Portal" up top.</Text>
               </Text>
             </VStack>
@@ -2400,7 +2400,7 @@ function NextStepsPanel({
               <Text textStyle="portalBody" color="gray.600" lineHeight="1.7">
                 Keep an eye on your email, you'll get a note from Veronika the moment it's ready, and the Photos section below will fill in with your images.
               </Text>
-              <Text textStyle="portalNote" color="gray.500" lineHeight="1.6" pt={2}>
+              <Text textStyle="portalNote" color="brand.mutedText" lineHeight="1.6" pt={2}>
                 Delivery already happened but photos aren't showing here yet? Tap <Text as="span" fontWeight="500" color="gray.700">"Refresh Portal"</Text> up top.
               </Text>
             </VStack>
@@ -2570,7 +2570,7 @@ function TipPanel({
           type="button"
           onClick={() => setAddingMore(true)}
           fontSize="xs"
-          color="gray.500"
+          color="brand.mutedText"
           textDecoration="underline"
           bg="transparent"
           border="none"
@@ -2688,7 +2688,7 @@ function TipPanel({
           TEST MODE. No real money moves and a real card will be declined.
         </Text>
       )}
-      <Text fontSize="2xs" color="gray.500" mt={3}>
+      <Text fontSize="2xs" color="brand.mutedText" mt={3}>
         Secure payment by Stripe. A tip is never part of what you owe.
       </Text>
     </Box>
@@ -2779,7 +2779,7 @@ function PayByCardButton({
           TEST MODE. No real money moves and a real card will be declined.
         </Text>
       )}
-      <Text fontSize="2xs" color="gray.500" textAlign="center">
+      <Text fontSize="2xs" color="brand.mutedText" textAlign="center">
         Secure payment by Stripe. Or send it directly below.
       </Text>
     </VStack>
@@ -2882,7 +2882,7 @@ function PaymentMethodRow({ label, value, href }: { label: string; value: string
         aria-label={`Copy ${label}`}
         p={1.5}
         borderRadius="sm"
-        color="gray.500"
+        color="brand.mutedText"
         cursor="pointer"
         _hover={{ color: 'brand.accent', bg: 'gray.50' }}
         sx={{ WebkitTapHighlightColor: 'transparent' }}
@@ -2969,7 +2969,7 @@ function SignedContractSection({
     >
       <VStack spacing={4} maxW="500px" mx="auto" textAlign="center">
         <Text textStyle="portalLabel"
-          color="brand.accent"
+          color="brand.accentText"
         >
           Contract
         </Text>
@@ -3183,7 +3183,7 @@ function ContractSignSection({
       >
         <VStack spacing={4} maxW="500px" mx="auto" textAlign="center">
           <Text textStyle="portalLabel"
-            color="brand.accent"
+            color="brand.accentText"
           >
             Contract
           </Text>
@@ -3207,7 +3207,7 @@ function ContractSignSection({
       <VStack spacing={6} maxW="640px" mx="auto">
         <VStack spacing={3}>
           <Text textStyle="portalLabel"
-            color="brand.accent"
+            color="brand.accentText"
           >
             Your Contract
           </Text>
@@ -3224,7 +3224,7 @@ function ContractSignSection({
           here to download any time.
         </Text>
         <Text textStyle="portalNote"
-          color="gray.500"
+          color="brand.mutedText"
           lineHeight="1.7"
           textAlign="center"
           fontStyle="italic"
@@ -3240,7 +3240,7 @@ function ContractSignSection({
 
         <VStack spacing={2} pt={2}>
           <Text textStyle="portalLabel"
-            color="brand.accent"
+            color="brand.accentText"
           >
             Sign Below
           </Text>
@@ -3253,7 +3253,7 @@ function ContractSignSection({
             as="label"
             htmlFor="signer-name"
             display="block"
-            color="brand.accent"
+            color="brand.accentText"
             mb={2}
           >
             Full Name
@@ -3284,7 +3284,7 @@ function ContractSignSection({
               fontSize="2xs"
               letterSpacing="0.15em"
               textTransform="uppercase"
-              color="gray.500"
+              color="brand.mutedText"
               cursor="pointer"
               display="inline-flex"
               alignItems="center"
@@ -3402,7 +3402,7 @@ function ContractBodyView({ contract }: { contract: ContractTemplate }) {
                 fontWeight="600"
                 letterSpacing="0.15em"
                 textTransform="uppercase"
-                color="brand.accent"
+                color="brand.accentText"
                 mb={2}
               >
                 {section.number ? `${section.number}. ` : ''}
@@ -3450,7 +3450,7 @@ function ContractBodyView({ contract }: { contract: ContractTemplate }) {
                       <VStack key={i} spacing={1.5} align="stretch" pl={4}>
                         {p.items.map((item, j) => (
                           <HStack key={j} align="flex-start" spacing={2.5}>
-                            <Text color="brand.accent" fontSize="sm" lineHeight="1.7">
+                            <Text color="brand.accentText" fontSize="sm" lineHeight="1.7">
                               •
                             </Text>
                             <Text textStyle="portalBody"
@@ -3610,7 +3610,7 @@ export function ChangePasswordSection({
     <Box py={{ base: 10, md: 12 }} px={6}>
       <VStack spacing={4} maxW="520px" mx="auto" textAlign="center">
         <Text textStyle="portalLabel"
-          color="brand.accent"
+          color="brand.accentText"
         >
           Login Password
         </Text>
@@ -3618,7 +3618,7 @@ export function ChangePasswordSection({
         <Text textStyle="portalBody" color="gray.600" lineHeight="1.8">
           The password you use to sign in to this portal.
           {' '}
-          <Text as="span" color="gray.500">
+          <Text as="span" color="brand.mutedText">
             (This is separate from the Gallery Pass above, which is what you share with guests.)
           </Text>
         </Text>
@@ -3862,7 +3862,7 @@ function paymentRowLook(p: { amount: number; method?: string | null }): {
       : { label: 'Refunded', color: 'orange.600', border: 'orange.100' };
   }
   if (p.method === 'Card fee discount') return { label: 'Discount', color: 'gray.500', border: 'gray.200' };
-  return { label: 'Received', color: 'green.500', border: 'green.100' };
+  return { label: 'Received', color: 'green.700', border: 'green.100' };
 }
 
 export default ClientPortalView;

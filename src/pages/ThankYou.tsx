@@ -1,11 +1,10 @@
-import { Box, Flex, Grid, GridItem, Icon, Image, Spinner, Text } from '@chakra-ui/react';
+import { Box, Flex, Grid, GridItem, Icon, Spinner, Text } from '@chakra-ui/react';
 import FaCheckCircle from '../icons/fa/FaCheckCircle';
 import FaExclamationCircle from '../icons/fa/FaExclamationCircle';
 import FaRegEnvelope from '../icons/fa/FaRegEnvelope';
 import { Helmet } from 'react-helmet-async';
 import CTAButton from '../components/ui/CTAButton';
-import PageHeader from '../components/ui/PageHeader';
-import { pageHeroSrcSet, pageHeroFallback } from '../utils/heroSrcSet';
+import PhotoHero from '../components/ui/PhotoHero';
 
 /** The same file /contact opens with, deliberately. */
 const CONTACT_HERO = '/assets/photos/site/contact-bg.webp';
@@ -190,40 +189,20 @@ const ThankYou = () => {
     : LEAD_SENT;
 
   return (
-    <Box position="relative" minH="100vh" bg="brand.surface">
+    <Box position="relative" minH="100vh" bg="white">
       <Helmet>
         <title>Thank You - Vero Photography</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta property="og:image" content="https://vero.photography/assets/photos/site/contact-bg.webp" />
       </Helmet>
 
-      {/* The same hero as /contact, unchanged. The page keeps its identity and
-          only the working column changes state; rewriting the hero made the
-          whole thing feel like a different site. */}
-      <Box position="relative" h={{ base: '45vh', md: '53vh' }} overflow="hidden" bg="#3a342d">
-        <Image
-          src={pageHeroFallback(CONTACT_HERO)}
-          srcSet={pageHeroSrcSet(CONTACT_HERO)}
-          sizes="100vw"
-          alt=""
-          w="100%"
-          h="100%"
-          objectFit="cover"
-          objectPosition={{ base: '13% 30%', md: 'center 30%' }}
-          fetchPriority="high"
-        />
-        <Box position="absolute" inset={0} bg="rgba(0,0,0,0.45)" />
-        <Flex position="absolute" inset={0} align="center" justify="center" px={6} pt={{ base: '64px', md: '72px' }}>
-          <Box maxW="46ch">
-            <PageHeader
-              onDark
-              eyebrow="Get in touch"
-              title="Book a session"
-              lead="Tell me about your vision and let's create something beautiful together."
-            />
-          </Box>
-        </Flex>
-      </Box>
+      {/* The same opening as /contact, so only the working column changes state. */}
+      <PhotoHero
+        photos={[{ src: CONTACT_HERO, alt: '', position: { base: '13% 45%', md: 'center 48%' } }]}
+        eyebrow="Get in touch"
+        title="Book a session"
+        lead="Tell me about your vision and let's create something beautiful together."
+      />
 
       <Box maxW="1120px" mx="auto" px={{ base: 5, md: 10 }} pt={{ base: 12, md: 16 }} pb={{ base: 16, md: '88px' }}>
         <Reveal amount="some" from={{ opacity: 0, y: 20 }} duration={0.8}>

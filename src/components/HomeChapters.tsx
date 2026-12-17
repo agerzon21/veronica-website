@@ -1,5 +1,5 @@
-import { Box, VStack, Text, Flex, Image, SimpleGrid, Icon } from '@chakra-ui/react';
-import { useEffect, useState } from 'react';
+import { Box, VStack, Text, Flex, Grid, Image, SimpleGrid, Icon } from '@chakra-ui/react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import FaArrowRight from '../icons/fa/FaArrowRight';
 import { pageHeroSrcSet } from '../utils/heroSrcSet';
@@ -8,13 +8,12 @@ import { pageHeroSrcSet } from '../utils/heroSrcSet';
  * The chapter row between the hero and the Instagram feed: three cards,
  * one shape.
  *
- * EVERY card is four-fifths specific content and one-fifth a bar to the
- * section it belongs to. The Work stacks the four gallery categories,
- * each with the hero photograph its own category page uses, over a bar
- * to the whole portfolio. The Journal shows one real entry over a bar to
- * the journal. Weddings shows the coverage page over a bar to the
- * wedding gallery. Top half takes you somewhere specific, bottom bar
- * takes you to the whole thing.
+ * EVERY card is a photograph in full colour, then words on white: what it is,
+ * one line, and a link to the whole section under a hairline. The Portfolio
+ * shows the four gallery categories as four photographs, each its own link.
+ * The Journal shows one real entry. Weddings shows the coverage page. The
+ * photograph takes you somewhere specific, the link under it to the whole
+ * thing. Until 2026-12 the words sat on the photographs under a dark film.
  */
 
 interface JournalPost {
@@ -28,85 +27,75 @@ interface JournalPost {
 
 /** Category hero photographs, matching categoryDetails in Gallery.tsx. */
 const CATEGORIES = [
-  { title: 'Weddings', to: '/gallery/weddings', image: '/assets/photos/weddings/newlyweds-running-sea.webp', pos: 'center 25%' },
-  { title: 'Portraits', to: '/gallery/portraits', image: '/assets/photos/portraits/shadow-play-portrait.webp', pos: 'center 50%' },
-  { title: 'Family', to: '/gallery/family', image: '/assets/photos/family/elegant-family-studio-portrait-black.webp', pos: 'center 40%' },
-  { title: 'Maternity', to: '/gallery/maternity', image: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp', pos: 'center 35%' },
+  { title: 'Weddings', to: '/gallery/weddings', image: '/assets/photos/weddings/newlyweds-running-sea.webp', pos: '42% 40%' },
+  { title: 'Portraits', to: '/gallery/portraits', image: '/assets/photos/portraits/shadow-play-portrait.webp', pos: '45% 50%' },
+  { title: 'Family', to: '/gallery/family', image: '/assets/photos/family/elegant-family-studio-portrait-black.webp', pos: '55% 40%' },
+  { title: 'Maternity', to: '/gallery/maternity', image: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp', pos: '30% 45%' },
 ];
 
-const GALLERY_HERO = '/assets/photos/portraits/sunset-sunflower-field-joy.webp';
 /** The weddings page's MOBILE hero: the desktop frame crops badly this narrow. */
 const WEDDINGS_CARD_IMAGE = '/assets/photos/weddings/ocean-vows-ceremony.webp';
 
-const CARD_H = { base: '86vw', sm: '62vw', lg: '34vw' } as const;
-const CARD_MIN = { base: '420px', lg: '460px' } as const;
-const CARD_MAX = { lg: '560px' } as const;
+/** One photograph shape for all three cards, so the words start on one line. */
+const PHOTO_RATIO = 4 / 5;
+const ZOOM = {
+  transition: 'transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)',
+  _groupHover: { transform: 'scale(1.03)' },
+};
 
-/** The shared bottom bar: label, arrow, its own photograph behind a scrim. */
-function CardBar({ to, label, image, pos = 'center' }: { to: string; label: string; image: string; pos?: string }) {
-  // data-group, not role="group". It drives the same _groupHover CSS (Chakra's
-  // toGroup matches [role=group], [data-group] and .group) and carries no ARIA
-  // meaning, so the card stays a link in the accessibility tree. A group is not
-  // a link, and a link's name is not computed through one, which is what failed
-  // the agent-browsing audit on the hero's call to action.
+/** The words under a card's photograph, ending on its link to the section. */
+function CardWords({
+  eyebrow,
+  title,
+  text,
+  to,
+  label,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  text: string;
+  to: string;
+  label: string;
+}) {
   return (
-    <Box as={RouterLink} to={to} data-group display="block" position="relative" flex="1 0 20%" overflow="hidden">
-      {/* The gallery bar paints a 358x84 strip out of a 2812x2000 file, which
-          was 720KB of the homepage's image weight for 30,000 visible pixels.
-          pageHeroSrcSet returns undefined for anything without derivatives, so
-          the journal bar beside it is untouched and picks rungs up for free if
-          that photograph ever gets any.
-          sizes is measured, not guessed: the bar is 92vw on a 390px phone and
-          29vw at 1440. 95/35 rounds each up, because a sizes that is too small
-          hands the browser a candidate it then has to upscale. */}
-      <Image
-        src={image}
-        srcSet={pageHeroSrcSet(image)}
-        sizes="(min-width: 48em) 35vw, 95vw"
-        alt=""
-        position="absolute"
-        inset={0}
-        w="100%"
-        h="100%"
-        objectFit="cover"
-        objectPosition={pos}
-        transition="transform 0.8s ease"
-        _groupHover={{ transform: 'scale(1.06)' }}
-        loading="lazy"
-      />
-      <Box position="absolute" inset={0} bg="rgba(12,10,6,0.62)" transition="background 0.3s ease" _groupHover={{ bg: 'rgba(12,10,6,0.5)' }} />
-      <Flex position="relative" h="100%" align="center" justify="space-between" px={{ base: 5, md: 6 }}>
-        <Text textStyle="ctaLabel" color="white">
+    <Flex direction="column" flex="1" pt={{ base: 5, md: 6 }}>
+      <Text textStyle="eyebrow">{eyebrow}</Text>
+      <Box mt={3}>{title}</Box>
+      <Text textStyle="bodyCopy" color="gray.600" mt={2} mb={5} noOfLines={2}>
+        {text}
+      </Text>
+      {/* data-group, not role="group": same hover, no ARIA meaning, so it
+          stays a link to a screen reader. */}
+      <Flex
+        as={RouterLink}
+        to={to}
+        data-group
+        mt="auto"
+        align="center"
+        justify="space-between"
+        minH="52px"
+        borderTop="1px solid"
+        borderColor="brand.accentBorder"
+        color="gray.700"
+        transition="color 0.3s, border-color 0.3s"
+        _hover={{ color: 'brand.accentText', borderColor: 'brand.accent' }}
+      >
+        <Text textStyle="ctaLabel" color="inherit">
           {label}
         </Text>
-        <Icon
-          as={FaArrowRight}
-          boxSize={3}
-          color="brand.accent"
-          transition="transform 0.25s ease"
-          _groupHover={{ transform: 'translateX(4px)' }}
-        />
+        <Icon as={FaArrowRight} boxSize={3} color="brand.accent" transition="transform 0.3s ease" _groupHover={{ transform: 'translateX(4px)' }} />
       </Flex>
-    </Box>
-  );
-}
-
-function CardShell({ children }: { children: React.ReactNode }) {
-  return (
-    <Flex
-      direction="column"
-      h={CARD_H}
-      minH={CARD_MIN}
-      maxH={CARD_MAX}
-      borderRadius="sm"
-      overflow="hidden"
-      bg="gray.100"
-      boxShadow="0 18px 44px -30px rgba(20, 15, 5, 0.55)"
-    >
-      {children}
     </Flex>
   );
 }
+
+const cardTitle = {
+  fontFamily: 'heading',
+  fontWeight: '300',
+  fontSize: 'statementSmall',
+  lineHeight: '1.25',
+  color: 'gray.800',
+} as const;
 
 export function HomeChapters() {
   const [post, setPost] = useState<JournalPost | null>(null);
@@ -151,212 +140,142 @@ export function HomeChapters() {
         <Box w="40px" h="1px" bg="brand.accent" />
       </VStack>
 
-      <SimpleGrid columns={{ base: 1, lg: 3 }} spacing={{ base: 5, md: 6 }} maxW="1300px" mx="auto">
-        {/* ── The Work: four categories stacked, portfolio bar beneath ── */}
-        <CardShell>
-          <Flex direction="column" flex="4 0 80%">
+      <SimpleGrid columns={{ base: 1, lg: 3 }} spacingX={{ lg: 8 }} spacingY={14} maxW={{ base: '560px', lg: '1300px' }} mx="auto">
+        {/* ── The portfolio: four categories ── */}
+        <Flex direction="column">
+          <Grid templateColumns="1fr 1fr" templateRows="1fr 1fr" gap="6px" sx={{ aspectRatio: PHOTO_RATIO }}>
             {CATEGORIES.map((c) => (
               <Box
                 key={c.title}
                 as={RouterLink}
                 to={c.to}
+                aria-label={`${c.title} gallery`}
                 data-group
                 display="block"
-                position="relative"
-                flex="1"
                 overflow="hidden"
-                borderBottom="1px solid"
-                borderColor="whiteAlpha.400"
+                minH={0}
+                bg="brand.surfaceSunken"
               >
-                {/* The four category photographs are the same files the
-                    /gallery/<category> heroes use, so their ladders were
-                    already generated and committed; these cards were simply
-                    never wired to them. 1.5MB of originals into strips about
-                    300px tall. */}
                 <Image
                   src={c.image}
                   srcSet={pageHeroSrcSet(c.image)}
-                  sizes="(min-width: 62em) 33vw, 92vw"
+                  // Half a card wide but cropped from its height, so it needs
+                  // about twice its own width in pixels.
+                  sizes="(min-width: 62em) 32vw, 92vw"
                   alt=""
-                  position="absolute"
-                  inset={0}
                   w="100%"
                   h="100%"
                   objectFit="cover"
                   objectPosition={c.pos}
-                  transition="transform 0.8s ease"
-                  _groupHover={{ transform: 'scale(1.06)' }}
                   loading="lazy"
+                  {...ZOOM}
                 />
-                <Box
-                  position="absolute"
-                  inset={0}
-                  bg="rgba(12,10,6,0.38)"
-                  transition="background 0.3s ease"
-                  _groupHover={{ bg: 'rgba(12,10,6,0.2)' }}
-                />
-                <Flex position="relative" h="100%" align="center" px={{ base: 5, md: 6 }} gap={3}>
-                  <Text
-                    fontFamily="heading"
-                    fontWeight="300"
-                    fontSize="statementSmall"
-                    color="white"
-                    textShadow="0 1px 10px rgba(0,0,0,0.5)"
-                  >
-                    {c.title}
-                  </Text>
-                  <Icon
-                    as={FaArrowRight}
-                    boxSize={3}
-                    color="brand.accent"
-                    opacity={0}
-                    transform="translateX(-6px)"
-                    transition="opacity 0.25s ease, transform 0.25s ease"
-                    _groupHover={{ opacity: 1, transform: 'translateX(0)' }}
-                  />
-                </Flex>
               </Box>
             ))}
-          </Flex>
-          <CardBar to="/gallery" label="See the full portfolio" image={GALLERY_HERO} pos="center 30%" />
-        </CardShell>
+          </Grid>
+          <CardWords
+            eyebrow="The Portfolio"
+            title={
+              <Text {...cardTitle}>
+                {CATEGORIES.map((c, i) => (
+                  <Fragment key={c.title}>
+                    <Box as={RouterLink} to={c.to} transition="color 0.3s" _hover={{ color: 'brand.accentText' }}>
+                      {c.title}
+                    </Box>
+                    {i < CATEGORIES.length - 1 ? ', ' : ''}
+                  </Fragment>
+                ))}
+              </Text>
+            }
+            text="Recent work, sorted by the kind of day it was."
+            to="/gallery"
+            label="See the full portfolio"
+          />
+        </Flex>
 
-        {/* ── The Journal: one entry, journal bar beneath ── */}
-        <CardShell>
+        {/* ── The Journal: one entry ── */}
+        <Flex direction="column">
           <Box
             as={RouterLink}
             to={post ? `/journal/${post.slug}` : '/journal'}
+            aria-label={post?.title ?? 'The journal'}
             data-group
             display="block"
-            position="relative"
-            flex="4 0 80%"
             overflow="hidden"
+            bg="brand.surfaceSunken"
+            sx={{ aspectRatio: PHOTO_RATIO }}
           >
             <Image
               src={post?.cover_image_url ?? '/assets/photos/site/journal-hero.webp'}
               alt=""
-              position="absolute"
-              inset={0}
               w="100%"
               h="100%"
               objectFit="cover"
               objectPosition="center 45%"
-              transition="transform 0.8s ease"
-              _groupHover={{ transform: 'scale(1.05)' }}
               loading="lazy"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.opacity = '0';
               }}
+              {...ZOOM}
             />
-            <Box
-              position="absolute"
-              inset={0}
-              bg="linear-gradient(180deg, rgba(10,8,4,0.14) 34%, rgba(10,8,4,0.55) 70%, rgba(10,8,4,0.82) 100%)"
-            />
-            {post && (
-              <Box
-                position="absolute"
-                top={4}
-                left={4}
-                fontSize="micro"
-                fontWeight="500"
-                letterSpacing="0.16em"
-                textTransform="uppercase"
-                px={2}
-                py={1}
-                borderRadius="2px"
-                bg={isAdvice ? 'rgba(201,169,110,0.92)' : 'blackAlpha.600'}
-                color={isAdvice ? '#1c1509' : 'white'}
-              >
-                {isAdvice ? 'Advice' : 'Real Wedding'}
-              </Box>
-            )}
-            <Flex position="absolute" inset={0} direction="column" justify="flex-end" p={{ base: 6, md: 7 }}>
-              <Text textStyle="eyebrowOnDark">From the Journal</Text>
+          </Box>
+          <CardWords
+            eyebrow={post && isAdvice ? 'From the Journal: Advice' : 'From the Journal'}
+            title={
               <Text
-                fontFamily="heading"
-                fontWeight="300"
-                fontSize="statementSmall"
-                lineHeight="1.2"
-                color="white"
-                mt={2}
+                as={RouterLink}
+                to={post ? `/journal/${post.slug}` : '/journal'}
+                {...cardTitle}
                 noOfLines={2}
-                textShadow="0 1px 12px rgba(0,0,0,0.5)"
+                transition="color 0.3s"
+                _hover={{ color: 'brand.accentText' }}
               >
                 {post?.title ?? 'Stories from behind the lens'}
               </Text>
-              {post?.excerpt && (
-                <Text textStyle="bodyCopy" color="whiteAlpha.900" mt={2} noOfLines={2}>
-                  {post.excerpt}
-                </Text>
-              )}
-            </Flex>
-          </Box>
-          <CardBar
+            }
+            text={post?.excerpt || 'Recent sessions, told in photographs.'}
             to="/journal"
             label="Explore the journal"
-            image="/assets/photos/site/journal-hero.webp"
-            pos="center 55%"
           />
-        </CardShell>
+        </Flex>
 
-        {/* ── Weddings: the coverage page, wedding gallery bar beneath ── */}
-        <CardShell>
+        {/* ── Weddings: the coverage page ── */}
+        <Flex direction="column">
           <Box
             as={RouterLink}
             to="/wedding-photography"
+            aria-label="Wedding photography"
             data-group
             display="block"
-            position="relative"
-            flex="4 0 80%"
             overflow="hidden"
+            bg="brand.surfaceSunken"
+            sx={{ aspectRatio: PHOTO_RATIO }}
           >
             <Image
               src={WEDDINGS_CARD_IMAGE}
               srcSet={pageHeroSrcSet(WEDDINGS_CARD_IMAGE)}
-              sizes="(min-width: 62em) 55vw, 95vw"
+              sizes="(min-width: 62em) 33vw, 95vw"
               alt=""
-              position="absolute"
-              inset={0}
               w="100%"
               h="100%"
               objectFit="cover"
-              objectPosition="center 35%"
-              transition="transform 0.8s ease"
-              _groupHover={{ transform: 'scale(1.05)' }}
+              objectPosition="center 40%"
               loading="lazy"
+              {...ZOOM}
             />
-            <Box
-              position="absolute"
-              inset={0}
-              bg="linear-gradient(180deg, rgba(10,8,4,0.14) 34%, rgba(10,8,4,0.55) 70%, rgba(10,8,4,0.82) 100%)"
-            />
-            <Flex position="absolute" inset={0} direction="column" justify="flex-end" p={{ base: 6, md: 7 }}>
-              <Text textStyle="eyebrowOnDark">Weddings</Text>
-              <Text
-                fontFamily="heading"
-                fontWeight="300"
-                fontSize="statementSmall"
-                lineHeight="1.2"
-                color="white"
-                mt={2}
-                textShadow="0 1px 12px rgba(0,0,0,0.5)"
-              >
+          </Box>
+          <CardWords
+            eyebrow="Weddings"
+            title={
+              <Text as={RouterLink} to="/wedding-photography" {...cardTitle} transition="color 0.3s" _hover={{ color: 'brand.accentText' }}>
                 Coverage, planning help, honest answers
               </Text>
-              <Text textStyle="bodyCopy" color="whiteAlpha.900" mt={2} noOfLines={2}>
-                Packages from intimate ceremonies to full days, and everything couples ask me
-                before they book.
-              </Text>
-            </Flex>
-          </Box>
-          <CardBar
+            }
+            text="Packages from intimate ceremonies to full days, and everything couples ask me before they book."
             to="/gallery/weddings"
             label="See the wedding gallery"
-            image="/assets/photos/weddings/newlyweds-running-sea.webp"
-            pos="center 25%"
           />
-        </CardShell>
+        </Flex>
       </SimpleGrid>
     </Box>
   );
