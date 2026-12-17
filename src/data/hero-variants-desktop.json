@@ -69,6 +69,18 @@
       "1920": "/assets/hero/sunset-sunflower-field-joy-d1920.webp",
       "2560": "/assets/hero/sunset-sunflower-field-joy-d2560.webp"
     },
+    "/assets/photos/portraits/woman-poppy-field-peaceful.webp": {
+      "1680": "/assets/hero/woman-poppy-field-peaceful-d1680.webp",
+      "1920": "/assets/hero/woman-poppy-field-peaceful-d1920.webp",
+      "2560": "/assets/hero/woman-poppy-field-peaceful-d2560.webp",
+      "2880": "/assets/hero/woman-poppy-field-peaceful-d2880.webp"
+    },
+    "/assets/photos/family/large-family-beach-gathering.webp": {
+      "1680": "/assets/hero/large-family-beach-gathering-d1680.webp",
+      "1920": "/assets/hero/large-family-beach-gathering-d1920.webp",
+      "2560": "/assets/hero/large-family-beach-gathering-d2560.webp",
+      "2880": "/assets/hero/large-family-beach-gathering-d2880.webp"
+    },
     "/assets/photos/weddings/newlyweds-running-sea.webp": {
       "1680": "/assets/hero/newlyweds-running-sea-d1680.webp",
       "1920": "/assets/hero/newlyweds-running-sea-d1920.webp",
@@ -120,6 +132,8 @@
     "/assets/photos/portraits/yellow-tank-top-sunflower-field.webp": 3000,
     "/assets/photos/site/contact-bg.webp": 4289,
     "/assets/photos/portraits/sunset-sunflower-field-joy.webp": 2812,
+    "/assets/photos/portraits/woman-poppy-field-peaceful.webp": 4500,
+    "/assets/photos/family/large-family-beach-gathering.webp": 3000,
     "/assets/photos/weddings/newlyweds-running-sea.webp": 3500,
     "/assets/photos/maternity/couples-beach-baby-bump-moment.webp": 3000,
     "/assets/photos/proposals/lantern-festival-kiss.webp": 2400,

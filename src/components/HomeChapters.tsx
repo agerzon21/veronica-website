@@ -26,7 +26,7 @@ interface JournalPost {
   tags?: string[];
 }
 
-/** Category hero photographs, matching categoryDetails in Gallery.tsx. */
+/** One photograph per page it leads to. */
 const CATEGORIES = [
   { title: 'Weddings', to: '/gallery/weddings', image: '/assets/photos/weddings/newlyweds-running-sea.webp', pos: 'center 25%' },
   { title: 'Portraits', to: '/gallery/portraits', image: '/assets/photos/portraits/shadow-play-portrait.webp', pos: 'center 50%' },

@@ -269,7 +269,7 @@ const Contact = () => {
   // very photograph they tapped. Not a query parameter: that is editable by
   // anyone, and an arbitrary URL in an <img src> is an injection.
   const navState = location.state as
-    | { packagePhoto?: string; packageFocus?: string }
+    | { packagePhoto?: string; packageFocus?: string; plan?: string }
     | null;
   const platePhoto = navState?.packagePhoto ?? FALLBACK_PHOTO;
   const plateFocus = navState?.packageFocus ?? 'center';
@@ -278,7 +278,9 @@ const Contact = () => {
   const [email, setEmail] = useState('');
   const [date, setDate] = useState('');
   const [place, setPlace] = useState('');
-  const [message, setMessage] = useState(initialPackage ? prefillFor(initialPackage.name) : '');
+  const [message, setMessage] = useState(
+    initialPackage ? prefillFor(initialPackage.name) + (navState?.plan ?? '') : '',
+  );
   const [shootType, setShootType] = useState(initialPackage ? 'Wedding Photography' : '');
 
   const [state, setState] = useState<Record<FieldName, FieldState>>({
@@ -678,7 +680,7 @@ const Contact = () => {
       </Helmet>
 
       <PhotoHero
-        photos={[{ src: CONTACT_HERO, alt: '', position: { base: '13% 45%', md: 'center 48%' } }]}
+        photos={[{ src: CONTACT_HERO, alt: '' }]}
         eyebrow="Get in touch"
         title="Book a session"
         lead="Tell me about your vision and let's create something beautiful together."

@@ -198,7 +198,7 @@ const ThankYou = () => {
 
       {/* The same opening as /contact, so only the working column changes state. */}
       <PhotoHero
-        photos={[{ src: CONTACT_HERO, alt: '', position: { base: '13% 45%', md: 'center 48%' } }]}
+        photos={[{ src: CONTACT_HERO, alt: '' }]}
         eyebrow="Get in touch"
         title="Book a session"
         lead="Tell me about your vision and let's create something beautiful together."

@@ -64,6 +64,10 @@ type PhotoOut = {
   fullUrl: string;     // src for lightbox / full-view
   alt: string;
   caption?: string;
+  // Natural size, when Drive knows it. The journal lays photographs out at
+  // their own shape, and this lets it do so before a single one has loaded.
+  width: number | null;
+  height: number | null;
 };
 
 type PostFull = Omit<PostSummary, 'photos'> & {
@@ -318,5 +322,7 @@ function driveFileToPhoto(f: DriveFile, postTitle: string): PhotoOut {
     // Drive doesn't give us alt text; use post title as a safe fallback
     // so screen readers get something meaningful instead of "image".
     alt: postTitle,
+    width: f.width,
+    height: f.height,
   };
 }

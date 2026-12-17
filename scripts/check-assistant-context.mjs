@@ -147,6 +147,25 @@ check(
   'forbidden_claims_confirmed is missing from a tool schema or a guard. Both update_draft and send_reply need the check and the declared override, or the model cannot comply when Vero genuinely overrides.',
 );
 
+// ── The wedding price planner and the sentences agree ──────────────────
+// The weddings page works a price out from `rates`; the assistant quotes the
+// `addOns` and `salesTax` sentences. Two figures for one thing, so they must match.
+const { rates } = wedding;
+const addOn = (name) => wedding.addOns.find((a) => a.name === name)?.detail ?? '';
+check(
+  addOn('More hours').includes(`$${rates.extraHour} per hour`),
+  `rates.extraHour (${rates.extraHour}) is not the price in the "More hours" sentence of wedding-page.json.`,
+);
+const seconds = Object.entries(rates.secondPhotographer);
+check(
+  seconds.length > 0 && seconds.every(([pkg, price]) => addOn('Second photographer').includes(`${pkg} for $${price}`)),
+  'rates.secondPhotographer does not match the "Second photographer" sentence of wedding-page.json.',
+);
+check(
+  wedding.salesTax.includes(`${Math.round(rates.salesTax * 100)}% Pennsylvania sales tax`),
+  'rates.salesTax does not match the salesTax sentence of wedding-page.json.',
+);
+
 // ── Both prompts know what day it is ───────────────────────────────────
 // A contact form asked for a session on the day it was submitted and neither
 // prompt could tell, because neither had ever been given the date. It took

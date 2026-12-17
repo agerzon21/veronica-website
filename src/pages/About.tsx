@@ -339,7 +339,6 @@ const About = () => {
           {
             src: ABOUT_HERO,
             alt: 'Veronika Polbina kneeling on the grass with her camera.',
-            position: { base: 'center 38%', md: 'center 36%' },
           },
         ]}
         eyebrow="About Me"

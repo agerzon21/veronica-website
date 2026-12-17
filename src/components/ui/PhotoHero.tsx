@@ -2,30 +2,29 @@ import { Box, Flex, Image, type ResponsiveValue } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import PageHeader from './PageHeader';
 import Reveal from './Reveal';
-import { FOOT_SHADE, FOOT_TEXT_SHADOW } from './photoShade';
+import FocusShade from './FocusShade';
+import heroFraming from '../../data/hero-framing.json';
 import { SITE_HEADER_H } from '../siteHeader';
 import { pageHeroFallback, pageHeroSrcSet } from '../../utils/heroSrcSet';
 
 /**
- * How every page opens: a tall photograph with its title set on it.
+ * How every page opens: a wide, short photograph with its title in the middle.
  *
- * THE WORDS STAY ON THE PHOTOGRAPH (the owner's rule, 2026-12-17, after a
- * version that moved them onto white underneath). What changed from the
- * original is where they sit and what is under them: the flat 45% black film
- * greyed the whole picture and the title ran across faces. Now the words stand
- * at the foot of the frame on a shade that rises only as far as they do, so
- * the rest of the photograph keeps its own light.
+ * THE WORDS STAY ON THE PHOTOGRAPH, centred, and the picture stays bright: only
+ * the patch behind the words is darkened (FocusShade). The height is ten
+ * percent under what the site always had, 53% of the screen (both the owner's
+ * calls, 2026-12-17). HERO_MIN_H is
+ * exported for a photograph further down a page that should match.
  *
- * One height for every page. It is the height of the PHOTOGRAPH: the box
- * starts below the fixed header, not behind it.
- *
- * The <img> keeps the srcset and sizes the prerender preloads. If one changes
- * here, change it there, or the page downloads its largest image twice.
+ * WHERE THE PICTURE SITS is src/data/hero-framing.json, per photograph: `zoom`
+ * makes it wider than the page and `pan` slides it (0 shows its left end, 100
+ * its right), so the people stand beside the centred words instead of under
+ * them; `y` is the height of the crop. The prerender works out the same `sizes`
+ * from the same file, or the page would download its largest image twice.
  */
 export interface HeroPhoto {
   src: string;
   alt: string;
-  position?: ResponsiveValue<string>;
   /** For a page that shows a different photograph on phones. */
   display?: ResponsiveValue<string>;
 }
@@ -45,31 +44,54 @@ interface PhotoHeroProps {
   children?: ReactNode;
 }
 
+interface Frame { zoom: number; pan: number; y: number }
+const FRAMING = heroFraming as Record<string, { base: Frame; md: Frame; lg?: Frame } | undefined>;
+const PLAIN: Frame = { zoom: 1, pan: 50, y: 50 };
+
+const frameOf = (src: string) => {
+  const { base, md, lg = md } = FRAMING[src] ?? { base: PLAIN, md: PLAIN };
+  const each = <T,>(f: (frame: Frame) => T) => ({ base: f(base), md: f(md), lg: f(lg) });
+  const vw = (f: Frame) => `${Math.round(f.zoom * 100)}vw`;
+  return {
+    // Kept in step with heroSizes in scripts/prerender-photos.mjs.
+    sizes: `(min-width: 62em) ${vw(lg)}, (min-width: 48em) ${vw(md)}, ${vw(base)}`,
+    w: each((f) => `${f.zoom * 100}%`),
+    left: each((f) => `${-(f.zoom - 1) * f.pan}%`),
+    objectPosition: each((f) => `${f.pan}% ${f.y}%`),
+  };
+};
+
+/** The photograph itself, so a band further down a page matches the opening. */
+export const HERO_MIN_H = {
+  base: `max(270px, calc(40.5vh - ${SITE_HEADER_H}px))`,
+  md: `max(330px, calc(47.7vh - ${SITE_HEADER_H}px))`,
+};
+
 const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', back, children }: PhotoHeroProps) => (
   <Box bg="white" pt={`${SITE_HEADER_H}px`}>
     <Flex
       position="relative"
       // A minimum, with the words in flow: where they do not fit (a 320px
       // phone), the photograph grows instead of clipping them.
-      minH={{ base: 'max(400px, 60vh)', md: 'max(460px, 66vh)' }}
+      minH={HERO_MIN_H}
       overflow="hidden"
       bg="#2b2520"
-      align="flex-end"
+      align="center"
+      justify={align === 'center' ? 'center' : 'flex-start'}
     >
       {photos.map((photo) => (
         <Image
           key={photo.src}
           src={pageHeroFallback(photo.src)}
           srcSet={pageHeroSrcSet(photo.src)}
-          sizes="100vw"
           alt={photo.alt}
           display={photo.display}
           position="absolute"
-          inset={0}
-          w="100%"
+          top={0}
           h="100%"
+          maxW="none"
           objectFit="cover"
-          objectPosition={photo.position ?? 'center'}
+          {...frameOf(photo.src)}
           fetchPriority="high"
           // It eases back by a few percent as the page opens, then is still.
           sx={{
@@ -80,33 +102,19 @@ const PhotoHero = ({ photos, eyebrow, title, lead, titleMaxW, align = 'center', 
           }}
         />
       ))}
-      <Box position="absolute" inset={0} bg={FOOT_SHADE} pointerEvents="none" />
-      {align === 'left' && (
-        <Box
-          position="absolute"
-          inset={0}
-          bg="linear-gradient(90deg, rgba(12,9,5,0.5) 0%, rgba(12,9,5,0.28) 34%, rgba(12,9,5,0) 62%)"
-          pointerEvents="none"
-        />
-      )}
       {back && (
         <Box position="absolute" left={{ base: 4, md: 8, lg: 12 }} top={{ base: 3, md: 5 }} zIndex={2}>
           {back}
         </Box>
       )}
-      <Box
-        position="relative"
-        w="100%"
-        px={{ base: 6, md: align === 'left' ? '7vw' : 12 }}
-        pt={{ base: 20, md: 24 }}
-        pb={{ base: 9, md: 14 }}
-        textShadow={FOOT_TEXT_SHADOW}
-      >
+      <Box position="relative" px={{ base: 6, md: align === 'left' ? '7vw' : 12 }} py={{ base: back ? 14 : 10, md: 12 }} maxW="100%">
         {/* `immediate`: it fades in on arrival, not on scroll. */}
-        <Reveal immediate from={{ opacity: 0, y: 16 }} duration={0.8}>
-          <PageHeader onDark align={align} eyebrow={eyebrow} title={title} lead={lead} titleMaxW={titleMaxW}>
-            {children}
-          </PageHeader>
+        <Reveal immediate from={{ opacity: 0 }} duration={1}>
+          <FocusShade align={align}>
+            <PageHeader onDark align={align} eyebrow={eyebrow} title={title} lead={lead} titleMaxW={titleMaxW}>
+              {children}
+            </PageHeader>
+          </FocusShade>
         </Reveal>
       </Box>
     </Flex>

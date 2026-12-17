@@ -2,14 +2,16 @@ import {
   Box, VStack, HStack, Text, Flex, Image, SimpleGrid, Grid, GridItem, Icon,
   useBreakpointValue, useMediaQuery,
 } from '@chakra-ui/react';
-import FaChevronDown from '../icons/fa/FaChevronDown';
 import FaArrowRight from '../icons/fa/FaArrowRight';
 import { Helmet } from 'react-helmet-async';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import CTAButton from '../components/ui/CTAButton';
-import PhotoHero from '../components/ui/PhotoHero';
+import PhotoHero, { HERO_MIN_H } from '../components/ui/PhotoHero';
 import PhotoReel from '../components/ui/PhotoReel';
+import FocusShade from '../components/ui/FocusShade';
+import WeddingPlanner from '../components/WeddingPlanner';
+import WeddingFaq from '../components/WeddingFaq';
 import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
 import {
   SlideIndexRail,
@@ -671,6 +673,19 @@ const Weddings = () => {
   // The big top hero stays FIXED: the curated local photo, served from
   // /assets. The five admin pinned slots are positional:
   const pkgPin = (i: number): PinnedPhoto | null => pinned[i] ?? null;
+  // A package's photograph travels with the click, so the contact page can show
+  // the very image they tapped. In history state, NOT a query parameter:
+  // ?photo= is editable by anyone, and an arbitrary URL in an <img src> on a
+  // page wearing Vero's branding is an injection. State does not survive a
+  // cold link, so the contact page keeps its own fallback.
+  const photoFor = (packageName: string) => {
+    const i = weddingData.packages.findIndex((p) => p.name === packageName);
+    const pin = pkgPin(i);
+    return {
+      packagePhoto: pin?.fullUrl ?? photoUrl(FEATURED[i + 1].id),
+      packageFocus: pin?.focus ?? 'center',
+    };
+  };
   const faqPin = pinned[3] ?? null;
   const ctaPin = pinned[4] ?? null;
 
@@ -716,13 +731,11 @@ const Weddings = () => {
           {
             src: MOBILE_HERO,
             alt: 'Wedding couple exchanging vows by the ocean.',
-            position: 'center 35%',
             display: { base: 'block', lg: 'none' },
           },
           {
             src: DESKTOP_HERO,
             alt: 'Bride and groom kissing on a pier at sunset, her veil lifting in the wind.',
-            position: 'center 52%',
             display: { base: 'none', lg: 'block' },
           },
         ]}
@@ -812,24 +825,13 @@ const Weddings = () => {
             {weddingData.packages.map((pkg, i) => {
               const pin = pkgPin(i);
               const fallback = FEATURED[i + 1];
-              // The photograph travels with the click. This page has already
-              // resolved it, admin pin or curated fallback, so the contact
-              // page's package plate can show the very image they tapped
-              // instead of re-deriving the rule or refetching this page's
-              // whole payload for one background.
-              //
-              // In history state, NOT a query parameter: ?photo= is editable
-              // by anyone, and an arbitrary URL dropped into an <img src> on a
-              // page wearing Vero's branding is an injection. State cannot be
-              // forged by a shared link. It also does not survive a refresh or
-              // a cold link, so the contact page keeps its own fallback.
-              const packagePhoto = pin?.fullUrl ?? photoUrl(fallback.id);
+              const { packagePhoto, packageFocus } = photoFor(pkg.name);
               return (
                 <Flex
                   key={pkg.name}
                   as={RouterLink}
                   to={`/contact?package=${encodeURIComponent(pkg.name)}`}
-                  state={{ packagePhoto, packageFocus: pin?.focus ?? 'center' }}
+                  state={{ packagePhoto, packageFocus }}
                   data-group
                   direction="column"
                   position="relative"
@@ -916,42 +918,9 @@ const Weddings = () => {
             })}
           </SimpleGrid>
 
-          {/* Footnotes, deliberately not card-shaped: these are asides to
-              the tiers, not options you click. */}
-          <Box maxW="720px" mx="auto" mt={{ base: 10, md: 12 }} pt={{ base: 6, md: 8 }} borderTop="1px solid" borderColor="brand.accentBorder">
-            <VStack spacing={4} align="stretch">
-              {weddingData.addOns.map((a) => (
-                <Text key={a.name} textStyle="bodyCopy" color="gray.600" textAlign="center">
-                  <Box as="span" textStyle="eyebrow" color="gray.700" mr={2}>
-                    {a.name}.
-                  </Box>
-                  {a.detail}
-                </Text>
-              ))}
-              {/* Directly under the prices it qualifies, in the same footnote
-                  treatment, so nobody reads "from $900" and is surprised by
-                  the 6% on their contract. */}
-              <Text textStyle="bodyCopy" color="gray.600" textAlign="center">
-                <Box as="span" textStyle="eyebrow" color="gray.700" mr={2}>
-                  Sales tax.
-                </Box>
-                {weddingData.salesTax}
-              </Text>
-            </VStack>
+          <Box mt={{ base: 10, md: 16 }}>
+            <WeddingPlanner photoFor={photoFor} />
           </Box>
-
-          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 8, md: 12 }} mt={{ base: 12, md: 16 }}>
-            <VStack align="flex-start" spacing={3} bg="rgba(255,255,255,0.82)" p={{ base: 4, md: 6 }} borderRadius="sm">
-              <Text textStyle="eyebrow">Travel</Text>
-              <Box w="28px" h="1px" bg="brand.accent" />
-              <Text textStyle="bodyCopy">{weddingData.travel}</Text>
-            </VStack>
-            <VStack align="flex-start" spacing={3} bg="rgba(255,255,255,0.82)" p={{ base: 4, md: 6 }} borderRadius="sm">
-              <Text textStyle="eyebrow">Booking your date</Text>
-              <Box w="28px" h="1px" bg="brand.accent" />
-              <Text textStyle="bodyCopy">{weddingData.booking}</Text>
-            </VStack>
-          </SimpleGrid>
         </Box>
       </Box>
 
@@ -1336,11 +1305,7 @@ const Weddings = () => {
               </CTAButton>
             </Flex>
           </Box>
-          <Box borderTop="1px solid" borderColor="brand.accentBorder">
-            {weddingData.faq.map((f, i) => (
-              <FaqItem key={f.q} q={f.q} a={f.a} index={i} />
-            ))}
-          </Box>
+          <WeddingFaq items={weddingData.faq} />
         </Grid>
       </Box>
 
@@ -1595,48 +1560,35 @@ const Weddings = () => {
         </Flex>
       </Box>
 
-      {/* ─── CTA: the invitation, on her photograph. ─── */}
+      {/* ─── CTA: the invitation, on her photograph, the same size as the
+          page's opening. ─── */}
       <Flex
         ref={ctaRef}
         position="relative"
-        align="flex-end"
+        align="center"
         justify="center"
-        minH={ctaPin ? { base: '560px', md: 'max(560px, 78vh)' } : undefined}
+        minH={ctaPin ? HERO_MIN_H : undefined}
         overflow="hidden"
         bg={ctaPin ? '#2b2520' : 'brand.surface'}
       >
         {ctaPin && (
-          <>
-            <Image
-              src={ctaPin.fullUrl}
-              alt=""
-              position="absolute"
-              inset={0}
-              w="100%"
-              h="100%"
-              objectFit="cover"
-              objectPosition={ctaPin.focus}
-              transform={`scale(${ctaPin.zoom ?? 1})`}
-              transformOrigin={ctaPin.focus}
-              loading="lazy"
-            />
-            <Box position="absolute" inset={0} bg={FOOT_SHADE} />
-          </>
+          <Image
+            src={ctaPin.fullUrl}
+            alt=""
+            position="absolute"
+            inset={0}
+            w="100%"
+            h="100%"
+            objectFit="cover"
+            objectPosition={ctaPin.focus}
+            transform={`scale(${ctaPin.zoom ?? 1})`}
+            transformOrigin={ctaPin.focus}
+            loading="lazy"
+          />
         )}
-        <Box position="relative" py={{ base: 14, md: 20 }} px={{ base: 8, md: 12 }} textShadow={ctaPin ? FOOT_TEXT_SHADOW : undefined}>
+        <Box position="relative" py={ctaPin ? { base: 10, md: 12 } : { base: 14, md: 20 }} px={{ base: 8, md: 12 }}>
           <Reveal shown={ctaShown} from={{ opacity: 0, y: 20 }} duration={0.7}>
-            <VStack spacing={6} textAlign="center" maxW="560px">
-              <Text as="h2" textStyle="contentTitle" color={ctaPin ? 'white' : undefined}>
-                Tell me about your day
-              </Text>
-              <Text textStyle="bodyLead" color={ctaPin ? 'whiteAlpha.900' : undefined}>
-                Where you're getting married, roughly when, and how much of it you'd like
-                photographed. That's enough for me to come back with a recommendation.
-              </Text>
-              <CTAButton to="/contact" variant="solid" size="lg">
-                Request a quote
-              </CTAButton>
-            </VStack>
+            {ctaPin ? <FocusShade>{invitation(true)}</FocusShade> : invitation(false)}
           </Reveal>
         </Box>
       </Flex>
@@ -1644,73 +1596,20 @@ const Weddings = () => {
   );
 };
 
-/**
- * One FAQ disclosure. NOT Chakra's Accordion: that renders framer's full
- * `motion` component internally, and the public bundle runs LazyMotion in
- * strict mode (perf work), which throws on it by design. A CSS
- * grid-template-rows transition gives the same open/close animation with
- * zero motion machinery.
- */
-function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Box borderBottom="1px solid" borderColor="brand.accentBorder">
-      <Flex
-        as="button"
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        w="100%"
-        align="center"
-        justify="space-between"
-        gap={4}
-        py={4}
-        px={1}
-        textAlign="left"
-        _hover={{ bg: 'blackAlpha.50' }}
-        sx={{ WebkitTapHighlightColor: 'transparent' }}
-      >
-        <HStack spacing={4} align="baseline">
-          <Text
-            fontFamily="heading"
-            fontWeight="300"
-            fontSize="sm"
-            color="brand.accent"
-            minW="24px"
-          >
-            {String(index + 1).padStart(2, '0')}
-          </Text>
-          <Text textStyle="cardTitle" fontSize={{ base: 'sm', md: 'md' }}>
-            {q}
-          </Text>
-        </HStack>
-        <Icon
-          as={FaChevronDown}
-          boxSize={3}
-          color="brand.accent"
-          transform={open ? 'rotate(180deg)' : undefined}
-          transition="transform 0.2s ease"
-          flexShrink={0}
-        />
-      </Flex>
-      <Box display="grid" gridTemplateRows={open ? '1fr' : '0fr'} transition="grid-template-rows 0.25s ease">
-        <Box overflow="hidden">
-          <Text
-            textStyle="bodyCopy"
-            color="gray.600"
-            pl={{ base: 1, md: '44px' }}
-            pr={1}
-            pb={open ? 5 : 0}
-            transition="padding 0.25s ease"
-          >
-            {a}
-          </Text>
-        </Box>
-      </Box>
-    </Box>
-  );
-}
-
+const invitation = (onPhoto: boolean) => (
+  <VStack spacing={5} textAlign="center" maxW="560px">
+    <Text as="h2" textStyle="contentTitle" color={onPhoto ? 'white' : undefined}>
+      Tell me about your day
+    </Text>
+    <Text textStyle="bodyLead" color={onPhoto ? 'white' : undefined}>
+      Where you're getting married, roughly when, and how much of it you'd like
+      photographed. That's enough for me to come back with a recommendation.
+    </Text>
+    <CTAButton to="/contact" variant="solid" size="lg">
+      Request a quote
+    </CTAButton>
+  </VStack>
+);
 
 const MOBILE_HERO = '/assets/photos/weddings/ocean-vows-ceremony.webp';
 const DESKTOP_HERO = '/assets/photos/site/weddings-hero.webp';

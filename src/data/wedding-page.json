@@ -42,6 +42,11 @@
       ]
     }
   ],
+  "rates": {
+    "extraHour": 200,
+    "secondPhotographer": { "Wedding Day": 400, "Full Wedding Day": 500 },
+    "salesTax": 0.06
+  },
   "addOns": [
     {
       "name": "More hours",

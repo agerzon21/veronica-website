@@ -1,9 +1,9 @@
 import {
   Box, HStack,
-  VStack, Text, Icon, Flex, Spinner, Image, SimpleGrid, Grid, GridItem, useToast,
+  VStack, Text, Icon, Flex, Spinner, Image, SimpleGrid, Grid, useToast,
 } from '@chakra-ui/react';
 import { Helmet } from 'react-helmet-async';
-import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import FaArrowLeft from '../icons/fa/FaArrowLeft';
 import FaArrowRight from '../icons/fa/FaArrowRight';
@@ -13,7 +13,12 @@ import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaShareAlt from '../icons/fa/FaShareAlt';
 import FaTimes from '../icons/fa/FaTimes';
 import ReactMarkdown from 'react-markdown';
-import PageHeader from '../components/ui/PageHeader';
+import JustifiedPhotos from '../components/ui/JustifiedPhotos';
+import Reveal from '../components/ui/Reveal';
+import { FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
+import { SITE_HEADER_H } from '../components/siteHeader';
+import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
+import { useAspects } from '../utils/justify';
 import CTAButton from '../components/ui/CTAButton';
 import { useSmartBack } from '../components/ui/useSmartBack';
 // The VP reading-progress coin. It lives in components/ now because the
@@ -36,11 +41,12 @@ import { partWord } from '../utils/seriesWords';
  * Cover is used for og:image so link previews on Instagram / Facebook /
  * iMessage render correctly.
  *
- * LAYOUT: the page column is `content` (1000px). Prose, back link,
- * header, markdown body, tags, share, nav, is constrained to
- * `contentNarrow` (720px) inside it so the reading measure is the
- * site's, while the cover and the photo grid run the full column. The
- * photographs are the point; they get the extra width, not the padding.
+ * LAYOUT: the post opens on a full-width row of its photographs with the title
+ * on them, then runs as chapters, one per heading: the words on one side and
+ * that chapter's photographs on the other, swapping sides as it goes, whichever
+ * is shorter staying in view beside the longer. It ends on a wall of the rest.
+ * A session can have 8 photographs or 31, so nothing here assumes a number:
+ * utils/justify lays out whatever there is, at its own shape.
  */
 
 interface Photo {
@@ -48,6 +54,8 @@ interface Photo {
   fullUrl: string;
   alt: string;
   caption?: string;
+  width?: number | null;
+  height?: number | null;
 }
 
 interface PostFull {
@@ -77,77 +85,62 @@ interface SiblingSummary {
   cover_image_alt?: string | null;
 }
 
-/**
- * Split the markdown body into short chunks so photo bands can be woven
- * between them. Chunk sizes cycle one paragraph, then two, the first
- * photograph arrives after a single paragraph and the page keeps
- * alternating instead of front-loading the words. Headings never end a
- * chunk; they stay attached to the paragraph that follows, so a band
- * can't separate a section title from its first sentence.
- */
-function chunkMarkdown(md: string): string[] {
-  const blocks = md.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
-  const chunks: string[] = [];
-  let current: string[] = [];
-  let paragraphs = 0;
-  let target = 1;
-  for (const block of blocks) {
-    current.push(block);
-    if (!/^#{1,6}\s/.test(block)) paragraphs++;
-    if (paragraphs >= target) {
-      chunks.push(current.join('\n\n'));
-      current = [];
-      paragraphs = 0;
-      target = target === 1 ? 2 : 1;
-    }
-  }
-  if (current.length) chunks.push(current.join('\n\n'));
-  return chunks;
-}
-
-type BandVariant = 'fullbleed' | 'trio' | 'duo' | 'stagger';
-const BAND_NEED: Record<BandVariant, number> = {
-  fullbleed: 1,
-  trio: 3,
-  duo: 2,
-  stagger: 2,
-};
-
-interface BandPlan {
-  /** Index into the post's photos array where this band starts. */
+interface Chapter {
+  md: string;
+  /** This chapter's photographs, as a range of the post's. */
   start: number;
   count: number;
-  variant: BandVariant;
 }
 
 /**
- * Decide which photos get woven into the text and which stay for the
- * closing mosaic. Deliberately deterministic (no randomness, this runs
- * on every render): bands cycle fullbleed → trio → stagger → duo, most
- * of the photo set gets woven, and a fixed reserve keeps the ending a
- * proper wall of photographs. When the remaining budget can't afford the
- * cycle's next shape it downgrades (trio → stagger → fullbleed) rather
- * than stopping early.
+ * Splits a post into chapters at its headings, and shares the photographs out
+ * between them, keeping some back for the closing wall.
+ *
+ * Where a post has more headings than it can give two photographs each, the
+ * neighbouring ones are joined, so no chapter is left as words beside nothing.
+ * A post with no headings is split every few paragraphs instead.
  */
-function planBands(chunkCount: number, photoCount: number): BandPlan[] {
-  const slots = Math.max(0, chunkCount - 1);
-  if (slots === 0 || photoCount === 0) return [];
-  const reserve =
-    photoCount >= 12 ? 6 : photoCount >= 8 ? 4 : photoCount >= 5 ? 3 : photoCount;
-  let budget = photoCount - reserve;
-  const cycle: BandVariant[] = ['fullbleed', 'trio', 'stagger', 'duo'];
-  const plans: BandPlan[] = [];
+function planChapters(md: string, photoCount: number): { chapters: Chapter[]; wallStart: number } {
+  const blocks = md.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const hasHeadings = blocks.some((b) => /^#{1,6}\s/.test(b));
+  const sections: string[][] = [];
+  blocks.forEach((block, i) => {
+    const opens = hasHeadings ? /^#{1,6}\s/.test(block) : i % 3 === 0;
+    // A heading straight after a heading belongs with it.
+    const last = sections[sections.length - 1];
+    const onlyHeadings = last?.every((b) => /^#{1,6}\s/.test(b));
+    if (!last || (opens && !onlyHeadings)) sections.push([block]);
+    else last.push(block);
+  });
+
+  const reserve = photoCount >= 12 ? Math.min(9, Math.round(photoCount * 0.28)) : photoCount >= 7 ? 3 : 0;
+  const toShare = photoCount - reserve;
+  const groups = Math.min(sections.length, Math.max(1, Math.floor(toShare / 2)));
+
+  // Join neighbours evenly by length, so a long chapter is not joined to another.
+  const words = sections.map((x) => x.join(' ').split(/\s+/).length);
+  const total = words.reduce((n, w) => n + w, 0);
+  const joined: string[][] = [];
+  let done = 0;
+  sections.forEach((section, i) => {
+    const left = sections.length - i;
+    const open = joined.length;
+    const due = open === 0 || (done / total) * groups >= open || left <= groups - open;
+    if (due && open < groups) joined.push([...section]);
+    else joined[open - 1].push(...section);
+    done += words[i];
+  });
+
+  const each = Math.floor(toShare / Math.max(1, joined.length));
+  let extra = toShare - each * joined.length;
   let start = 0;
-  for (let slot = 0; slot < slots && budget > 0; slot++) {
-    let variant = cycle[plans.length % cycle.length];
-    if (budget < BAND_NEED[variant]) {
-      variant = budget >= 2 ? 'stagger' : 'fullbleed';
-    }
-    plans.push({ start, count: BAND_NEED[variant], variant });
-    start += BAND_NEED[variant];
-    budget -= BAND_NEED[variant];
-  }
-  return plans;
+  const chapters = joined.map((section) => {
+    const count = each + (extra-- > 0 ? 1 : 0);
+    const chapter = { md: section.join('\n\n'), start, count };
+    start += count;
+    return chapter;
+  });
+  return { chapters, wallStart: start };
 }
 
 const JournalPost = ({ slug }: { slug: string }) => {
@@ -170,13 +163,9 @@ const JournalPost = ({ slug }: { slug: string }) => {
   const articleRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
 
-  const chunks = useMemo(
-    () => (post?.body_markdown ? chunkMarkdown(post.body_markdown) : []),
-    [post?.body_markdown],
-  );
-  const bands = useMemo(
-    () => planBands(chunks.length, post?.photos.length ?? 0),
-    [chunks.length, post?.photos.length],
+  const { chapters, wallStart } = useMemo(
+    () => planChapters(post?.body_markdown ?? '', post?.photos.length ?? 0),
+    [post?.body_markdown, post?.photos.length],
   );
 
   /**
@@ -386,118 +375,90 @@ const JournalPost = ({ slug }: { slug: string }) => {
 
       <ReadingProgress articleRef={articleRef} />
 
-      {/* overflowX clip: the fullbleed bands run w=100vw out of the centered
-          column, and 100vw includes the scrollbar, without the clip that's
-          a few px of horizontal scroll on every post. */}
-      <Box ref={articleRef} bg="white" minH="100vh" layerStyle="pageTop" pb={{ base: '3.5rem', md: '6rem' }} overflowX="clip">
-        <Box maxW="content" mx="auto" px={{ base: 4, md: 6 }}>
-          {/* Back link + header, held to the reading measure */}
-          <Box maxW="contentNarrow" mx="auto">
-            <Box mb={{ base: 6, md: 8 }}>
-              <BackToJournalLink back={back} />
-            </Box>
-
-            <Box mb={{ base: 8, md: 12 }}>
-              <HStack spacing={3} mb={{ base: 4, md: 5 }}>
-                <Text textStyle="metaCaption">{dateLabel}</Text>
-                {post.session_type && (
-                  <>
-                    <Box w="4px" h="4px" borderRadius="full" bg="brand.accent" />
-                    <Text textStyle="metaCaption">{post.session_type}</Text>
-                  </>
-                )}
-                {/* The chapter marker. Sits AFTER the type rather than
-                    replacing it, because "wedding" is still what this is and a
-                    reader filtering by type should not find it renamed. */}
-                {post.series_part != null && (post.series?.length ?? 0) > 1 && (
-                  <>
-                    <Box w="4px" h="4px" borderRadius="full" bg="brand.accent" />
-                    {/* Clickable: it names a story that has other parts, and
-                        the list of them is at the foot of the page. The dotted
-                        rule is there so it reads as something you can press
-                        before anyone hovers it, since an interactive line that
-                        looks exactly like the static one beside it never gets
-                        pressed. */}
-                    <Text
-                      as="button"
-                      type="button"
-                      onClick={scrollToSeries}
-                      textStyle="metaCaption"
-                      color="brand.accent"
-                      cursor="pointer"
-                      borderBottom="1px dotted"
-                      borderColor="brand.accentBorder"
-                      pb="1px"
-                      transition="border-color 0.15s"
-                      _hover={{ borderBottomStyle: 'solid', borderColor: 'brand.accent' }}
-                      _focusVisible={{
-                        outline: '2px solid',
-                        outlineColor: 'brand.accent',
-                        outlineOffset: '3px',
-                        borderColor: 'transparent',
-                      }}
-                      aria-label={`Part ${partWord(post.series_part)} of ${partWord(post.series!.length)}. See every part of this story.`}
-                    >
-                      {`Part ${partWord(post.series_part)} of ${partWord(post.series!.length)}`}
-                    </Text>
-                  </>
-                )}
-              </HStack>
-              <PageHeader
-                title={post.title}
-                lead={post.excerpt || undefined}
-                align="left"
-                size="content"
-              />
-            </Box>
-          </Box>
-
-          {/* Cover image, runs the full page column. fullUrl (w2000), not
-              the w800 thumb: this is the largest image on the page, and the
-              thumb rendered blurry at column width on retina. Natural aspect
-              ratio, no fixed-height crop, a 580px objectFit=cover window
-              was decapitating every landscape cover. The grid tiles keep
-              their thumbs and crops; they display small. */}
-          {coverPhoto && (
-            <Box mb={{ base: 8, md: 12 }}>
-              <Image
-                src={coverPhoto.fullUrl}
-                alt={coverPhoto.alt}
-                w="100%"
-                h="auto"
-                borderRadius="sm"
-              />
-            </Box>
-          )}
-
-          {/* Body, text woven with photo bands. Chunks keep the reading
-              measure; bands run the full column. Same rule as the cover:
-              the photographs get the width, the words get the measure. */}
-          {chunks.map((chunk, i) => (
-            <Fragment key={i}>
-              <Box
-                className="journal-body"
-                maxW="contentNarrow"
-                mx="auto"
-                mb={{ base: 8, md: 12 }}
-                sx={i === 0 ? DROP_CAP_SX : undefined}
-              >
-                <ReactMarkdown components={mdComponents}>{chunk}</ReactMarkdown>
-              </Box>
-              {bands[i] && (
-                <PhotoBand photos={post.photos} plan={bands[i]} onOpen={setLightboxIdx} />
+      <Box ref={articleRef} bg="white" minH="100vh" pb={{ base: '3.5rem', md: '6rem' }} overflowX="clip">
+        <Opening
+          cover={coverPhoto}
+          others={post.photos}
+          back={back}
+          title={post.title}
+          meta={
+            <HStack spacing={3} justify="center" flexWrap="wrap">
+              <Text textStyle="eyebrow" color="white">{dateLabel}</Text>
+              {post.session_type && (
+                <>
+                  <Box w="4px" h="4px" borderRadius="full" bg="brand.accent" />
+                  <Text textStyle="eyebrow" color="white">{post.session_type === 'article' ? 'Advice' : post.session_type}</Text>
+                </>
               )}
-            </Fragment>
-          ))}
+              {/* The chapter marker. It names a story that has other parts, and
+                  the list of them is at the foot of the page, so it is a
+                  button, with a dotted rule so it reads as one before anyone
+                  hovers it. */}
+              {post.series_part != null && (post.series?.length ?? 0) > 1 && (
+                <>
+                  <Box w="4px" h="4px" borderRadius="full" bg="brand.accent" />
+                  <Text
+                    as="button"
+                    type="button"
+                    onClick={scrollToSeries}
+                    textStyle="eyebrow"
+                    color="white"
+                    cursor="pointer"
+                    borderBottom="1px dotted"
+                    borderColor="whiteAlpha.800"
+                    pb="4px"
+                    _hover={{ borderBottomStyle: 'solid' }}
+                    _focusVisible={{ outline: '2px solid white', outlineOffset: '3px' }}
+                    aria-label={`Part ${partWord(post.series_part)} of ${partWord(post.series!.length)}. See every part of this story.`}
+                  >
+                    {`Part ${partWord(post.series_part)} of ${partWord(post.series!.length)}`}
+                  </Text>
+                </>
+              )}
+            </HStack>
+          }
+        />
 
-          {/* Closing grid, every photo the bands didn't use */}
-          {post.photos.length > bandPhotoCount(bands) && (
-            <PhotoGrid
-              photos={post.photos.slice(bandPhotoCount(bands))}
-              onOpen={(i) => setLightboxIdx(i + bandPhotoCount(bands))}
+        {post.excerpt && (
+          <Box px={{ base: 7, md: 12 }} pt={{ base: 12, md: 20 }} pb={{ base: 4, md: 8 }}>
+            <Text
+              fontFamily="heading"
+              fontWeight="300"
+              fontSize="statement"
+              lineHeight="1.5"
+              color="gray.800"
+              textAlign="center"
+              maxW="34ch"
+              mx="auto"
+              sx={{ textWrap: 'balance' }}
+            >
+              {post.excerpt}
+            </Text>
+          </Box>
+        )}
+
+        {chapters.map((chapter, i) => (
+          <ChapterSpread
+            key={i}
+            index={i}
+            md={chapter.md}
+            photos={post.photos.slice(chapter.start, chapter.start + chapter.count)}
+            onOpen={(n) => setLightboxIdx(chapter.start + n)}
+          />
+        ))}
+
+        {/* The closing wall: every photograph the chapters did not use. */}
+        {post.photos.length > wallStart && (
+          <Box mt={{ base: 10, md: 20 }}>
+            <JustifiedPhotos
+              photos={post.photos.slice(wallStart)}
+              target={{ base: 1.35, lg: 3 }}
+              onOpen={(n) => setLightboxIdx(wallStart + n)}
             />
-          )}
+          </Box>
+        )}
 
+        <Box maxW="content" mx="auto" px={{ base: 4, md: 6 }}>
           {/* Footer block, back to the reading measure */}
           <Box maxW="contentNarrow" mx="auto">
             {/* Tags footer */}
@@ -578,9 +539,184 @@ const JournalPost = ({ slug }: { slug: string }) => {
   );
 };
 
-/** Total photos consumed by the woven bands (the closing grid starts after them). */
-function bandPhotoCount(bands: BandPlan[]): number {
-  return bands.reduce((n, b) => n + b.count, 0);
+/**
+ * The post's opening: its cover in the middle at full height with its other
+ * photographs either side, running off both edges, and the title on them.
+ *
+ * A single upright cover stretched across a wide screen shows a strip of
+ * somebody's face; this shows all of it. The words sit at the foot, under the
+ * faces, on a patch of shade no wider than they are.
+ */
+function Opening({
+  cover,
+  others,
+  back,
+  title,
+  meta,
+}: {
+  cover: Photo | null;
+  others: Photo[];
+  back: { to: string; label: string };
+  title: string;
+  meta: React.ReactNode;
+}) {
+  // From the end of the set, so the chapters do not open on a repeat.
+  const flank = others.slice(-6);
+  const half = Math.ceil(flank.length / 2);
+  const row = cover ? [...flank.slice(0, half), cover, ...flank.slice(half)] : flank;
+  const { aspects, learn } = useAspects(row);
+
+  return (
+    <Box pt={`${SITE_HEADER_H}px`}>
+      <Flex
+        position="relative"
+        align="flex-end"
+        justify="center"
+        minH={{ base: 'max(440px, 64svh)', md: 'max(480px, 70vh)' }}
+        overflow="hidden"
+        bg="#2b2520"
+      >
+        <Flex
+          position="absolute"
+          top={0}
+          bottom={0}
+          left="50%"
+          transform="translateX(-50%)"
+          gap="4px"
+          w="max-content"
+          minW="100%"
+          // The cover stays in the middle even when the sides are uneven.
+          justify="center"
+        >
+          {row.map((photo, i) => (
+            <Box key={photo.url} flex={photo === cover ? '1 0 auto' : 'none'} h="100%" aspectRatio={aspects[i]} overflow="hidden">
+              <Image
+                src={thumbAt(photo.url, 1200, true)}
+                srcSet={driveThumbSrcSet(photo.url, OPENING_WIDTHS, true)}
+                sizes={`${Math.round(72 * aspects[i])}vh`}
+                alt={photo === cover ? photo.alt : ''}
+                fetchPriority={photo === cover ? 'high' : 'low'}
+                w="100%"
+                h="100%"
+                objectFit="cover"
+                onLoad={(e) => learn(photo.url, e.currentTarget)}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.visibility = 'hidden';
+                }}
+              />
+            </Box>
+          ))}
+        </Flex>
+        <Box
+          position="absolute"
+          inset="22% 0 0"
+          bg="radial-gradient(62% 100% at 50% 100%, rgba(12,9,5,0.88) 0%, rgba(12,9,5,0.74) 36%, rgba(12,9,5,0.36) 66%, rgba(12,9,5,0) 100%)"
+          pointerEvents="none"
+        />
+        <Box
+          position="absolute"
+          left={0}
+          top={0}
+          w="300px"
+          h="130px"
+          bg="radial-gradient(100% 100% at 0% 0%, rgba(12,9,5,0.6) 0%, rgba(12,9,5,0.34) 48%, rgba(12,9,5,0) 100%)"
+          pointerEvents="none"
+        />
+        <Box position="absolute" left={{ base: 4, md: 8, lg: 12 }} top={{ base: 3, md: 5 }} zIndex={2}>
+          <BackToJournalLink back={back} onDark />
+        </Box>
+        <Box position="relative" px={{ base: 6, md: 12 }} pt={{ base: 24, md: 28 }} pb={{ base: 9, md: 12 }} textShadow={FOOT_TEXT_SHADOW} textAlign="center">
+          {meta}
+          <Box w="40px" h="1px" bg="brand.accent" mx="auto" mt={{ base: 4, md: 5 }} />
+          <Text as="h1" textStyle="contentTitle" color="white" maxW="24ch" mx="auto" mt={{ base: 4, md: 5 }} mb={0} sx={{ textWrap: 'balance' }}>
+            {title}
+          </Text>
+        </Box>
+      </Flex>
+    </Box>
+  );
+}
+
+const OPENING_WIDTHS = [600, 900, 1200, 1600, 2400, 3200];
+
+/**
+ * Where a sticky column stops. Normally just under the header; a column taller
+ * than the screen scrolls up until its END is in view and holds there, so a
+ * long chapter can always be read to the bottom.
+ */
+function useStickyTop(ref: React.RefObject<HTMLElement>) {
+  const [top, setTop] = useState<number>(SITE_HEADER_H);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setTop(Math.min(SITE_HEADER_H, window.innerHeight - el.offsetHeight));
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [ref]);
+  return `${top}px`;
+}
+
+/** One chapter: words one side, its photographs the other, out to the screen's edge. */
+function ChapterSpread({
+  index,
+  md,
+  photos,
+  onOpen,
+}: {
+  index: number;
+  md: string;
+  photos: Photo[];
+  onOpen: (n: number) => void;
+}) {
+  const words = useRef<HTMLDivElement>(null);
+  const pictures = useRef<HTMLDivElement>(null);
+  const wordsTop = useStickyTop(words);
+  const picturesTop = useStickyTop(pictures);
+  const flipped = index % 2 === 1;
+
+  const text = (
+    <Box className="journal-body" maxW="31rem" w="100%" mx="auto" sx={index === 0 ? DROP_CAP_SX : undefined}>
+      <Text as="div" aria-hidden="true" fontFamily="heading" fontWeight="300" fontSize="1.375rem" color="brand.accentText" lineHeight="1" sx={{ fontVariantNumeric: 'lining-nums' }}>
+        {index + 1}
+      </Text>
+      <Box w="40px" h="1px" bg="brand.accent" mt={3} mb={{ base: 5, md: 7 }} />
+      <ReactMarkdown components={mdComponents}>{md}</ReactMarkdown>
+    </Box>
+  );
+
+  if (photos.length === 0) return <Box px={{ base: 7, md: 12 }} pt={{ base: 12, md: 16 }}>{text}</Box>;
+
+  return (
+    <Grid
+      templateColumns={{ base: 'minmax(0, 1fr)', lg: flipped ? 'minmax(0, 60fr) minmax(0, 40fr)' : 'minmax(0, 40fr) minmax(0, 60fr)' }}
+      alignItems="start"
+      mt={{ base: 12, md: 20 }}
+      rowGap={8}
+    >
+      <Flex
+        ref={words}
+        direction="column"
+        justify="center"
+        order={{ base: 0, lg: flipped ? 1 : 0 }}
+        position={{ base: 'static', lg: 'sticky' }}
+        top={wordsTop}
+        minH={{ lg: `min(760px, calc(100vh - ${SITE_HEADER_H}px))` }}
+        px={{ base: 7, md: 12, xl: 16 }}
+        py={{ lg: 12 }}
+      >
+        <Reveal amount="some" from={{ opacity: 0, y: 24 }} duration={0.8}>{text}</Reveal>
+      </Flex>
+      <Box ref={pictures} order={{ base: 1, lg: flipped ? 0 : 1 }} position={{ base: 'static', lg: 'sticky' }} top={picturesTop}>
+        <JustifiedPhotos photos={photos} target={{ base: 1.35, lg: 1.5 }} share={0.6} onOpen={onOpen} />
+      </Box>
+    </Grid>
+  );
 }
 
 /**
@@ -588,14 +724,17 @@ function bandPhotoCount(bands: BandPlan[]): number {
  * These are stateless, keeping them inline meant a fresh object per
  * render for no benefit once the body split into multiple chunks.
  */
+/** Space above a heading, except one that opens its chapter. */
+const HEADING_GAP = { '&:not(:first-child)': { mt: 12 }, '.journal-body > div + &': { mt: 0 } } as const;
+
 const mdComponents = {
   h1: ({ children }: { children?: React.ReactNode }) => (
-    <Text as="h2" textStyle="sectionTitle" mt={10} mb={4}>
+    <Text as="h2" textStyle="sectionTitle" sx={HEADING_GAP} mb={4}>
       {children}
     </Text>
   ),
   h2: ({ children }: { children?: React.ReactNode }) => (
-    <Text as="h3" textStyle="cardTitle" mt={8} mb={3}>
+    <Text as="h2" textStyle="sectionTitle" sx={HEADING_GAP} mb={4}>
       {children}
     </Text>
   ),
@@ -672,192 +811,6 @@ const DROP_CAP_SX = {
     color: 'gray.800',
   },
 } as const;
-
-const BAND_TILE_SX = {
-  WebkitTapHighlightColor: 'transparent',
-  '& > img': { transition: 'transform 0.5s ease' },
-} as const;
-
-/**
- * One clickable photograph. `ratio` crops it to a fixed-shape tile;
- * `cover` fills whatever box the parent grid gives it (trio cells, where
- * the row heights come from the container). Neither → natural shape.
- * `full` requests the w2000 asset, for anything displayed wider than
- * about half the column.
- */
-function BandTile({
-  photo,
-  onClick,
-  ratio,
-  cover,
-  full,
-  ...boxProps
-}: {
-  photo: Photo;
-  onClick: () => void;
-  ratio?: number;
-  cover?: boolean;
-  full?: boolean;
-} & Record<string, unknown>) {
-  const cropped = cover || ratio !== undefined;
-  return (
-    <Box
-      as="button"
-      type="button"
-      onClick={onClick}
-      display="block"
-      w="100%"
-      h={cover ? '100%' : 'auto'}
-      p={0}
-      border="none"
-      bg="gray.100"
-      borderRadius="sm"
-      overflow="hidden"
-      cursor="zoom-in"
-      aspectRatio={ratio}
-      sx={BAND_TILE_SX}
-      _hover={{ '& > img': { transform: 'scale(1.03)' } }}
-      {...boxProps}
-    >
-      <Image
-        src={full || !cropped ? photo.fullUrl : photo.url}
-        alt={photo.alt}
-        w="100%"
-        h={cropped ? '100%' : 'auto'}
-        objectFit={cropped ? 'cover' : undefined}
-        display="block"
-        loading="lazy"
-      />
-    </Box>
-  );
-}
-
-/**
- * The edge-to-edge moment: one photograph breaking out of the column to
- * the full viewport width, uncropped. Orientation is only knowable once
- * the image loads, a portrait at 100vw would be one-and-a-half screens
- * tall, so portraits fall back to a centered column presentation
- * instead. Landscapes get the full bleed at their natural shape.
- */
-function FullBleedTile({ photo, onClick }: { photo: Photo; onClick: () => void }) {
-  const [isPortrait, setIsPortrait] = useState(false);
-  if (isPortrait) {
-    return (
-      <Box maxW="640px" mx="auto">
-        <BandTile photo={photo} onClick={onClick} full />
-      </Box>
-    );
-  }
-  return (
-    <Box w="100vw" ml="calc(50% - 50vw)">
-      <Box
-        as="button"
-        type="button"
-        onClick={onClick}
-        display="block"
-        w="100%"
-        p={0}
-        border="none"
-        bg="gray.100"
-        overflow="hidden"
-        cursor="zoom-in"
-        sx={BAND_TILE_SX}
-      >
-        <Image
-          src={photo.fullUrl}
-          alt={photo.alt}
-          w="100%"
-          h="auto"
-          display="block"
-          loading="lazy"
-          onLoad={(e) => {
-            const img = e.target as HTMLImageElement;
-            if (img.naturalWidth > 0 && img.naturalWidth / img.naturalHeight < 1.15) {
-              setIsPortrait(true);
-            }
-          }}
-        />
-      </Box>
-    </Box>
-  );
-}
-
-/**
- * One woven photo band. Four shapes cycle through the article:
- *   fullbleed, one landscape running edge-to-edge across the viewport
- *   trio, a collage: one tall feature with two squares beside it
- *   stagger, asymmetric pair, the narrower one dropped a beat lower
- *   duo, two portrait-cropped tiles side by side
- * Every tile opens the shared lightbox at its global index. Crops only
- * happen at tile sizes, photographs shown big keep their own shape.
- */
-function PhotoBand({
-  photos,
-  plan,
-  onOpen,
-}: {
-  photos: Photo[];
-  plan: BandPlan;
-  onOpen: (globalIdx: number) => void;
-}) {
-  const photo = (offset: number) => photos[plan.start + offset];
-  const open = (offset: number) => () => onOpen(plan.start + offset);
-
-  if (plan.variant === 'fullbleed') {
-    if (!photo(0)) return null;
-    return (
-      <Box mb={{ base: 8, md: 12 }}>
-        <FullBleedTile photo={photo(0)} onClick={open(0)} />
-      </Box>
-    );
-  }
-
-  if (plan.variant === 'trio') {
-    if (!photo(0) || !photo(1) || !photo(2)) return null;
-    return (
-      <Grid
-        templateColumns={{ base: '1fr 1fr', md: '2fr 1fr' }}
-        templateRows={{ md: '1fr 1fr' }}
-        gap={{ base: 3, md: 4 }}
-        mb={{ base: 8, md: 12 }}
-        aspectRatio={{ md: 3 / 2 }}
-      >
-        <GridItem colSpan={{ base: 2, md: 1 }} rowSpan={{ base: 1, md: 2 }}>
-          <BandTile photo={photo(0)} onClick={open(0)} cover full aspectRatio={{ base: 3 / 2, md: 'auto' }} />
-        </GridItem>
-        <GridItem>
-          <BandTile photo={photo(1)} onClick={open(1)} cover aspectRatio={{ base: 1, md: 'auto' }} />
-        </GridItem>
-        <GridItem>
-          <BandTile photo={photo(2)} onClick={open(2)} cover aspectRatio={{ base: 1, md: 'auto' }} />
-        </GridItem>
-      </Grid>
-    );
-  }
-
-  if (plan.variant === 'duo') {
-    if (!photo(0) || !photo(1)) return null;
-    return (
-      <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={{ base: 3, md: 4 }} mb={{ base: 8, md: 12 }}>
-        <BandTile photo={photo(0)} onClick={open(0)} ratio={4 / 5} />
-        <BandTile photo={photo(1)} onClick={open(1)} ratio={4 / 5} />
-      </SimpleGrid>
-    );
-  }
-
-  if (!photo(0) || !photo(1)) return null;
-  return (
-    <Grid
-      templateColumns={{ base: '1fr', sm: '3fr 2fr' }}
-      gap={{ base: 3, md: 4 }}
-      mb={{ base: 8, md: 12 }}
-      alignItems="start"
-    >
-      <BandTile photo={photo(0)} onClick={open(0)} ratio={3 / 4} />
-      <BandTile photo={photo(1)} onClick={open(1)} ratio={4 / 5} mt={{ base: 0, sm: 12 }} />
-    </Grid>
-  );
-}
 
 /** Where the top back link leads when nothing sent us here explicitly. */
 const DEFAULT_BACK = { to: '/journal', label: 'Back to the journal' };
@@ -991,7 +944,7 @@ function SeriesCompanion({
   );
 }
 
-function BackToJournalLink({ back = DEFAULT_BACK }: { back?: { to: string; label: string } }) {
+function BackToJournalLink({ back = DEFAULT_BACK, onDark }: { back?: { to: string; label: string }; onDark?: boolean }) {
   // Pushing `back.to` as a NEW entry landed the visitor at the top of the page
   // they came from and left the old entry stranded in history. A real back
   // step returns them to the exact spot instead. useSmartBack keeps the
@@ -1005,8 +958,10 @@ function BackToJournalLink({ back = DEFAULT_BACK }: { back?: { to: string; label
         display="inline-flex"
         spacing={2}
         textStyle="ctaLabel"
-        color="gray.500"
-        _hover={{ color: 'brand.accentText' }}
+        color={onDark ? 'white' : 'gray.600'}
+        py={2}
+        textShadow={onDark ? '0 1px 8px rgba(12,9,5,0.7)' : undefined}
+        _hover={{ color: onDark ? 'brand.accentSoft' : 'brand.accentText' }}
         transition="color 0.2s"
       >
         <Icon as={FaArrowLeft} boxSize={3} />
@@ -1056,7 +1011,7 @@ function SiblingNavCard({
       <Box
         data-group
         position="relative"
-        h={{ base: '110px', md: '150px' }}
+        h={{ base: '150px', md: '230px' }}
         borderRadius="sm"
         overflow="hidden"
         bg="brand.surface"
@@ -1071,7 +1026,7 @@ function SiblingNavCard({
             gradient-on-surface instead of a broken-image glyph. */}
         {sibling.cover_image_url && (
           <Image
-            src={sibling.cover_image_url}
+            src={thumbAt(sibling.cover_image_url, 1200, true)}
             alt=""
             position="absolute"
             inset={0}
@@ -1125,8 +1080,8 @@ function SiblingNavCard({
 }
 
 /**
- * Photo gallery grid + lightbox. Lightbox is a custom fixed-position
- * overlay (not a Chakra Modal) so:
+ * The photographs at full size. A custom fixed-position overlay (not a Chakra
+ * Modal) so:
  *   - Close button sits above the site nav header, not underneath it
  *   - We control the z-index precisely (2100 = above nav's 1500)
  *   - Prev/next chevrons + keyboard nav are wired in one place
@@ -1136,34 +1091,6 @@ function SiblingNavCard({
  * intentionally left out, this is a public showcase, not a gallery
  * where visitors need to take files with them.
  */
-function PhotoGrid({ photos, onOpen }: { photos: Photo[]; onOpen: (i: number) => void }) {
-  // Mosaic, not a uniform grid: every fifth photograph becomes a
-  // double-height feature spanning four of the six columns; the rest
-  // flow dense around it. Deterministic pattern, no measuring needed
-  // crops happen at tile size where they're invisible.
-  return (
-    <Grid
-      templateColumns={{ base: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' }}
-      autoRows={{ base: '34vw', md: '220px' }}
-      autoFlow="dense"
-      gap={{ base: 3, md: 4 }}
-    >
-      {photos.map((photo, i) => {
-        const feature = i % 5 === 0;
-        return (
-          <GridItem
-            key={i}
-            colSpan={feature ? { base: 2, md: 4 } : { base: 1, md: 2 }}
-            rowSpan={feature ? 2 : 1}
-          >
-            <BandTile photo={photo} onClick={() => onOpen(i)} cover full={feature} />
-          </GridItem>
-        );
-      })}
-    </Grid>
-  );
-}
-
 function Lightbox({
   photos,
   activeIdx,
@@ -1319,7 +1246,10 @@ function Lightbox({
         }}
       >
         <Image
+          key={photo.url}
           src={photo.fullUrl}
+          srcSet={driveThumbSrcSet(photo.url, [1200, 2000, 3200], true)}
+          sizes="(min-width: 62em) 85vw, 92vw"
           alt={photo.alt}
           maxH={{ base: '78vh', md: '85vh' }}
           maxW={{ base: '92vw', md: '85vw' }}

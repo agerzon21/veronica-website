@@ -122,6 +122,10 @@ const PAGE_HEROES = {
   // maternity one neither. Listing them here gives all four the same full
   // ladder rather than whatever their carousel membership happened to leave.
   '/assets/photos/portraits/shadow-play-portrait.webp': {},
+  // The page openings of Portraits and Family since 2026-12-17: both leave the
+  // middle of the picture free for the title.
+  '/assets/photos/portraits/woman-poppy-field-peaceful.webp': {},
+  '/assets/photos/family/large-family-beach-gathering.webp': {},
   '/assets/photos/weddings/newlyweds-running-sea.webp': {},
   '/assets/photos/family/elegant-family-studio-portrait-black.webp': {},
   '/assets/photos/maternity/couples-beach-baby-bump-moment.webp': {},

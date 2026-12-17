@@ -15,6 +15,14 @@
     "srcset": "/assets/hero/shadow-play-portrait-m1280.webp 1280w, /assets/hero/shadow-play-portrait-m.webp 1600w, /assets/hero/shadow-play-portrait-d1680.webp 1680w, /assets/hero/shadow-play-portrait-d1920.webp 1920w, /assets/hero/shadow-play-portrait-d2560.webp 2560w, /assets/hero/shadow-play-portrait-d2880.webp 2880w, /assets/photos/portraits/shadow-play-portrait.webp 3000w",
     "src": "/assets/hero/shadow-play-portrait-m.webp"
   },
+  "/assets/photos/portraits/woman-poppy-field-peaceful.webp": {
+    "srcset": "/assets/hero/woman-poppy-field-peaceful-m1280.webp 1280w, /assets/hero/woman-poppy-field-peaceful-m.webp 1600w, /assets/hero/woman-poppy-field-peaceful-d1680.webp 1680w, /assets/hero/woman-poppy-field-peaceful-d1920.webp 1920w, /assets/hero/woman-poppy-field-peaceful-d2560.webp 2560w, /assets/hero/woman-poppy-field-peaceful-d2880.webp 2880w, /assets/photos/portraits/woman-poppy-field-peaceful.webp 4500w",
+    "src": "/assets/hero/woman-poppy-field-peaceful-m.webp"
+  },
+  "/assets/photos/family/large-family-beach-gathering.webp": {
+    "srcset": "/assets/hero/large-family-beach-gathering-m1280.webp 1280w, /assets/hero/large-family-beach-gathering-m.webp 1600w, /assets/hero/large-family-beach-gathering-d1680.webp 1680w, /assets/hero/large-family-beach-gathering-d1920.webp 1920w, /assets/hero/large-family-beach-gathering-d2560.webp 2560w, /assets/hero/large-family-beach-gathering-d2880.webp 2880w, /assets/photos/family/large-family-beach-gathering.webp 3000w",
+    "src": "/assets/hero/large-family-beach-gathering-m.webp"
+  },
   "/assets/photos/weddings/newlyweds-running-sea.webp": {
     "srcset": "/assets/hero/newlyweds-running-sea-m1280.webp 1280w, /assets/hero/newlyweds-running-sea-m.webp 1600w, /assets/hero/newlyweds-running-sea-d1680.webp 1680w, /assets/hero/newlyweds-running-sea-d1920.webp 1920w, /assets/hero/newlyweds-running-sea-d2560.webp 2560w, /assets/hero/newlyweds-running-sea-d2880.webp 2880w, /assets/photos/weddings/newlyweds-running-sea.webp 3500w",
     "src": "/assets/hero/newlyweds-running-sea-m.webp"

@@ -60,6 +60,8 @@ const PageHeader = ({
   children,
 }: PageHeaderProps) => {
   const centred = align === 'center';
+  // On a phone's photograph there is room for the title and nothing above it.
+  const label = onDark ? { base: 'none', md: 'block' } : undefined;
   return (
     <VStack
       spacing={{ base: 4, md: 5 }}
@@ -70,6 +72,7 @@ const PageHeader = ({
       {eyebrow && (
         <Text
           textStyle="eyebrow"
+          display={label}
           // White, with the rule under it in gold: the light gold vanished on
           // any photograph with a bright sky or a pale wall behind it.
           color={onDark ? 'white' : undefined}
@@ -80,7 +83,7 @@ const PageHeader = ({
       )}
 
       {/* One width, one placement. Not a per-page decision any more. */}
-      <Box w="40px" h="1px" bg="brand.accent" />
+      {(eyebrow || !onDark) && <Box w="40px" h="1px" bg="brand.accent" display={label} />}
 
       <Text
         as={as}

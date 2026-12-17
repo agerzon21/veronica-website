@@ -442,7 +442,17 @@ const PHOTO_SRCSETS = JSON.parse(
   readFileSync(join(__dirname, '..', 'src/data/photo-srcsets.json'), 'utf-8'),
 );
 
-const heroPreload = (photo, sizes = '100vw', media = null) => {
+// Kept in step with frameOf in src/components/ui/PhotoHero.tsx.
+const HERO_FRAMING = JSON.parse(
+  readFileSync(join(__dirname, '..', 'src/data/hero-framing.json'), 'utf-8'),
+);
+const heroSizes = (photo) => {
+  const { base, md, lg = md } = HERO_FRAMING[photo] ?? { base: { zoom: 1 }, md: { zoom: 1 } };
+  const vw = (f) => `${Math.round(f.zoom * 100)}vw`;
+  return `(min-width: 62em) ${vw(lg)}, (min-width: 48em) ${vw(md)}, ${vw(base)}`;
+};
+
+const heroPreload = (photo, media = null) => {
   const entry = PHOTO_SRCSETS[photo];
   // No derivatives for this photograph means no preload rather than a preload
   // of the original, which would race the img for the same bytes at best.
@@ -452,33 +462,32 @@ const heroPreload = (photo, sizes = '100vw', media = null) => {
     (media ? ` media="${media}"` : '') +
     `\n      href="${entry.src}"` +
     `\n      imagesrcset="${esc(entry.srcset)}"` +
-    `\n      imagesizes="${sizes}" />`
+    `\n      imagesizes="${heroSizes(photo)}" />`
   );
 };
 
 /**
- * Which photograph each static page opens on, and the `sizes` its component
- * declares. Duplicated from the page components, so the assertion below fails
+ * Which photograph each static page opens on. Duplicated from the page components, so the assertion below fails
  * the build if either side moves.
  */
 const PAGE_HEROES = {
-  '/about': [['/assets/photos/site/vero-camera.webp', '100vw', null]],
-  '/contact': [['/assets/photos/site/contact-bg.webp', '100vw', null]],
-  '/gallery': [['/assets/photos/portraits/sunset-sunflower-field-joy.webp', '100vw', null]],
-  '/journal': [['/assets/photos/site/journal-hero.webp', '100vw', null]],
+  '/about': [['/assets/photos/site/vero-camera.webp', null]],
+  '/contact': [['/assets/photos/site/contact-bg.webp', null]],
+  '/gallery': [['/assets/photos/portraits/sunset-sunflower-field-joy.webp', null]],
+  '/journal': [['/assets/photos/site/journal-hero.webp', null]],
   // Two elements, one per breakpoint, so two media-scoped preloads. The
   // boundary is Chakra's `lg`, 62em, which is what display={{base,lg}} uses.
   '/wedding-photography': [
-    ['/assets/photos/weddings/ocean-vows-ceremony.webp', '100vw', '(max-width: 61.9375em)'],
-    ['/assets/photos/site/weddings-hero.webp', '100vw', '(min-width: 62em)'],
+    ['/assets/photos/weddings/ocean-vows-ceremony.webp', '(max-width: 61.9375em)'],
+    ['/assets/photos/site/weddings-hero.webp', '(min-width: 62em)'],
   ],
 };
 
 /** The hero on /gallery/<category>, from CATEGORY_INFO in src/pages/Gallery.tsx. */
 const CATEGORY_HEROES = {
-  portraits: '/assets/photos/portraits/shadow-play-portrait.webp',
+  portraits: '/assets/photos/portraits/woman-poppy-field-peaceful.webp',
   weddings: '/assets/photos/weddings/newlyweds-running-sea.webp',
-  family: '/assets/photos/family/elegant-family-studio-portrait-black.webp',
+  family: '/assets/photos/family/large-family-beach-gathering.webp',
   maternity: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp',
   proposals: '/assets/photos/proposals/lantern-festival-kiss.webp',
 };
@@ -852,7 +861,7 @@ ${others.map((o) => `          <li><a href="/journal/${o.slug}">${esc(o.title)}<
     <title>${esc(pageTitle)}</title>
     <meta name="description" content="${esc(desc)}" />
     <link rel="canonical" href="${canonical}" />${(PAGE_HEROES['/journal'] ?? [])
-      .map(([photo, sizes, media]) => heroPreload(photo, sizes, media))
+      .map(([photo, media]) => heroPreload(photo, media))
       .join('')}
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${esc(pageTitle)}" />
@@ -1095,7 +1104,7 @@ for (const pg of STATIC_PAGES) {
     <title>${esc(pg.title)}</title>
     <meta name="description" content="${esc(pg.description)}" />
     <link rel="canonical" href="${canonical}" />${(PAGE_HEROES[pg.path] ?? [])
-      .map(([photo, sizes, media]) => heroPreload(photo, sizes, media))
+      .map(([photo, media]) => heroPreload(photo, media))
       .join('')}
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${esc(pg.title)}" />

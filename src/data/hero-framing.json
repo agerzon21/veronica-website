@@ -1,0 +1,13 @@
+{
+  "/assets/photos/portraits/sunset-sunflower-field-joy.webp": { "base": { "zoom": 1.35, "pan": 100, "y": 0 }, "md": { "zoom": 1.35, "pan": 100, "y": 12 } },
+  "/assets/photos/portraits/woman-poppy-field-peaceful.webp": { "base": { "zoom": 1.2, "pan": 100, "y": 0 }, "md": { "zoom": 1.15, "pan": 100, "y": 8 } },
+  "/assets/photos/weddings/newlyweds-running-sea.webp": { "base": { "zoom": 1.1, "pan": 50, "y": 20 }, "md": { "zoom": 1.35, "pan": 100, "y": 25 } },
+  "/assets/photos/family/large-family-beach-gathering.webp": { "base": { "zoom": 1.5, "pan": 45, "y": 0 }, "md": { "zoom": 1.5, "pan": 45, "y": 0 }, "lg": { "zoom": 1, "pan": 50, "y": 33 } },
+  "/assets/photos/maternity/couples-beach-baby-bump-moment.webp": { "base": { "zoom": 1.2, "pan": 55, "y": 50 }, "md": { "zoom": 1, "pan": 50, "y": 35 } },
+  "/assets/photos/proposals/lantern-festival-kiss.webp": { "base": { "zoom": 1.3, "pan": 50, "y": 0 }, "md": { "zoom": 1.4, "pan": 100, "y": 62 } },
+  "/assets/photos/weddings/ocean-vows-ceremony.webp": { "base": { "zoom": 1, "pan": 50, "y": 39 }, "md": { "zoom": 1, "pan": 50, "y": 35 } },
+  "/assets/photos/site/weddings-hero.webp": { "base": { "zoom": 1, "pan": 50, "y": 52 }, "md": { "zoom": 1, "pan": 50, "y": 46 } },
+  "/assets/photos/site/journal-hero.webp": { "base": { "zoom": 1.5, "pan": 0, "y": 100 }, "md": { "zoom": 1.5, "pan": 0, "y": 90 }, "lg": { "zoom": 1.3, "pan": 0, "y": 56 } },
+  "/assets/photos/site/vero-camera.webp": { "base": { "zoom": 1, "pan": 50, "y": 38 }, "md": { "zoom": 1, "pan": 50, "y": 36 } },
+  "/assets/photos/site/contact-bg.webp": { "base": { "zoom": 1, "pan": 13, "y": 90 }, "md": { "zoom": 1.36, "pan": 0, "y": 37 } }
+}

@@ -41,50 +41,42 @@ export const categoryDetails: Record<Category, {
   title: string;
   description: string;
   image: string | null;
-  backgroundPosition: string;
 }> = {
   portraits: {
     title: 'Portraits',
     description: 'Capturing the essence of individuals through stunning portrait photography.',
-    image: '/assets/photos/portraits/shadow-play-portrait.webp',
-    backgroundPosition: 'center 50%',
+    image: '/assets/photos/portraits/woman-poppy-field-peaceful.webp',
   },
   weddings: {
     title: 'Weddings',
     description: 'Documenting your special day with beautiful and timeless wedding photography.',
     image: '/assets/photos/weddings/newlyweds-running-sea.webp',
-    backgroundPosition: 'center 25%',
   },
   family: {
     title: 'Family',
     description: 'Preserving precious family moments with heartfelt photography sessions.',
-    image: '/assets/photos/family/elegant-family-studio-portrait-black.webp',
-    backgroundPosition: 'center 40%',
+    image: '/assets/photos/family/large-family-beach-gathering.webp',
   },
   maternity: {
     title: 'Maternity',
     description: 'Celebrating the beauty of pregnancy with elegant maternity photography.',
     image: '/assets/photos/maternity/couples-beach-baby-bump-moment.webp',
-    backgroundPosition: 'center 35%',
   },
   proposals: {
     title: 'Proposals',
     description: 'The question, the answer, and the first photographs as an engaged couple.',
     image: '/assets/photos/proposals/lantern-festival-kiss.webp',
-    // The couple and their lantern, not just the sky above them.
-    backgroundPosition: 'center 62%',
   },
   aerial: {
     title: 'Aerial',
     description: 'Sessions and celebrations photographed from above.',
     image: null,
-    backgroundPosition: 'center 50%',
   },
 };
 
 /** The other galleries, one tap away. The open one carries the gold rule. */
 const CategoryNav = ({ current }: { current: Category }) => (
-  <Flex as="nav" aria-label="Galleries" wrap="wrap" justify="center" columnGap={{ base: 5, md: 9 }} rowGap={1} pt={{ base: 1, md: 2 }}>
+  <Flex as="nav" aria-label="Galleries" wrap="wrap" justify="center" columnGap={{ base: 5, md: 9 }} rowGap={0} px={4} pt={{ base: 4, md: 6 }}>
     {NAV_ORDER.filter((c) => !GALLERY_COMING_SOON.includes(c) && categoryDetails[c].image).map((c) => {
       const open = c === current;
       return (
@@ -94,12 +86,12 @@ const CategoryNav = ({ current }: { current: Category }) => (
           to={`/gallery/${c}`}
           aria-current={open ? 'page' : undefined}
           textStyle="ctaLabel"
-          color={open ? 'white' : 'whiteAlpha.800'}
+          color={open ? 'gray.800' : 'gray.600'}
           borderBottom="1px solid"
           borderColor={open ? 'brand.accent' : 'transparent'}
           py={2.5}
           transition="color 0.3s, border-color 0.3s"
-          _hover={{ color: 'white' }}
+          _hover={{ color: 'brand.accentText' }}
         >
           {categoryDetails[c].title}
         </Text>
@@ -159,8 +151,7 @@ const Gallery = () => {
           <meta property="og:image" content={`https://vero.photography${GALLERY_HERO_IMAGE}`} />
         </Helmet>
         <PhotoHero
-          photos={[{ src: GALLERY_HERO_IMAGE, alt: '', position: 'center 18%' }]}
-          eyebrow="Portfolio"
+          photos={[{ src: GALLERY_HERO_IMAGE, alt: '' }]}
           title="A collection of my recent work"
         />
 
@@ -187,8 +178,7 @@ const Gallery = () => {
         <meta property="og:image" content={`https://vero.photography${heroImage}`} />
       </Helmet>
       <PhotoHero
-        photos={[{ src: heroImage, alt: '', position: categoryInfo.backgroundPosition }]}
-        eyebrow="Gallery"
+        photos={[{ src: heroImage, alt: '' }]}
         title={categoryInfo.title}
         back={
           // Goes back where the visitor came from, not always to /gallery.
@@ -211,12 +201,11 @@ const Gallery = () => {
             </Text>
           </Flex>
         }
-      >
-        <CategoryNav current={category as Category} />
-      </PhotoHero>
+      />
+      <CategoryNav current={category as Category} />
 
       {/* Images Grid */}
-      <Box pt={{ base: 8, md: 12 }} pb={{ base: 12, md: 20 }} px={{ base: 4, md: 8, lg: 12 }}>
+      <Box pt={{ base: 4, md: 6 }} pb={{ base: 12, md: 20 }} px={{ base: 4, md: 8, lg: 12 }}>
         {images === null ? (
           // Initial fetch, before we know how many tiles there are.
           // Center a spinner + subtle label so the empty space reads

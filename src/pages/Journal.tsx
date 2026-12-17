@@ -1,9 +1,9 @@
 import ToastHost from '../components/ui/ToastHost';
-import { Box, Flex, Icon, Image, Spinner, Text } from '@chakra-ui/react';
-import { m, useScroll, type MotionValue } from 'framer-motion';
+import { Box, Flex, Icon, Image, Spinner, Text, useBreakpointValue } from '@chakra-ui/react';
+import { m, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import PhotoHero from '../components/ui/PhotoHero';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import FaArrowRight from '../icons/fa/FaArrowRight';
 import FaBookOpen from '../icons/fa/FaBookOpen';
@@ -11,6 +11,7 @@ import { SITE_HEADER_H } from '../components/siteHeader';
 import { FOOT_SHADE, FOOT_TEXT_SHADOW } from '../components/ui/photoShade';
 import { brand } from '../theme';
 import { prefersReducedMotion, scrollBehavior } from '../utils/motion';
+import { useAspects } from '../utils/justify';
 import CTAButton from '../components/ui/CTAButton';
 import { prefetchChunk } from '../components/ChunkErrorBoundary';
 import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
@@ -47,11 +48,12 @@ const warmPostReader = () => {
 /**
  * What the timeline's photographs ask Drive for. Every preview url arrives from
  * api/_drive.ts at a fixed sz=w800; the ladder is chosen here, where the size
- * on screen is known. `cover` scales by height, so a landscape frame needs more
- * than the width it is painted at.
+ * on screen is known. Her originals are 2,400 to 6,000 wide, so the top rung is
+ * real detail, not enlargement.
  */
-const STAGE_WIDTHS = [600, 800, 1200, 1600];
-const STAGE_SIZES = '(min-width: 62em) 84vw, 105vw';
+const STAGE_WIDTHS = [600, 900, 1200, 1600, 2400, 3200];
+/** The most a photograph on the timeline can be tall on a computer, in px. */
+const STRIP_MAX_H = 980;
 
 /** Also the source for a 358x84 bar on the homepage, via CardBar. */
 const JOURNAL_HERO = '/assets/photos/site/journal-hero.webp';
@@ -71,6 +73,8 @@ interface PreviewPhoto {
   url: string;
   fullUrl: string;
   alt: string;
+  width?: number | null;
+  height?: number | null;
 }
 
 interface PostSummary {
@@ -171,7 +175,6 @@ function JournalIndex() {
           {
             src: JOURNAL_HERO,
             alt: 'A couple outside a stone building, the bride leaning back across a bench as the groom watches.',
-            position: 'center 68%',
           },
         ]}
         eyebrow="Journal"
@@ -410,87 +413,64 @@ function DateBar({ posts, active, progress, onPick }: DatesProps) {
 }
 
 /**
- * One post: its photograph, with its date and its words on it.
+ * One post: its photographs, with its date and its words on them.
  *
- * While it is the one on screen it turns through the rest of the post's
- * photographs by itself. On a computer the five small frames in the corner pick
- * one; on a phone the five short lines across the top show where it is up to.
- * The other four are only fetched once the post has been on screen.
+ * On a computer its photographs stand side by side at full height and their
+ * own shape, and the row slides along as the page scrolls. They used to be
+ * cropped one at a time to the width of the screen: nearly all of hers are
+ * upright, so a third of each was blown up to fill it and looked soft (the
+ * owner, 2026-12-17). On a phone an upright photograph already fits, so it
+ * turns through them one by one instead, with five short lines along the top.
  */
 function Entry({ post, index, active }: { post: PostSummary; index: number; active: boolean }) {
   const photos = (post.photos ?? []).slice(0, 5);
-  const [shown, setShown] = useState(0);
-  const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(false);
+  const wide = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+  const ref = useRef<HTMLDivElement>(null);
   const date = markerDate(post.published_at);
   const label = post.session_type === 'article' ? 'Advice' : post.session_type;
 
-  useEffect(() => {
-    if (active) setSeen(true);
-    else {
-      setShown(0);
-      setHeld(false);
-    }
-  }, [active]);
-
-  useEffect(() => {
-    if (!active || held || photos.length < 2 || prefersReducedMotion()) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) setShown((n) => (n + 1) % photos.length);
-    }, STAGE_MS);
-    return () => window.clearInterval(id);
-  }, [active, held, photos.length]);
-
   return (
     <Box
+      ref={ref}
       as="article"
       id={entryId(post.slug)}
       data-index={index}
       data-group
       position="relative"
-      h={{ base: `max(440px, calc(100svh - ${SITE_HEADER_H + DATE_BAR_H + 64}px))`, lg: `clamp(520px, calc(100svh - ${SITE_HEADER_H + 64}px), 980px)` }}
+      h={{ base: `max(440px, calc(100svh - ${SITE_HEADER_H + DATE_BAR_H + 64}px))`, lg: `clamp(520px, calc(100svh - ${SITE_HEADER_H + 64}px), ${STRIP_MAX_H}px)` }}
       overflow="hidden"
       bg="#2b2520"
       color="white"
     >
-      {photos.map((photo, i) =>
-        i === 0 || seen ? (
-          <Image
-            key={photo.url}
-            src={thumbAt(photo.url, 800, true)}
-            srcSet={driveThumbSrcSet(photo.url, STAGE_WIDTHS, true)}
-            sizes={STAGE_SIZES}
-            // The endpoint gives every frame the post's title as its alt, and
-            // the heading already says it, so only the first one speaks.
-            alt={i === 0 ? photo.alt ?? '' : ''}
-            aria-hidden={i === 0 ? undefined : true}
-            loading={i === 0 ? 'lazy' : undefined}
-            decoding="async"
-            position="absolute"
-            inset={0}
-            w="100%"
-            h="100%"
-            objectFit="cover"
-            objectPosition="center 24%"
-            opacity={i === shown ? 1 : 0}
-            transform={active && i === shown ? 'scale(1.05)' : 'none'}
-            transition="opacity 1s ease, transform 6s cubic-bezier(0.22, 1, 0.36, 1)"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.visibility = 'hidden';
-            }}
-          />
-        ) : null,
-      )}
-      <Box position="absolute" inset={{ base: '30% 0 0', lg: '34% 0 0' }} bg={FOOT_SHADE} pointerEvents="none" />
+      {wide ? <Strip photos={photos} frame={ref} /> : <Stage photos={photos} active={active} />}
+
+      {/* Dark only where the words are: the foot of a phone's photograph, the
+          lower left corner of the row on a computer. */}
+      <Box display={{ base: 'block', lg: 'none' }} position="absolute" inset="30% 0 0" bg={FOOT_SHADE} pointerEvents="none" />
+      <Box
+        display={{ base: 'none', lg: 'block' }}
+        position="absolute"
+        left={0}
+        bottom={0}
+        w="min(1100px, 82%)"
+        h="78%"
+        bg="radial-gradient(100% 100% at 0% 100%, rgba(12,9,5,0.86) 0%, rgba(12,9,5,0.72) 34%, rgba(12,9,5,0.36) 64%, rgba(12,9,5,0) 100%)"
+        pointerEvents="none"
+      />
       <Box
         position="absolute"
-        inset="0 0 auto"
-        h="190px"
-        bg="linear-gradient(180deg, rgba(12,9,5,0.5) 0%, rgba(12,9,5,0.28) 50%, rgba(12,9,5,0) 100%)"
+        left={0}
+        top={0}
+        w={{ base: '100%', lg: '460px' }}
+        h={{ base: '190px', lg: '300px' }}
+        bg={{
+          base: 'linear-gradient(180deg, rgba(12,9,5,0.5) 0%, rgba(12,9,5,0.28) 50%, rgba(12,9,5,0) 100%)',
+          lg: 'radial-gradient(100% 100% at 0% 0%, rgba(12,9,5,0.66) 0%, rgba(12,9,5,0.4) 42%, rgba(12,9,5,0) 100%)',
+        }}
         pointerEvents="none"
       />
 
-      {/* The whole photograph is the link; the small frames sit above it. */}
+      {/* The whole row is the link. */}
       <Flex
         as={RouterLink}
         to={`/journal/${post.slug}`}
@@ -520,7 +500,7 @@ function Entry({ post, index, active }: { post: PostSummary; index: number; acti
             </>
           )}
         </Box>
-        <Box maxW={{ base: '100%', lg: 'calc(100% - 330px)' }}>
+        <Box maxW={{ base: '100%', lg: '680px' }}>
           {label && <Text textStyle="eyebrow" color="brand.accentSoft" mb={3}>{label}</Text>}
           <Text as="h2" textStyle="contentTitle" color="white" m={0} maxW="24ch" sx={{ textWrap: 'balance' }}>
             {post.title}
@@ -536,54 +516,118 @@ function Entry({ post, index, active }: { post: PostSummary; index: number; acti
           </Flex>
         </Box>
       </Flex>
-
-      {photos.length > 1 && (
-        <>
-          <Flex display={{ base: 'flex', lg: 'none' }} position="absolute" top={3} left={5} right={5} gap={1.5} aria-hidden pointerEvents="none">
-            {photos.map((photo, i) => (
-              <Box key={photo.url} flex="1" h="2px" bg={i === shown ? 'white' : 'whiteAlpha.500'} transition="background 0.4s ease" />
-            ))}
-          </Flex>
-          <Flex
-            display={{ base: 'none', lg: 'flex' }}
-            position="absolute"
-            right={{ lg: 10, xl: 14 }}
-            bottom={{ lg: 10, xl: 12 }}
-            gap="6px"
-            onMouseLeave={() => setHeld(false)}
-          >
-            {photos.map((photo, i) => (
-              <Box
-                key={photo.url}
-                as="button"
-                type="button"
-                aria-label={`Show photo ${i + 1} of ${photos.length}`}
-                aria-pressed={i === shown}
-                onMouseEnter={() => {
-                  setSeen(true);
-                  setHeld(true);
-                  setShown(i);
-                }}
-                onClick={() => {
-                  setSeen(true);
-                  setHeld(true);
-                  setShown(i);
-                }}
-                w="54px"
-                h="76px"
-                overflow="hidden"
-                opacity={i === shown ? 1 : 0.72}
-                outline="1px solid"
-                outlineColor={i === shown ? 'white' : 'whiteAlpha.500'}
-                transition="opacity 0.3s ease, outline-color 0.3s ease"
-              >
-                <Image src={thumbAt(photo.url, 200, true)} alt="" loading="lazy" w="100%" h="100%" objectFit="cover" />
-              </Box>
-            ))}
-          </Flex>
-        </>
-      )}
     </Box>
+  );
+}
+
+/**
+ * The computer's row of photographs. It is wider than the screen nearly every
+ * time, and slides by what does not fit as the post passes up the page; where
+ * a post has too few to fill the width, they widen to cover it.
+ */
+function Strip({ photos, frame }: { photos: PreviewPhoto[]; frame: RefObject<HTMLDivElement> }) {
+  const row = useRef<HTMLDivElement>(null);
+  const { aspects, learn } = useAspects(photos);
+  const [spare, setSpare] = useState(0);
+  const { scrollYProgress } = useScroll({ target: frame, offset: ['start end', 'end start'], layoutEffect: false });
+  const eased = useSpring(scrollYProgress, { stiffness: 70, damping: 24, mass: 0.6, restDelta: 0.0005 });
+  const x = useTransform(prefersReducedMotion() ? scrollYProgress : eased, (v) => -spare * Math.min(1, Math.max(0, (v - 0.12) / 0.76)));
+
+  useEffect(() => {
+    const el = row.current;
+    const box = frame.current;
+    if (!el || !box || typeof ResizeObserver === 'undefined') return;
+    // Never further than a screen's width in one pass, or it races.
+    const measure = () => setSpare(Math.min(Math.max(0, el.scrollWidth - box.clientWidth), box.clientWidth * 0.9));
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(box);
+    measure();
+    return () => ro.disconnect();
+  }, [frame, photos.length]);
+
+  return (
+    <m.div ref={row} style={{ x, display: 'flex', gap: 4, height: '100%', width: 'max-content', minWidth: '100%', background: 'white' }}>
+      {photos.map((photo, i) => (
+        <Box key={photo.url} flex="1 0 auto" h="100%" aspectRatio={aspects[i]} overflow="hidden" bg="#2b2520">
+          <Image
+            src={thumbAt(photo.url, 1200, true)}
+            srcSet={driveThumbSrcSet(photo.url, STAGE_WIDTHS, true)}
+            sizes={`(min-height: 1120px) ${Math.round(STRIP_MAX_H * aspects[i])}px, ${Math.round(92 * aspects[i])}vh`}
+            // The endpoint gives every frame the post's title as its alt, and
+            // the heading already says it, so only the first one speaks.
+            alt={i === 0 ? photo.alt ?? '' : ''}
+            loading="lazy"
+            decoding="async"
+            w="100%"
+            h="100%"
+            objectFit="cover"
+            onLoad={(e) => learn(photo.url, e.currentTarget)}
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.visibility = 'hidden';
+            }}
+          />
+        </Box>
+      ))}
+    </m.div>
+  );
+}
+
+/** The phone's single photograph, turning through the post's others while it is on screen. */
+function Stage({ photos, active }: { photos: PreviewPhoto[]; active: boolean }) {
+  const [shown, setShown] = useState(0);
+  const [seen, setSeen] = useState(false);
+
+  useEffect(() => {
+    if (active) setSeen(true);
+    else setShown(0);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || photos.length < 2 || prefersReducedMotion()) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) setShown((n) => (n + 1) % photos.length);
+    }, STAGE_MS);
+    return () => window.clearInterval(id);
+  }, [active, photos.length]);
+
+  return (
+    <>
+      {photos.map((photo, i) =>
+        // The others are only fetched once the post has been on screen.
+        i === 0 || seen ? (
+          <Image
+            key={photo.url}
+            src={thumbAt(photo.url, 1200, true)}
+            srcSet={driveThumbSrcSet(photo.url, STAGE_WIDTHS, true)}
+            sizes="(min-width: 48em) 100vw, 115vw"
+            alt={i === 0 ? photo.alt ?? '' : ''}
+            aria-hidden={i === 0 ? undefined : true}
+            loading={i === 0 ? 'lazy' : undefined}
+            decoding="async"
+            position="absolute"
+            inset={0}
+            w="100%"
+            h="100%"
+            objectFit="cover"
+            objectPosition="center 24%"
+            opacity={i === shown ? 1 : 0}
+            transform={active && i === shown ? 'scale(1.05)' : 'none'}
+            transition="opacity 1s ease, transform 6s cubic-bezier(0.22, 1, 0.36, 1)"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.visibility = 'hidden';
+            }}
+          />
+        ) : null,
+      )}
+      {photos.length > 1 && (
+        <Flex position="absolute" top={3} left={5} right={5} gap={1.5} aria-hidden pointerEvents="none" zIndex={1}>
+          {photos.map((photo, i) => (
+            <Box key={photo.url} flex="1" h="2px" bg={i === shown ? 'white' : 'whiteAlpha.500'} transition="background 0.4s ease" />
+          ))}
+        </Flex>
+      )}
+    </>
   );
 }
 

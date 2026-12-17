@@ -28,6 +28,8 @@ interface CTAButtonProps {
   // Exactly one of: `to` (internal router nav), `href` (external link),
   // or `onClick` (button action). Form submits use type="submit" + onClick.
   to?: string;
+  /** Router state to send along with `to`. */
+  state?: unknown;
   href?: string;
   onClick?: (e: React.MouseEvent) => void;
   type?: 'button' | 'submit';
@@ -453,6 +455,7 @@ const ThinArrow = () => (
 const CTAButton = ({
   children,
   to,
+  state,
   href,
   onClick,
   type = 'button',
@@ -597,7 +600,7 @@ const CTAButton = ({
    */
   if (to) {
     return (
-      <Box as={RouterLink} to={to} onClick={onClick} aria-label={ariaLabel} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...photoTabProps} {...common}>
+      <Box as={RouterLink} to={to} state={state} onClick={onClick} aria-label={ariaLabel} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...photoTabProps} {...common}>
         {content}
       </Box>
     );
