@@ -1,14 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Box, Flex, HStack, Icon, Image, Text, VisuallyHidden, chakra } from '@chakra-ui/react';
+import { Box, Flex, HStack, Icon, Image, Text, VisuallyHidden, chakra, useMediaQuery } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
-import FaChevronLeft from '../icons/fa/FaChevronLeft';
-import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaExternalLinkAlt from '../icons/fa/FaExternalLinkAlt';
 import FaStar from '../icons/fa/FaStar';
 import FaTimes from '../icons/fa/FaTimes';
-import CTAButton from './ui/CTAButton';
-import { SectionHead } from './ContactRail';
+import CTAButton, { PillButtons } from './ui/CTAButton';
 import { NavArrow } from './IgPostModal';
 import { toDirectImageUrl } from '../utils/driveImage';
 import { reviewSite, verifyLabel, type ReviewSource } from '../utils/reviewSource';
@@ -28,6 +25,13 @@ import { reviewSite, verifyLabel, type ReviewSource } from '../utils/reviewSourc
  *
  * Loaded lazily by GoogleReviewsSection, so the homepage does not ship it
  * until someone reaches for a review.
+ *
+ * Set like a photo page (2026-12-17, Alex: "more in tune with the individual
+ * photo pages"): cream paper, the session photograph as a print with a soft
+ * shadow, a small-caps eyebrow, the name large in Cormorant and the words as
+ * an italic pull quote. On a computer the print stands on the left and the
+ * words on the right; on a phone the print comes first. The photograph always
+ * fits: it is never cropped or enlarged past the space it is given.
  */
 
 export interface PublicReview {
@@ -68,52 +72,98 @@ const initialsOf = (name: string): string => {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 };
 
+const PAPER = '#f4f0e9';
+const PAPER_SUNKEN = '#ebe4d8';
+const HAIRLINE = '#e4dccd';
+const GOLD = '#c9a96e';
+const PRINT_SHADOW = '0 2px 4px rgba(30,24,16,.12), 0 30px 60px -30px rgba(30,24,16,.6)';
+
 const Stars = ({ rating }: { rating: number }) => {
   const filled = Math.max(0, Math.min(5, Math.round(rating || 0)));
   return (
-    <HStack spacing={0.5} role="img" aria-label={`${filled} out of 5 stars`}>
+    <HStack spacing="3px" role="img" aria-label={`${filled} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Icon key={n} as={FaStar} boxSize={3.5} color={n <= filled ? '#fbbc04' : 'gray.200'} />
+        <Icon key={n} as={FaStar} boxSize="11px" color={n <= filled ? GOLD : '#d9cfbe'} />
       ))}
     </HStack>
   );
 };
 
-const StageArrow = ({ direction, onClick }: { direction: 'prev' | 'next'; onClick: () => void }) => (
+/**
+ * The small round controls, as on the /gallery covers and the photo page's
+ * "More like this": white, a warm hairline, gold on hover. Used for the
+ * photos' prev/next, the reviews' prev/next on smaller screens, and Close.
+ */
+const RoundButton = ({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
   <chakra.button
     type="button"
     onClick={onClick}
-    aria-label={direction === 'prev' ? 'Previous photo' : 'Next photo'}
-    position="absolute"
-    top="50%"
-    transform="translateY(-50%)"
-    {...(direction === 'prev' ? { left: 2 } : { right: 2 })}
-    w="40px"
-    h="40px"
+    aria-label={label}
+    flex="none"
+    w={{ base: '40px', md: '38px' }}
+    h={{ base: '40px', md: '38px' }}
     borderRadius="full"
-    bg="rgba(255, 255, 255, 0.88)"
-    color="gray.700"
-    boxShadow="0 2px 10px rgba(0, 0, 0, 0.18)"
+    border="1px solid #d9cfbe"
+    bg="white"
+    color="#25211d"
     display="flex"
     alignItems="center"
     justifyContent="center"
-    transition="background 0.2s, color 0.2s"
-    _hover={{ bg: 'white', color: 'brand.accentText' }}
-    _focusVisible={{ outline: 'none', boxShadow: 'accentFocusThick' }}
-    sx={{ WebkitTapHighlightColor: 'transparent' }}
+    transition="border-color 0.2s, color 0.2s"
+    _focusVisible={{ outline: `2px solid ${GOLD}`, outlineOffset: '2px' }}
+    sx={{
+      WebkitTapHighlightColor: 'transparent',
+      '@media (hover: hover)': { '&:hover': { borderColor: GOLD, color: '#8a6e35' } },
+    }}
   >
-    <Icon as={direction === 'prev' ? ChevronLeftIcon : ChevronRightIcon} boxSize={6} />
+    {children}
   </chakra.button>
+);
+
+const Prev = () => <Icon as={ChevronLeftIcon} boxSize={5} />;
+const Next = () => <Icon as={ChevronRightIcon} boxSize={5} />;
+
+/** "01 / 04": tabular lining figures in Cormorant, as the lightbox counts. */
+const Counter = ({ at, of, live }: { at: number; of: number; live?: boolean }) => (
+  <Text
+    as="span"
+    fontFamily="heading"
+    fontSize="1.05rem"
+    lineHeight="1"
+    color="#25211d"
+    minW="3.6em"
+    textAlign="center"
+    aria-live={live ? 'polite' : undefined}
+    sx={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
+  >
+    {String(at).padStart(2, '0')}
+    <Box as="span" color="#b8ad9b" mx="0.35em">
+      /
+    </Box>
+    {String(of).padStart(2, '0')}
+  </Text>
 );
 
 /**
  * One review's photos. Its own component, keyed by review, so moving to the
  * next review starts back at that review's first photo.
  */
-const ReviewPhotos = ({ review }: { review: PublicReview }) => {
+const ReviewPhotos = ({ review, fill = false }: { review: PublicReview; fill?: boolean }) => {
   const photos = (review.photo_urls ?? []).filter(Boolean);
   const [active, setActive] = useState(0);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
+  // Each photograph's own shape, learned as it loads, so on a phone the
+  // stage is only as tall as the print needs (a landscape print should not
+  // sit in a tall empty box and push the words off the screen).
+  const [ratios, setRatios] = useState<Record<number, number>>({});
 
   const step = (d: 1 | -1) => {
     if (photos.length < 2) return;
@@ -142,21 +192,37 @@ const ReviewPhotos = ({ review }: { review: PublicReview }) => {
   if (photos.length === 0) return null;
 
   return (
-    <Box mt={8} onTouchStart={stop} onTouchEnd={stop}>
-      {/* Neutral on purpose: the photos may be the ones the client attached
-          on Google, or Vero's originals from the same session. */}
-      <SectionHead title="From the session" />
+    <Flex
+      direction="column"
+      h={fill ? '100%' : undefined}
+      minH={0}
+      onTouchStart={stop}
+      onTouchEnd={stop}
+      data-review-photos
+    >
+      {/* The print: the photograph at its own shape, centred in the space it
+          has, with the shadow on the photograph itself rather than on a box
+          around it. Neutral on purpose: the photos may be the ones the client
+          attached on Google, or Vero's originals from the same session. */}
       <Box
         position="relative"
-        h={{ base: '320px', md: '420px' }}
-        bg="brand.surfaceSunken"
-        borderRadius="sm"
-        overflow="hidden"
+        flex={fill ? '1' : 'none'}
+        minH={0}
+        w="100%"
+        sx={
+          fill
+            ? undefined
+            : {
+                aspectRatio: String(ratios[active] ?? 4 / 3),
+                maxHeight: 'min(52vh, 440px)',
+                '@supports (height: 1dvh)': { maxHeight: 'min(52dvh, 440px)' },
+              }
+        }
         onTouchStart={pages ? onTouchStart : undefined}
         onTouchEnd={pages ? onTouchEnd : undefined}
       >
         {failed[active] ? (
-          <Flex h="100%" align="center" justify="center" px={6}>
+          <Flex h="100%" align="center" justify="center" px={6} bg={PAPER_SUNKEN}>
             <Text textStyle="bodyCopy" color="brand.mutedText" textAlign="center">
               This photo could not be loaded.
             </Text>
@@ -166,75 +232,73 @@ const ReviewPhotos = ({ review }: { review: PublicReview }) => {
             key={photos[active]}
             src={toDirectImageUrl(photos[active], 1600)}
             alt={`Photo ${active + 1} of ${photos.length} from the session with ${review.author_name}`}
-            w="100%"
-            h="100%"
-            objectFit="contain"
+            position="absolute"
+            inset={0}
+            m="auto"
+            w="auto"
+            h="auto"
+            maxW="100%"
+            maxH="100%"
+            boxShadow={PRINT_SHADOW}
             referrerPolicy="no-referrer"
+            draggable={false}
+            onLoad={(e: React.SyntheticEvent<HTMLImageElement>) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (w && h) setRatios((r) => (r[active] ? r : { ...r, [active]: w / h }));
+            }}
             onError={() => setFailed((f) => ({ ...f, [active]: true }))}
           />
         )}
-        {photos.length > 1 && (
-          <>
-            <StageArrow direction="prev" onClick={() => step(-1)} />
-            <StageArrow direction="next" onClick={() => step(1)} />
-            <Text
-              position="absolute"
-              right={3}
-              bottom={3}
-              px={2}
-              py={0.5}
-              bg="rgba(10, 8, 5, 0.6)"
-              color="white"
-              textStyle="metaCaption"
-              borderRadius="sm"
-              sx={{ fontVariantNumeric: 'tabular-nums' }}
-              aria-live="polite"
-              data-photo-counter
-            >
-              {active + 1} / {photos.length}
-            </Text>
-          </>
-        )}
       </Box>
 
+      {/* Beneath the print: the other photographs as small prints, and the
+          count with its arrows, as "More like this" pages on the photo page. */}
       {photos.length > 1 && (
-        <Flex mt={3} gap={2} overflowX="auto" pb={1}>
-          {photos.map((url, i) => (
-            <chakra.button
-              key={`${i}-${url}`}
-              type="button"
-              onClick={() => setActive(i)}
-              aria-label={`Show photo ${i + 1} of ${photos.length}`}
-              aria-current={i === active ? 'true' : undefined}
-              flex="none"
-              w="64px"
-              h="64px"
-              p={0}
-              bg="brand.surfaceSunken"
-              borderRadius="sm"
-              overflow="hidden"
-              border="2px solid"
-              borderColor={i === active ? 'brand.accent' : 'transparent'}
-              opacity={i === active ? 1 : 0.65}
-              transition="opacity 0.2s, border-color 0.2s"
-              _hover={{ opacity: 1 }}
-              _focusVisible={{ outline: 'none', boxShadow: 'accentFocusThick' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              <Image
-                src={toDirectImageUrl(url, 400)}
-                alt=""
-                w="100%"
-                h="100%"
-                objectFit="cover"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-              />
-            </chakra.button>
-          ))}
+        <Flex flex="none" mt={{ base: 4, lg: 5 }} align="center" gap={4}>
+          <Flex flex="1" minW={0} gap="10px" overflowX="auto" py="6px" px="4px" mx="-4px">
+            {photos.map((url, i) => (
+              <chakra.button
+                key={`${i}-${url}`}
+                type="button"
+                onClick={() => setActive(i)}
+                aria-label={`Show photo ${i + 1} of ${photos.length}`}
+                aria-current={i === active ? 'true' : undefined}
+                flex="none"
+                w={{ base: '48px', md: '54px' }}
+                h={{ base: '48px', md: '54px' }}
+                p={0}
+                bg="white"
+                border="3px solid white"
+                boxShadow={i === active ? `0 0 0 1px ${GOLD}, 0 6px 14px -6px rgba(30,24,16,.5)` : '0 4px 10px -6px rgba(30,24,16,.45)'}
+                opacity={i === active ? 1 : 0.7}
+                transition="opacity 0.2s, box-shadow 0.2s"
+                _focusVisible={{ outline: `2px solid ${GOLD}`, outlineOffset: '2px' }}
+                sx={{ WebkitTapHighlightColor: 'transparent', '@media (hover: hover)': { '&:hover': { opacity: 1 } } }}
+              >
+                <Image
+                  src={toDirectImageUrl(url, 200)}
+                  alt=""
+                  w="100%"
+                  h="100%"
+                  objectFit="cover"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              </chakra.button>
+            ))}
+          </Flex>
+          <Flex flex="none" align="center" gap={1} data-photo-counter>
+            <RoundButton label="Previous photo" onClick={() => step(-1)}>
+              <Prev />
+            </RoundButton>
+            <Counter at={active + 1} of={photos.length} live />
+            <RoundButton label="Next photo" onClick={() => step(1)}>
+              <Next />
+            </RoundButton>
+          </Flex>
         </Flex>
       )}
-    </Box>
+    </Flex>
   );
 };
 
@@ -247,6 +311,7 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
+  const photoRef = useRef<HTMLDivElement | null>(null);
   const count = reviews.length;
   const safeIndex = ((index % count) + count) % count;
   const review = reviews[safeIndex];
@@ -255,6 +320,11 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
   const site = reviewSite(review.source, review.review_url);
   const name = firstName(review.author_name);
   const avatar = toDirectImageUrl(review.author_photo_url, 240);
+  const hasPhotos = (review.photo_urls ?? []).some(Boolean);
+  // The spread (print left, words right) needs a computer's width; below it
+  // the print comes first and everything scrolls as one column.
+  const [roomy] = useMediaQuery('(min-width: 62em)', { ssr: false, fallback: false });
+  const spread = roomy && hasPhotos;
 
   const go = (d: 1 | -1) => {
     if (!canPage) return;
@@ -265,7 +335,7 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
     if (
       a &&
       a !== bodyRef.current &&
-      (bodyRef.current?.contains(a) || footerRef.current?.contains(a))
+      (bodyRef.current?.contains(a) || footerRef.current?.contains(a) || photoRef.current?.contains(a))
     ) {
       bodyRef.current?.focus({ preventScroll: true });
     }
@@ -366,8 +436,173 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
 
   const meta = [site ? `${site.name} review` : null, review.publish_date ? formatDate(review.publish_date) : null]
     .filter(Boolean)
-    .join(' · ');
+    .join(' \u00b7 ');
   const swap = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] };
+  const turn = {
+    custom: dir,
+    variants: {
+      enter: (d: number) => ({ opacity: 0, x: reduceMotion ? 0 : d * 28 }),
+      center: { opacity: 1, x: 0 },
+      exit: (d: number) => ({ opacity: 0, x: reduceMotion ? 0 : d * -28 }),
+    },
+    initial: 'enter',
+    animate: 'center',
+    exit: 'exit',
+    transition: swap,
+  };
+  const resetScroll = () => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
+
+  // The words: stars and where it was posted, the name, the pull quote.
+  const words = (
+    <>
+      <Flex align="center" gap={3} wrap="wrap" rowGap={2}>
+        <Stars rating={review.rating} />
+        {meta && (
+          <Text fontSize="11px" letterSpacing="0.28em" textTransform="uppercase" color="brand.accentText" lineHeight="1.4">
+            {meta}
+          </Text>
+        )}
+      </Flex>
+      <Flex align="center" gap={4} mt={{ base: 5, lg: 6 }}>
+        <Flex
+          flex="none"
+          boxSize={{ base: '52px', lg: '60px' }}
+          borderRadius="full"
+          bg="white"
+          border="1px solid"
+          borderColor="brand.accentBorder"
+          p="3px"
+          align="center"
+          justify="center"
+          overflow="hidden"
+        >
+          {avatar ? (
+            <Image src={avatar} alt="" w="100%" h="100%" borderRadius="full" objectFit="cover" referrerPolicy="no-referrer" />
+          ) : (
+            <Text fontFamily="heading" fontWeight="300" fontSize="1.4rem" color="brand.accentText">
+              {initialsOf(review.author_name)}
+            </Text>
+          )}
+        </Flex>
+        <Text
+          as="h2"
+          id={titleId}
+          m={0}
+          minW={0}
+          fontFamily="heading"
+          fontWeight="300"
+          fontSize={{ base: '2.1rem', md: '2.5rem', lg: '2.8rem' }}
+          lineHeight="1.05"
+          color="gray.800"
+          sx={{ textWrap: 'balance' }}
+        >
+          {review.author_name}
+        </Text>
+      </Flex>
+
+      {/* The pull quote: a large gold opening mark set above her words, which
+          follow in italic serif. pre-line keeps the paragraph breaks the
+          client wrote. */}
+      <Box mt={{ base: 6, lg: 8 }}>
+        <Text
+          aria-hidden="true"
+          fontFamily="heading"
+          fontSize={{ base: '4rem', lg: '4.75rem' }}
+          lineHeight="0.5"
+          h={{ base: '1.6rem', lg: '1.9rem' }}
+          pt={{ base: '1.2rem', lg: '1.45rem' }}
+          color="brand.accent"
+          userSelect="none"
+        >
+          {'\u201c'}
+        </Text>
+        <Text
+          mt={{ base: 3, lg: 4 }}
+          fontFamily="heading"
+          fontStyle="italic"
+          fontSize={{ base: '1.25rem', md: '1.35rem', lg: '1.45rem' }}
+          lineHeight="1.5"
+          color="gray.700"
+          whiteSpace="pre-line"
+        >
+          {review.text}
+        </Text>
+      </Box>
+    </>
+  );
+
+  // Close, the count, and (where the screen's edges have no arrows) the way
+  // through the reviews.
+  const header = (
+    <Flex flex="none" align="center" gap={2} px={{ base: 4, md: 6, lg: 8 }} py={3} borderBottom={`1px solid ${HAIRLINE}`}>
+      <Text flex="1" minW={0} fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="gray.600">
+        Kind words
+      </Text>
+      {canPage && (
+        <Flex align="center" gap={1}>
+          <Box display={{ base: 'block', xl: 'none' }}>
+            <RoundButton label="Previous review" onClick={() => go(-1)}>
+              <Prev />
+            </RoundButton>
+          </Box>
+          <Counter at={safeIndex + 1} of={count} />
+          <Box display={{ base: 'block', xl: 'none' }}>
+            <RoundButton label="Next review" onClick={() => go(1)}>
+              <Next />
+            </RoundButton>
+          </Box>
+        </Flex>
+      )}
+      <Box ml={{ base: 1, md: 3 }}>
+        <RoundButton label="Close" onClick={onClose}>
+          <Icon as={FaTimes} boxSize="13px" />
+        </RoundButton>
+      </Box>
+    </Flex>
+  );
+
+  // The proof. Only when this review has its own link: the button has to open
+  // THIS review (Alex, 2026-09-17), so a review without one gets no button
+  // rather than a generic one. Pinned, because on a long review a button at
+  // the end of the text is a button nobody sees.
+  const footer = review.review_url ? (
+    <Flex
+      ref={footerRef}
+      flex="none"
+      direction={{ base: 'column', sm: 'row' }}
+      align={{ base: 'flex-start', sm: 'center' }}
+      gap={{ base: 2, sm: 4 }}
+      px={{ base: 5, md: 7, lg: 10 }}
+      py={4}
+      borderTop={`1px solid ${HAIRLINE}`}
+      bg={PAPER}
+    >
+      <PillButtons>
+        <CTAButton href={review.review_url} icon={site?.icon ?? FaExternalLinkAlt} variant="outline" size="sm">
+          {verifyLabel(review.source, review.review_url)}
+        </CTAButton>
+      </PillButtons>
+      <Text fontSize="13px" lineHeight="1.5" color="brand.mutedText" sx={{ textWrap: 'pretty' }}>
+        Opens the review{site ? ` on ${site.name}` : ''}, exactly as {name} posted it.
+      </Text>
+    </Flex>
+  ) : null;
+
+  const bodyProps = {
+    ref: bodyRef,
+    flex: '1',
+    minH: 0,
+    overflowY: 'auto' as const,
+    overflowX: 'hidden' as const,
+    tabIndex: 0,
+    role: 'region',
+    'aria-label': 'Review',
+    outline: 'none',
+    _focusVisible: { boxShadow: 'inset 0 0 0 1px rgba(201, 169, 110, 0.55)' },
+    sx: { overscrollBehavior: 'contain' },
+  };
 
   return (
     <MotionDiv
@@ -384,7 +619,7 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
         position: 'fixed',
         inset: 0,
         zIndex: 2000,
-        backgroundColor: 'rgba(10, 8, 5, 0.82)',
+        backgroundColor: 'rgba(20, 17, 14, 0.86)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -393,11 +628,11 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
       }}
       onClick={onClose}
     >
-      {/* The Instagram popup's own arrows, at the screen's edges. Only where
-          there is room beside the card (lg and up); smaller screens get the
-          pair in the header instead, so nothing sits on top of the text. */}
+      {/* Arrows at the screen's edges where there is room beside the card
+          (xl and up); smaller screens get the pair in the header instead, so
+          nothing sits on top of the card. */}
       {canPage && (
-        <Box display={{ base: 'none', lg: 'block' }}>
+        <Box display={{ base: 'none', xl: 'block' }}>
           <NavArrow direction="prev" onClick={() => go(-1)} label="Previous review" />
           <NavArrow direction="next" onClick={() => go(1)} label="Next review" />
         </Box>
@@ -408,207 +643,82 @@ const ReviewModal = ({ reviews, index, onNavigate, onClose }: Props) => {
         animate={{ opacity: 1, y: 0 }}
         exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
         transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-        style={{ width: '100%', maxWidth: 720 }}
+        style={{ width: '100%', maxWidth: spread ? 1120 : 720 }}
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchCancel}
       >
-        <Flex
-          direction="column"
-          bg="white"
-          borderRadius="sm"
-          overflow="hidden"
-          boxShadow="0 24px 70px rgba(0, 0, 0, 0.55)"
-          // dvh, not vh: on iPhone vh is the height with Safari's bars hidden,
-          // so a vh-sized sheet puts its own button behind the toolbar.
-          sx={{
-            maxHeight: 'calc(100vh - 24px)',
-            '@supports (height: 1dvh)': { maxHeight: 'calc(100dvh - 24px)' },
-            '@media (min-width: 48em)': {
-              maxHeight: '88vh',
-              '@supports (height: 1dvh)': { maxHeight: '88dvh' },
-            },
-          }}
-        >
-          {/* Header: the rating, where and when it was posted, the way
-              through the reviews on smaller screens, and the way out. */}
+        <VisuallyHidden aria-live="polite">
+          {canPage ? `Review ${safeIndex + 1} of ${count}, from ${review.author_name}` : ''}
+        </VisuallyHidden>
+        {spread ? (
+          // Computer, with photographs: the print on the left, the words on
+          // the right, the way a photo page is set.
           <Flex
-            flex="none"
-            align="center"
-            gap={2}
-            pl={{ base: 5, md: 7 }}
-            pr={{ base: 2, md: 4 }}
-            py={2}
-            borderBottom="1px solid"
-            borderColor="gray.100"
+            bg={PAPER}
+            borderRadius="2px"
+            overflow="hidden"
+            boxShadow="0 30px 80px rgba(0, 0, 0, 0.55)"
+            sx={{ height: 'min(86vh, 780px)', '@supports (height: 1dvh)': { height: 'min(86dvh, 780px)' } }}
           >
-            <HStack spacing={3} flex={1} minW={0} wrap="wrap" rowGap={1}>
-              <Stars rating={review.rating} />
-              {/* On phones the header also carries the review arrows, so the
-                  site and date move under the name instead of wrapping here. */}
-              {meta && (
-                <Text textStyle="metaCaption" display={{ base: 'none', md: 'block' }}>
-                  {meta}
-                </Text>
-              )}
-            </HStack>
-            {canPage && (
-              <HStack spacing={0} flex="none" display={{ base: 'flex', lg: 'none' }}>
-                <CTAButton onClick={() => go(-1)} icon={FaChevronLeft} variant="ghost" size="sm" aria-label="Previous review">
-                  {null}
-                </CTAButton>
-                <Text
-                  textStyle="metaCaption"
-                  minW="3.2em"
-                  textAlign="center"
-                  sx={{ fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {safeIndex + 1} / {count}
-                </Text>
-                <CTAButton onClick={() => go(1)} icon={FaChevronRight} variant="ghost" size="sm" aria-label="Next review">
-                  {null}
-                </CTAButton>
-              </HStack>
-            )}
-            {canPage && (
-              <Text
-                display={{ base: 'none', lg: 'block' }}
-                textStyle="metaCaption"
-                pr={2}
-                sx={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {safeIndex + 1} / {count}
-              </Text>
-            )}
-            <CTAButton onClick={onClose} icon={FaTimes} variant="ghost" size="sm" aria-label="Close">
-              {null}
-            </CTAButton>
-          </Flex>
-          <VisuallyHidden aria-live="polite">
-            {canPage ? `Review ${safeIndex + 1} of ${count}, from ${review.author_name}` : ''}
-          </VisuallyHidden>
-
-          {/* Body: scrolls on its own, so the header and the button stay put. */}
-          <Box
-            ref={bodyRef}
-            flex="1"
-            minH={0}
-            overflowY="auto"
-            overflowX="hidden"
-            px={{ base: 5, md: 7 }}
-            py={{ base: 5, md: 6 }}
-            tabIndex={0}
-            role="region"
-            aria-label="Review"
-            outline="none"
-            _focusVisible={{ boxShadow: 'inset 0 0 0 2px #c9a96e' }}
-            sx={{ overscrollBehavior: 'contain' }}
-          >
-            {/* A new review starts at the top of its text. Reset once the old
-                one has faded out, not while it is still on screen. */}
-            <AnimatePresence
-              mode="wait"
-              initial={false}
-              custom={dir}
-              onExitComplete={() => {
-                if (bodyRef.current) bodyRef.current.scrollTop = 0;
-              }}
-            >
-              <MotionDiv
-                key={review.id}
-                custom={dir}
-                variants={{
-                  enter: (d: number) => ({ opacity: 0, x: reduceMotion ? 0 : d * 28 }),
-                  center: { opacity: 1, x: 0 },
-                  exit: (d: number) => ({ opacity: 0, x: reduceMotion ? 0 : d * -28 }),
-                }}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={swap}
-              >
-                <Flex align="center" gap={4}>
-                  <Flex
-                    flex="none"
-                    boxSize={{ base: '64px', md: '72px' }}
-                    bg="brand.surface"
-                    border="1px solid"
-                    borderColor="brand.accentBorder"
-                    align="center"
-                    justify="center"
-                    overflow="hidden"
-                  >
-                    {avatar ? (
-                      <Image
-                        src={avatar}
-                        alt=""
-                        w="100%"
-                        h="100%"
-                        objectFit="cover"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <Text fontFamily="heading" fontWeight="300" fontSize="1.5rem" color="brand.accentText">
-                        {initialsOf(review.author_name)}
-                      </Text>
-                    )}
-                  </Flex>
-                  <Box minW={0}>
-                    <Text as="h2" id={titleId} textStyle="cardTitle" m={0}>
-                      {review.author_name}
-                    </Text>
-                    {meta && (
-                      <Text textStyle="metaCaption" mt={1} display={{ base: 'block', md: 'none' }}>
-                        {meta}
-                      </Text>
-                    )}
-                  </Box>
-                </Flex>
-
-                {/* pre-line keeps the paragraph breaks the client wrote. */}
-                <Text textStyle="bodyLead" color="gray.700" mt={5} whiteSpace="pre-line">
-                  “{review.text}”
-                </Text>
-
-                <ReviewPhotos key={review.id} review={review} />
-              </MotionDiv>
-            </AnimatePresence>
-          </Box>
-
-          {/* Footer: the proof, centred. Only when this review has its own
-              link: the button has to open THIS review (Alex, 2026-09-17), so
-              a review without one gets no button rather than a generic one.
-              Pinned, because on a long review a button at the end of the text
-              is a button nobody sees. */}
-          {review.review_url && (
-            <Flex
-              ref={footerRef}
-              flex="none"
-              direction="column"
-              align="center"
-              textAlign="center"
-              gap={2}
-              px={{ base: 5, md: 7 }}
-              py={4}
-              borderTop="1px solid"
-              borderColor="brand.accentBorder"
-              bg="brand.surface"
-            >
-              <CTAButton
-                href={review.review_url}
-                icon={site?.icon ?? FaExternalLinkAlt}
-                variant="outline"
-                size="sm"
-              >
-                {verifyLabel(review.source, review.review_url)}
-              </CTAButton>
-              <Text fontSize="sm" color="brand.mutedText">
-                Opens the review{site ? ` on ${site.name}` : ''}, exactly as {name} posted it.
-              </Text>
+            <Box ref={photoRef} w="54%" flex="none" bg={PAPER_SUNKEN} px={10} pt={10} pb={7}>
+              <AnimatePresence mode="wait" initial={false} custom={dir}>
+                <MotionDiv key={review.id} {...turn} style={{ height: '100%' }}>
+                  <ReviewPhotos key={review.id} review={review} fill />
+                </MotionDiv>
+              </AnimatePresence>
+            </Box>
+            <Flex direction="column" flex="1" minW={0}>
+              {header}
+              <Box {...bodyProps} px={10} py={9}>
+                <AnimatePresence mode="wait" initial={false} custom={dir} onExitComplete={resetScroll}>
+                  <MotionDiv key={review.id} {...turn}>
+                    {words}
+                  </MotionDiv>
+                </AnimatePresence>
+              </Box>
+              {footer}
             </Flex>
-          )}
-        </Flex>
+          </Flex>
+        ) : (
+          // A phone, or a review with no photographs: one column, the print
+          // first, the words under it, the proof pinned at the foot.
+          <Flex
+            direction="column"
+            bg={PAPER}
+            borderRadius="2px"
+            overflow="hidden"
+            boxShadow="0 30px 80px rgba(0, 0, 0, 0.55)"
+            // dvh, not vh: on iPhone vh is the height with Safari's bars hidden,
+            // so a vh-sized sheet puts its own button behind the toolbar.
+            sx={{
+              maxHeight: 'calc(100vh - 24px)',
+              '@supports (height: 1dvh)': { maxHeight: 'calc(100dvh - 24px)' },
+              '@media (min-width: 48em)': {
+                maxHeight: '88vh',
+                '@supports (height: 1dvh)': { maxHeight: '88dvh' },
+              },
+            }}
+          >
+            {header}
+            <Box {...bodyProps}>
+              <AnimatePresence mode="wait" initial={false} custom={dir} onExitComplete={resetScroll}>
+                <MotionDiv key={review.id} {...turn}>
+                  {hasPhotos && (
+                    <Box ref={photoRef} bg={PAPER_SUNKEN} px={{ base: 4, md: 8 }} pt={{ base: 5, md: 7 }} pb={{ base: 4, md: 5 }}>
+                      <ReviewPhotos key={review.id} review={review} />
+                    </Box>
+                  )}
+                  <Box px={{ base: 5, md: 8 }} pt={{ base: 6, md: 8 }} pb={{ base: 7, md: 9 }}>
+                    {words}
+                  </Box>
+                </MotionDiv>
+              </AnimatePresence>
+            </Box>
+            {footer}
+          </Flex>
+        )}
       </MotionDiv>
     </MotionDiv>
   );
