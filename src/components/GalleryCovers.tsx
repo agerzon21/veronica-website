@@ -129,39 +129,6 @@ const useBox = <T extends HTMLElement>() => {
   return [ref, box] as const;
 };
 
-/** The phone's way in: a round seal, like a sticker on a magazine cover, its words turning slowly round an arrow. */
-const Seal = ({ id, count, soon }: { id: string; count: number | null; soon: boolean }) => {
-  const words = soon
-    ? 'Coming soon · Coming soon · '
-    : count
-      ? `Open the gallery · ${count} photographs · `
-      : 'Open the gallery · Open the gallery · ';
-  return (
-    <svg className="gc-seal" viewBox="0 0 120 120" aria-hidden="true">
-      <defs>
-        <path id={id} d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0" />
-      </defs>
-      <circle cx="60" cy="60" r="58" fill="rgba(20,16,12,.5)" stroke="rgba(230,207,159,.95)" strokeWidth="1" />
-      <circle cx="60" cy="60" r="33" fill="none" stroke="rgba(230,207,159,.6)" strokeWidth=".7" />
-      <g className="gc-spin">
-        <text fontSize="9" fill="#fff" className="gc-seal-words">
-          <textPath href={`#${id}`} textLength="282" lengthAdjust="spacing">
-            {words}
-          </textPath>
-        </text>
-      </g>
-      {!soon && (
-        <>
-          <text x="60" y="58" textAnchor="middle" fontSize="15" fill="#fff" className="gc-seal-open">
-            Open
-          </text>
-          <path d="M50 68 H70 M65 63.5 L70 68 L65 72.5" fill="none" stroke={GOLD_PALE} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      )}
-    </svg>
-  );
-};
-
 /** Turns the page off a cover, then opens its gallery. */
 const useOpen = () => {
   const navigate = useNavigate();
@@ -245,8 +212,22 @@ const CoverCard = ({ index, summary, box, eager, phone, onClick, coverRef, point
         <div className="gc-line">
           {g.line}
           <small>{open ? 'Open the gallery' : 'Coming soon'}</small>
-          {phone && <Seal id={`gc-ring-${index}`} count={count} soon={!open} />}
         </div>
+        {phone && (
+          <div className="gc-folio" aria-hidden="true">
+            <span className="gc-pg">{pad(index + 1)}</span>
+            <span className="gc-ftx">
+              {g.title}
+              <br />
+              {open ? (count ? `${count} photographs` : '') : 'Coming soon'}
+            </span>
+            {open && (
+              <span className="gc-open">
+                Open<i>&rarr;</i>
+              </span>
+            )}
+          </div>
+        )}
       </div>
       {inside && (
         <div className="gc-flapw" aria-hidden="true">
@@ -721,11 +702,14 @@ const CSS = `
 .gc-line { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: calc(var(--fmax, 0px) + 12px); font-family: var(--chakra-fonts-heading);
   font-style: italic; font-size: clamp(1.05rem, 5.4cqw, 1.5rem); line-height: 1.2; text-shadow: 0 1px 14px rgba(0,0,0,.45); }
 .gc-line small { display: block; margin-top: 12px; font-family: var(--chakra-fonts-body); font-style: normal; font-size: 9.5px; letter-spacing: .26em; text-transform: uppercase; }
-.gc-seal { display: block; width: 112px; height: 112px; margin: 18px auto 0; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
-.gc-seal-words { font-family: var(--chakra-fonts-body); letter-spacing: 2.4px; text-transform: uppercase; font-style: normal; }
-.gc-seal-open { font-family: var(--chakra-fonts-heading); font-style: italic; }
-.gc-spin { transform-box: view-box; transform-origin: 50% 50%; animation: gc-turn 22s linear infinite; }
-@keyframes gc-turn { to { transform: rotate(360deg); } }
+.gc-folio { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: 18px; display: flex; align-items: center; gap: 14px; padding-top: 12px;
+  border-top: 1px solid rgba(230,207,159,.75); text-align: left; }
+.gc-pg { font-family: var(--chakra-fonts-heading); font-size: 2.6rem; line-height: .8; font-weight: 300; color: ${GOLD_PALE}; font-variant-numeric: lining-nums; }
+.gc-ftx { flex: 1; min-width: 0; font-size: 9.5px; line-height: 1.5; letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.82); }
+.gc-open { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid rgba(230,207,159,.8); border-radius: 999px;
+  font-size: 10px; font-weight: 500; line-height: 1; letter-spacing: .22em; text-transform: uppercase; color: #fff; background: rgba(28,25,22,.35); }
+.gc-open i { font-style: normal; font-size: 14px; letter-spacing: 0; color: ${GOLD_PALE}; animation: gc-nudge-s 1.8s ease-in-out infinite; }
+@keyframes gc-nudge-s { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 .gc-flapw { position: absolute; right: 0; bottom: 0; width: var(--f); height: var(--f); z-index: 3; pointer-events: none; filter: drop-shadow(-5px -5px 9px rgba(20,14,8,.35)); }
 .gc-flap { width: 100%; height: 100%; clip-path: polygon(100% 0, 0 100%, 0 0); background: linear-gradient(to bottom right, #fdfbf7 0%, #f3eee5 26%, #e2d9c9 44%, #cfc4b1 50%); }
 
@@ -757,7 +741,7 @@ const CSS = `
 .gc-full { position: absolute; left: 0; right: 0; bottom: calc(${DIAL_H}px + env(safe-area-inset-bottom, 0px)); }
 .gc-full .gc-cover { position: absolute; inset: 0; }
 .gc-full .gc-mast { top: 3.5%; }
-.gc-full .gc-line { font-size: 1.35rem; left: 9%; right: 9%; text-align: center; bottom: 14px; }
+.gc-full .gc-line { font-size: 1.35rem; left: 9%; right: 9%; text-align: center; bottom: 96px; }
 .gc-full .gc-line small { display: none; }
 .gc-iris { position: absolute; left: 0; width: 100%; height: calc(100% - ${SITE_HEADER_H}px - ${DIAL_H}px - env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: 5; }
 .gc-dial { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: calc(${DIAL_H}px + env(safe-area-inset-bottom, 0px)); touch-action: none;
@@ -772,7 +756,7 @@ const CSS = `
 .gc-item span { display: block; margin-top: 5px; font-family: var(--chakra-fonts-heading); font-size: 12px; color: ${GOLD_PALE}; }
 .gc-item:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .gc-spin, .gc-hint i { animation: none; }
+  .gc-open i, .gc-hint i { animation: none; }
   .gc-cover, .gc-cover.gc-turning { transition: none; }
 }
 `;
