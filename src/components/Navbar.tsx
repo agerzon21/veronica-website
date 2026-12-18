@@ -1,11 +1,12 @@
 import { Box, HStack, Link, Image } from '@chakra-ui/react';
 import type { LinkProps } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import BurgerMenu from './BurgerMenu';
 import MobileNav from './MobileNav';
 import CTAButton from './ui/CTAButton';
 import { SITE_LOGO_H, SITE_LOGO_H_MOBILE } from './siteHeader';
+import { prefersReducedMotion } from '../utils/motion';
 
 // One nav-link treatment, shared by the main links and the Client Portal
 // utility link, and the same `ctaLabel` token MobileNav uses, so the menu
@@ -45,8 +46,10 @@ const NAV_GAP =
 
 const LOGO_HEIGHT_MOBILE = SITE_LOGO_H_MOBILE;
 
+
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const logoRef = useRef<HTMLImageElement>(null);
   const location = useLocation();
 
   // No Home entry: the logo is the home link on every page, which is the
@@ -63,6 +66,39 @@ const Navbar = () => {
 
   const handleToggle = () => setIsOpen(!isOpen);
   const handleClose = () => setIsOpen(false);
+
+  // The burger's bars turn light just after the menu's circle starts growing
+  // out from under them, and dark again just before it closes back over them
+  // (MobileNav: .62s open, .42s close).
+  const [barsLight, setBarsLight] = useState(false);
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setBarsLight(isOpen);
+      return;
+    }
+    const id = window.setTimeout(() => setBarsLight(isOpen), isOpen ? 80 : 360);
+    return () => window.clearTimeout(id);
+  }, [isOpen]);
+
+  // A new page closes the menu (back and forward included, not only its own links).
+  useEffect(() => setIsOpen(false), [location.pathname]);
+
+  // While the phone menu is open: Escape closes it, and the page behind it
+  // does not scroll under a finger dragging on the menu.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      html.style.overflow = before;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen]);
 
   // Logo click: from any other route, RouterLink takes you home. But when
   // already on `/`, RouterLink is a no-op, feels broken. Force a reload so
@@ -100,7 +136,10 @@ const Navbar = () => {
           as={RouterLink}
           to="/"
           _hover={{ textDecoration: 'none' }}
-          zIndex={2000}
+          // Under the phone menu, not over it: the menu's circle covers this
+          // dark wordmark and shows its own light one in the same place, so the
+          // logo changes exactly where the circle's edge passes (MobileNav).
+          zIndex={{ base: 'auto', lg: 2000 }}
           onClick={handleLogoClick}
           // flexShrink belongs on the flex ITEM (this Link), not the <Image>
           // inside it. But on its own it was actively harmful: while the box
@@ -108,13 +147,15 @@ const Navbar = () => {
           // and shoved the burger off-screen on every phone. It is only safe
           // paired with the `width: auto` below, which makes the box the ink.
           flexShrink={0}
+          position="relative"
+          sx={{ WebkitTapHighlightColor: 'transparent' }}
         >
           <Image
+            ref={logoRef}
             // The wordmark's "Vero" is pure black, which disappears against the
-            // gray.900 mobile menu behind it. logo-light.svg is the same file
-            // with only the two dark inks lifted, the grey disc and the white
-            // monogram are untouched, so it is the same mark, not a restyle.
-            src={isOpen ? '/assets/images/logo-light.svg' : '/assets/images/logo.svg'}
+            // espresso phone menu, so the menu lays logo-light.svg (the same
+            // file with only the two dark inks lifted) exactly over this one.
+            src="/assets/images/logo.svg"
             // The width/height ATTRIBUTES stay: they hand the browser the
             // aspect ratio before the SVG lands, which is what stops the nav
             // reflowing. But `width` is ALSO a presentational hint, so with no
@@ -187,10 +228,16 @@ const Navbar = () => {
         </HStack>
 
         {/* Burger Menu Button */}
-        <BurgerMenu isOpen={isOpen} onClick={handleToggle} />
+        <BurgerMenu
+          isOpen={isOpen}
+          onClick={handleToggle}
+          controls="site-menu"
+          barColor={barsLight ? 'white' : 'gray.800'}
+          barColorOpen={barsLight ? 'white' : 'gray.800'}
+        />
 
         {/* Mobile Navigation */}
-        <MobileNav isOpen={isOpen} onClose={handleClose} />
+        <MobileNav isOpen={isOpen} onClose={handleClose} logo={logoRef} onLogoClick={handleLogoClick} />
       </HStack>
     </Box>
   );
