@@ -414,6 +414,7 @@ const Shelf = () => {
                 aria-current={i === cur ? 'true' : undefined}
                 onClick={() => toGallery(i)}
               >
+                <small aria-hidden="true">{pad(i + 1)}</small>
                 {g.title}
               </button>
             ))}
@@ -724,17 +725,20 @@ const CSS = `
   display: grid; place-items: center; transition: border-color .2s, opacity .2s; }
 .gc-count button:hover:not(:disabled) { border-color: ${GOLD}; }
 .gc-count button:disabled { opacity: .35; cursor: default; }
-.gc-shelf { position: absolute; left: 0; bottom: 128px; display: flex; align-items: center; gap: clamp(26px, 3.4vw, 56px); will-change: transform; }
+.gc-shelf { position: absolute; left: 0; bottom: 150px; display: flex; align-items: center; gap: clamp(26px, 3.4vw, 56px); will-change: transform; }
 .gc-shelf .gc-cover { flex: none; height: min(100%, 80vw); aspect-ratio: .77; cursor: pointer; transform-origin: 50% 60%;
   box-shadow: 0 2px 4px rgba(30,24,16,.1), 0 30px 60px -30px rgba(30,24,16,.55); }
 .gc-shelf .gc-cover.gc-soon { cursor: default; }
 @media (hover: hover) { .gc-shelf .gc-cover.gc-on:not(.gc-soon):hover { --f: var(--fmax); } }
-.gc-rail { position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); width: min(760px, 70vw); }
+.gc-rail { position: absolute; left: clamp(20px, 5vw, 80px); right: clamp(20px, 5vw, 80px); bottom: 50px; }
 .gc-track { position: relative; height: 1px; background: #d9cfbe; }
 .gc-fill { position: absolute; left: 0; top: 0; height: 1px; background: ${GOLD}; }
 .gc-dot { position: absolute; top: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: ${GOLD}; }
-.gc-names { display: flex; justify-content: space-between; margin-top: 12px; }
-.gc-names button { background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: 10px; line-height: 1; letter-spacing: .22em; text-transform: uppercase; color: #8c8378; transition: color .25s; }
+.gc-names { display: flex; margin-top: 2px; }
+.gc-names button { flex: 1; min-width: 0; background: none; border: 0; padding: 14px 4px 10px; cursor: pointer; font-family: var(--chakra-fonts-heading); font-size: clamp(1.2rem, 1.55vw, 1.75rem);
+  line-height: 1.1; color: #6f665b; transition: color .25s; white-space: nowrap; }
+.gc-names button small { display: block; margin-bottom: 4px; font-family: var(--chakra-fonts-body); font-size: 9px; letter-spacing: .24em; color: #b3a48a; }
+.gc-names button.gc-here small { color: ${GOLD}; }
 .gc-names button.gc-here { color: #25211d; }
 .gc-names button:hover { color: #8a6e35; }
 .gc-hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 10px;
