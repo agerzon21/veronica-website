@@ -1804,8 +1804,10 @@ const ClientPortalView = ({
         borderTop="1px solid"
         borderColor="gray.100"
         pt={{ base: 12, md: 14 }}
-        // Room for the floating Download All bar, which stops just above the footer.
-        pb="112px"
+        // No room kept for the floating Download All bar: on the full portal
+        // it shows only while the gallery itself is on screen, and this
+        // section comes after the gallery, so the bar has gone by here.
+        pb={{ base: 12, md: 14 }}
         px={6}
         mt={6}
         sx={{ scrollMarginTop: chrome.scrollMargin }}

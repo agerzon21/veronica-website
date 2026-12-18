@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import LoadingImage from './ui/LoadingImage';
 import { gridSrcSet } from '../utils/gridSrcSet';
 import { GALLERIES, issueNo } from '../data/gallery-issues';
+import ScrollEdges, { useScrollEnds } from './ui/ScrollEdges';
 import type { GalleryCategory } from '../data/gallery-categories';
 
 /**
@@ -46,6 +47,7 @@ const strip = (t: string) => t.replace(' | Vero Photography', '');
 export default function RelatedPrints({ photos, current }: { photos: RelatedPhoto[]; current?: GalleryCategory }) {
   const rail = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
+  const more = useScrollEnds(rail, [photos]);
 
   const sync = useCallback(() => {
     const r = rail.current;
@@ -111,10 +113,14 @@ export default function RelatedPrints({ photos, current }: { photos: RelatedPhot
         </Flex>
       </Flex>
 
+      <Box position="relative" mt={{ base: 7, md: 10 }}>
+      {/* On a phone, arrows on the prints themselves; a computer has them by the heading. */}
+      <Box display={{ base: 'block', md: 'none' }}>
+        <ScrollEdges target={rail} more={more} labels={{ left: 'Previous photographs', right: 'More photographs' }} height={`${H.base}px`} />
+      </Box>
       <Box
         ref={rail}
         onScroll={sync}
-        mt={{ base: 7, md: 10 }}
         overflowX="auto"
         overflowY="hidden"
         sx={{
@@ -188,6 +194,7 @@ export default function RelatedPrints({ photos, current }: { photos: RelatedPhot
             );
           })}
         </Flex>
+      </Box>
       </Box>
     </Box>
   );

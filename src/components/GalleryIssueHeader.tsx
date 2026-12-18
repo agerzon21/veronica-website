@@ -6,6 +6,7 @@ import { GALLERIES, coverOf, issueNo } from '../data/gallery-issues';
 import { gridSrcSet } from '../utils/gridSrcSet';
 import { SITE_HEADER_H } from './siteHeader';
 import { scrollBehavior } from '../utils/motion';
+import ScrollEdges, { useScrollEnds } from './ui/ScrollEdges';
 
 /** Down past the cover to the first photographs, the site header cleared. */
 const toPhotos = () => {
@@ -139,17 +140,18 @@ const Collection = ({ category, phone }: { category: GalleryCategory; phone: boo
     const h = here.current;
     if (phone && r && h) r.scrollLeft = Math.max(0, h.offsetLeft - r.offsetLeft - 16);
   }, [category, phone]);
+  const more = useScrollEnds(row, [category, phone]);
   return (
     <Box as="nav" aria-label="Galleries">
       <Text fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="brand.accentText" mb={phone ? 3 : 4}>
         The collection
       </Text>
+      <Box position="relative" mx={phone ? -4 : 0}>
       <Flex
         ref={row}
         gap={phone ? 2 : 0}
         direction={phone ? 'row' : 'column'}
         overflowX={phone ? 'auto' : 'visible'}
-        mx={phone ? -4 : 0}
         px={phone ? 4 : 0}
         sx={phone ? { scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } } : undefined}
       >
@@ -214,6 +216,10 @@ const Collection = ({ category, phone }: { category: GalleryCategory; phone: boo
           );
         })}
       </Flex>
+      {phone && (
+        <ScrollEdges target={row} more={more} ground="244,240,233" labels={{ left: 'Earlier galleries', right: 'More galleries' }} />
+      )}
+      </Box>
     </Box>
   );
 };

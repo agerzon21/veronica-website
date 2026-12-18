@@ -1070,9 +1070,10 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
    * worse: the footer only comes into view once someone has scrolled the whole
    * set, which is exactly the moment they are most likely to want Download All.
    *
-   * It parks 20px above the footer. The two sections that can end the page
-   * (the gallery pass on /portal, Sign Out on /portal/pass) carry 112px of
-   * bottom padding so their last buttons stay clear of it.
+   * It parks 20px above the footer. Sign Out, which ends /portal/pass, carries
+   * 112px of bottom padding so its button stays clear of it. The full
+   * portal's last section needs none: the bar shows only while the gallery
+   * is on screen, and that section comes after it.
    *
    * Neither number is written down here. The footer's box gives the overlap,
    * exactly as before, and the seal's own box gives the slack, so a footer

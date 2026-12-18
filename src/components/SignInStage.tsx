@@ -96,23 +96,31 @@ const SignInStage = ({
         <Flex flex={{ lg: '1 1 0' }} justify="center" minW={0} px={titleOnCard ? 0 : 2} w={titleOnCard ? { base: '100%', lg: 'auto' } : undefined} direction={titleOnCard ? 'column' : undefined}>
           <Reveal immediate from={{ opacity: 0 }} duration={0.8}>
             {titleOnCard ? (
-              // The same ground, corner and shadow as the form's card beside it.
+              // Set like the form's card beside it: a white card, and inside it
+              // a cream panel with a gold hairline, as the portal's doors are.
               <Box
                 bg="white"
                 borderRadius="sm"
                 boxShadow="0 30px 80px -20px rgba(20,15,8,0.6)"
-                textAlign="center"
-                px={{ base: 7, md: 12 }}
-                py={{ base: 7, md: 10 }}
+                p={{ base: 3, md: 5 }}
                 w={{ base: '100%', lg: 'auto' }}
                 maxW={{ base: '480px', lg: '520px' }}
                 mx="auto"
               >
-                <Text textStyle="eyebrow" color="brand.accentText">{eyebrow}</Text>
-                <Box w="40px" h="1px" bg="brand.accent" mx="auto" my={{ base: 4, md: 5 }} />
-                <Text as="h1" textStyle="pageTitle" color="gray.800" m={0} sx={{ textWrap: 'balance' }}>
-                  {title}
-                </Text>
+                <Box
+                  border="1px solid"
+                  borderColor="brand.accentBorder"
+                  bg="brand.surface"
+                  textAlign="center"
+                  px={{ base: 6, md: 10 }}
+                  py={{ base: 6, md: 8 }}
+                >
+                  <Text textStyle="eyebrow" color="brand.accentText">{eyebrow}</Text>
+                  <Box w="40px" h="1px" bg="brand.accent" mx="auto" my={{ base: 4, md: 5 }} />
+                  <Text as="h1" textStyle="pageTitle" color="gray.800" m={0} sx={{ textWrap: 'balance' }}>
+                    {title}
+                  </Text>
+                </Box>
               </Box>
             ) : (
               <FocusShade>
