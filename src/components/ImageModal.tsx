@@ -20,8 +20,8 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useCopyNotification } from './CopyNotification';
-import CTAButton from './ui/CTAButton';
 import { prefersReducedMotion } from '../utils/motion';
+import { GALLERIES } from '../data/gallery-issues';
 
 interface Rect {
   top: number;
@@ -252,6 +252,174 @@ function sizedViewUrl(url: string, width: number): string {
 // formatFileSize was used by the removed "Original · XX MB" menu item;
 // keeping the definition would be dead code, so it's been removed.
 
+/**
+ * The lightbox's own palette (2026-12-17).
+ *
+ * It used to sit on pure black with the site's square gold-outline CTA in the
+ * corner, which Alex called outdated once /gallery became magazine covers.
+ * Now it is the darkroom the covers and the admin already use: a warm
+ * espresso ground, cream type, a pale gold for the small accents. Same values
+ * as the admin theme's ink/cream/gold, repeated as literals because a few of
+ * them land in plain style objects where a token would not resolve.
+ */
+const LB = {
+  ground: '#1c1916',
+  groundDeep: '#14110e',
+  cream: '#f4ede1',
+  creamSoft: 'rgba(244, 237, 225, 0.66)',
+  creamFaint: 'rgba(244, 237, 225, 0.42)',
+  hairline: 'rgba(244, 237, 225, 0.16)',
+  gold: '#e6cf9f',
+  goldLine: 'rgba(230, 207, 159, 0.4)',
+} as const;
+
+/**
+ * One pill shape for every action in the lightbox: Photo details on the
+ * public gallery, Favorite and Save/Download in a client's gallery, Open in
+ * Drive, and the video notice's Drive link.
+ *
+ * Why not CTAButton: its dark tone is the square, uppercase, gold-outlined
+ * plate that this redesign replaces, and it has no rounded variant. Rather
+ * than hand-roll each button, they all go through this one recipe, so the
+ * lightbox's controls cannot drift apart from each other.
+ */
+const pillStyles = (filled = false) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 2.5,
+  h: '44px',
+  px: 5,
+  borderRadius: 'full',
+  border: '1px solid',
+  borderColor: filled ? LB.gold : LB.goldLine,
+  bg: filled ? LB.gold : 'rgba(244, 237, 225, 0.04)',
+  color: filled ? LB.ground : LB.cream,
+  fontFamily: 'body',
+  fontSize: '0.875rem',
+  fontWeight: 400,
+  letterSpacing: '0.04em',
+  lineHeight: 1,
+  whiteSpace: 'nowrap' as const,
+  cursor: 'pointer',
+  textDecoration: 'none',
+  transition: 'background-color 0.3s, border-color 0.3s, color 0.3s',
+  _active: { bg: filled ? '#d9bf8a' : 'rgba(230, 207, 159, 0.18)' },
+  _focusVisible: { outline: `2px solid ${LB.gold}`, outlineOffset: '3px' },
+  sx: {
+    WebkitTapHighlightColor: 'transparent',
+    // Hover only where there is a pointer, so a tap on a phone does not leave
+    // the pill stuck in its hover fill.
+    '@media (hover: hover)': {
+      '&:hover': {
+        bg: filled ? '#efdcb3' : 'rgba(230, 207, 159, 0.12)',
+        borderColor: LB.gold,
+        textDecoration: 'none',
+      },
+      '&:hover .lb-arrow': { transform: 'translateX(3px)' },
+    },
+    '& .lb-arrow': { transition: 'transform 0.3s' },
+    '@media (prefers-reduced-motion: reduce)': { '& .lb-arrow': { transition: 'none' } },
+  },
+});
+
+/** The small round controls in the top bar: share and close. */
+const roundControl = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  w: { base: '44px', md: '40px' },
+  h: { base: '44px', md: '40px' },
+  borderRadius: 'full',
+  border: '1px solid',
+  borderColor: LB.hairline,
+  color: LB.creamSoft,
+  bg: 'transparent',
+  cursor: 'pointer',
+  transition: 'color 0.3s, border-color 0.3s, background-color 0.3s',
+  _focusVisible: { outline: `2px solid ${LB.gold}`, outlineOffset: '3px' },
+  sx: {
+    WebkitTapHighlightColor: 'transparent',
+    '@media (hover: hover)': {
+      '&:hover': { color: LB.cream, borderColor: LB.goldLine, bg: 'rgba(244, 237, 225, 0.05)' },
+    },
+  },
+};
+
+/** Previous and next. Positioned by the caller with `left` or `right`. */
+const arrowControl = {
+  position: 'absolute' as const,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  zIndex: 1450,
+  alignItems: 'center',
+  justifyContent: 'center',
+  w: { base: '44px', md: '52px' },
+  h: { base: '44px', md: '52px' },
+  borderRadius: 'full',
+  border: '1px solid',
+  borderColor: { base: 'transparent', md: LB.hairline },
+  // Over the photo on a phone, so a dark disc keeps the chevron legible on a
+  // white dress or a bright sky. No blur: a flat, translucent espresso.
+  bg: { base: 'rgba(20, 17, 14, 0.42)', md: 'transparent' },
+  color: { base: LB.cream, md: LB.creamSoft },
+  cursor: 'pointer',
+  transition: 'color 0.3s, border-color 0.3s, background-color 0.3s, opacity 0.25s',
+  _focusVisible: { outline: `2px solid ${LB.gold}`, outlineOffset: '3px' },
+  sx: {
+    WebkitTapHighlightColor: 'transparent',
+    '@media (hover: hover)': {
+      '&:hover': { color: LB.gold, borderColor: LB.goldLine },
+    },
+  },
+};
+
+interface LightboxPillProps {
+  children: React.ReactNode;
+  onClick?: (e: React.MouseEvent) => void;
+  href?: string;
+  newTab?: boolean;
+  icon?: React.ElementType;
+  /** A gold arrow after the label, for a pill that takes you somewhere. */
+  arrow?: boolean;
+  filled?: boolean;
+  /** Share the row with its neighbours on a phone. */
+  stretch?: boolean;
+  'aria-label'?: string;
+  'aria-pressed'?: boolean;
+}
+
+const LightboxPill = ({
+  children,
+  onClick,
+  href,
+  newTab,
+  icon,
+  arrow,
+  filled,
+  stretch,
+  ...aria
+}: LightboxPillProps) => (
+  <Box
+    as={href ? 'a' : 'button'}
+    {...(href
+      ? { href, ...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }
+      : { type: 'button' })}
+    onClick={onClick}
+    {...aria}
+    {...pillStyles(filled)}
+    flex={stretch ? { base: '1 1 0', md: '0 0 auto' } : undefined}
+  >
+    {icon && <Icon as={icon} boxSize={3.5} color={filled ? LB.ground : LB.gold} />}
+    <Box as="span">{children}</Box>
+    {arrow && (
+      <Box as="span" className="lb-arrow" aria-hidden="true" color={filled ? LB.ground : LB.gold} fontSize="1rem">
+        &rarr;
+      </Box>
+    )}
+  </Box>
+);
+
 // Split-button dropdown used on both desktop and mobile flows. Two
 // equally-weighted options so users see both paths up front, instead of
 // Primary option is platform-specific (anchor download on desktop,
@@ -292,72 +460,42 @@ const DownloadMenu = ({
   driveViewUrl,
 }: DownloadMenuProps) => {
   // Chakra's MenuButton owns the popper reference ref and the aria-expanded
-  // wiring, and CTAButton is not a forwardRef component, passing it as
-  // `as={CTAButton}` drops the ref and the menu loses its anchor. So this
-  // trigger stays a MenuButton, but every value below is now the CTAButton
-  // `variant="outline" tone="dark" size="sm"` recipe verbatim (plus the one
-  // thing CTAButton has no concept of, `_expanded`), so it renders identically
-  // to the CTAButtons sitting beside it in the bottom bar, including the
-  // 44px mobile touch target it was previously missing.
+  // wiring, so this trigger stays a MenuButton rather than a LightboxPill,
+  // but it takes the same pillStyles, so it sits beside the Favorite pill as
+  // its twin. `_expanded` is the one state a plain pill has no use for.
   const triggerStyles = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    px: { base: 4, md: 5 },
-    py: { base: 3, md: 2 },
-    minH: { base: '44px', md: 'auto' },
-    fontSize: { base: 'xs', md: '2xs' },
-    fontWeight: 400,
-    textTransform: 'uppercase' as const,
-    letterSpacing: { base: '0.15em', md: '0.18em' },
-    lineHeight: 1,
-    borderRadius: 0,
-    border: '1px solid',
-    borderColor: 'brand.accent',
-    color: 'brand.accent',
-    bg: 'transparent',
-    cursor: 'pointer',
-    transition: 'all 0.4s ease',
-    whiteSpace: 'nowrap' as const,
-    _hover: { bg: 'brand.accent', color: 'white', transform: 'translateY(-2px)' },
-    _active: {
-      bg: 'brand.accentStrong',
-      borderColor: 'brand.accentStrong',
-      color: 'white',
-      transform: 'translateY(0)',
-    },
-    _expanded: { bg: 'brand.accent', color: 'white' },
-    sx: { WebkitTapHighlightColor: 'transparent' },
+    ...pillStyles(false),
+    _expanded: { bg: 'rgba(230, 207, 159, 0.14)', borderColor: LB.gold },
   };
   const listStyles = {
-    bg: 'rgba(15, 15, 15, 0.96)',
+    bg: LB.ground,
     border: '1px solid',
-    borderColor: 'whiteAlpha.200',
-    borderRadius: 0,
+    borderColor: LB.hairline,
+    borderRadius: '14px',
+    overflow: 'hidden',
     minW: '260px',
-    py: 1,
+    py: 1.5,
     zIndex: 1600,
-    boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+    boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
   };
   const itemStyles = {
     bg: 'transparent',
     py: 3,
     px: 4,
-    _hover: { bg: 'whiteAlpha.100' },
-    _focus: { bg: 'whiteAlpha.100' },
+    _hover: { bg: 'rgba(244, 237, 225, 0.06)' },
+    _focus: { bg: 'rgba(244, 237, 225, 0.06)' },
   };
 
   return (
-    <Menu placement="top-end" gutter={8} onOpen={onMenuOpen}>
-      <MenuButton as={Box} {...triggerStyles}>
+    <Menu placement="top-end" gutter={10} onOpen={onMenuOpen}>
+      <MenuButton as={Box} {...triggerStyles} flex={{ base: '1 1 0', md: '0 0 auto' }}>
         {/* MenuButton wraps children in an inner span, so flex `gap` on
             the trigger doesn't propagate down to the icon/label/chevron.
             Wrap in our own Flex so the gap actually applies. */}
-        <Flex as="span" align="center" gap={2}>
-          <Icon as={FaDownload} boxSize={3.5} />
+        <Flex as="span" align="center" justify="center" gap={2.5}>
+          <Icon as={FaDownload} boxSize={3.5} color={LB.gold} />
           <Box as="span">{triggerLabel}</Box>
-          <ChevronDownIcon boxSize={3.5} />
+          <ChevronDownIcon boxSize={4} color={LB.creamSoft} />
         </Flex>
       </MenuButton>
       <MenuList {...listStyles}>
@@ -374,10 +512,10 @@ const DownloadMenu = ({
           {...itemStyles}
         >
           <Box>
-            <Text color="white" fontSize="sm" fontWeight="400" mb={0.5}>
+            <Text color={LB.cream} fontSize="sm" fontWeight="400" mb={0.5}>
               {primaryTitle}
             </Text>
-            <Text color="whiteAlpha.600" fontSize="xs">
+            <Text color={LB.creamFaint} fontSize="xs">
               {primaryDesc}
             </Text>
           </Box>
@@ -398,10 +536,10 @@ const DownloadMenu = ({
             {...itemStyles}
           >
             <Box>
-              <Text color="white" fontSize="sm" fontWeight="400" mb={0.5}>
+              <Text color={LB.cream} fontSize="sm" fontWeight="400" mb={0.5}>
                 View original in Drive
               </Text>
-              <Text color="whiteAlpha.600" fontSize="xs">
+              <Text color={LB.creamFaint} fontSize="xs">
                 Print-quality, opens Google Drive
               </Text>
             </Box>
@@ -660,6 +798,12 @@ const ImageModal = ({
   const photoPageUrl =
     photoData && category && photoData.id ? `/photo/${category}/${photoData.id}` : null;
   const photoTitle = photoData?.title?.replace(' | Vero Photography', '') ?? '';
+  // "Weddings" for the counter, from the same list the covers are set from.
+  // Empty in a client's gallery, which passes no category.
+  const galleryName = category
+    ? GALLERIES.find((g) => g.key === category)?.title ??
+      category.charAt(0).toUpperCase() + category.slice(1)
+    : '';
 
   const handleViewPhotoPage = useCallback(() => {
     // Use replace because GalleryGrid already pushed this exact URL when the
@@ -684,12 +828,46 @@ const ImageModal = ({
   // report, and the reason the photo never appeared to zoom while the
   // counter over it grew huge.
   const vp = layoutViewport();
+  // The photo's frame is whatever the chrome leaves free, so the counter, the
+  // caption and the buttons sit on the ground beside the picture instead of
+  // over it. It used to be a flat 7.5% top and bottom, which on a 900px
+  // screen was 67px against a bottom bar of 84: the caption and the button
+  // sat across the foot of every portrait.
+  //
+  // A short screen (a phone on its side) gets compact bars rather than a
+  // frame the chrome eats into: the bars there are drawn tighter to match
+  // (see `compact` below), so the counter never lands on the photo's corner.
+  //
+  // Always contain, never cover: the <img> below is maxWidth/maxHeight 100%
+  // of this frame, so a photo opens whole, at fit, every time.
+  const isPhoneWidth = vp.width < 768;
+  const compact = vp.height < 520;
+  const hasBottomBar = Boolean(photoPageUrl || downloadUrl);
+  const roomTop = compact ? 56 : isPhoneWidth ? 60 : 72;
+  const roomBottom = !hasBottomBar
+    ? roomTop
+    : compact
+      ? 60
+      : // A client's gallery stacks its name over a row of two pills on a
+        // phone; the public one keeps caption and pill on one row.
+        isPhoneWidth
+        ? photoPageUrl
+          ? 112
+          : 140
+        : 92;
+  // Room for the arrows either side on a computer. A phone swipes, and its
+  // small arrows sit over the photo's edge.
+  const roomSide = isPhoneWidth ? 12 : Math.max(96, vp.width * 0.05);
   const openPos = {
-    top: vp.height * 0.075,
-    left: vp.width * 0.05,
-    width: vp.width * 0.9,
-    height: vp.height * 0.85,
+    top: roomTop,
+    left: roomSide,
+    width: Math.max(1, vp.width - roomSide * 2),
+    height: Math.max(1, vp.height - roomTop - roomBottom),
   };
+
+  // Asked for less motion: no flight from the thumbnail and back, the photo
+  // simply fades in where it will be shown and out where it was.
+  const [reduceMotion] = useState(prefersReducedMotion);
 
   // Convert a viewport-relative Rect to the transform values needed to
   // make the (openPos-sized, openPos-positioned) m.div visually
@@ -734,7 +912,7 @@ const ImageModal = ({
   // Animation target, starts at the open state, changes to close target
   const [animTarget, setAnimTarget] = useState(openTransform);
   const [animTransition, setAnimTransition] = useState({
-    duration: 0.55,
+    duration: reduceMotion ? 0.2 : 0.55,
     ease: [0.16, 1, 0.3, 1] as number[],
   });
 
@@ -743,7 +921,7 @@ const ImageModal = ({
   // fullscreen. Lazy useState so the window-dims computation happens
   // once and the value is stable across renders.
   const [initialPos] = useState(() => {
-    if (!originRect) {
+    if (!originRect || reduceMotion) {
       return { ...openTransform, opacity: 0 };
     }
     return rectToTransform(originRect);
@@ -786,9 +964,13 @@ const ImageModal = ({
     setBackdropOpacity(0);
     // Slightly longer than the open animation so the close feels
     // "settled" rather than snappy; ease-out curve mirrors the open.
-    setAnimTransition({ duration: 0.55, ease: [0.16, 1, 0.3, 1] });
+    setAnimTransition({ duration: reduceMotion ? 0.2 : 0.55, ease: [0.16, 1, 0.3, 1] });
 
-    if (targetRect && imgRect && imgRect.width > 0 && imgRect.height > 0) {
+    if (reduceMotion) {
+      // Fade where it stands. The page behind is already scrolled to the
+      // thumbnail, so nothing jumps when the overlay goes.
+      setAnimTarget({ ...openTransform, opacity: 0 });
+    } else if (targetRect && imgRect && imgRect.width > 0 && imgRect.height > 0) {
       // Precise landing: the img (not the container) ends visually
       // ON the thumbnail rect. Uniform scale so no distortion; the
       // translate is derived so the img's center lands on the
@@ -1272,225 +1454,295 @@ const ImageModal = ({
       // that actually stops the browser doing its own thing underneath us.
       sx={{ touchAction: 'none' }}
     >
-      {/* Dark backdrop. Fade-out matches the image close animation so
-          the two motions land together, otherwise the backdrop finished
-          fading first and the user could see the still-shrinking image
-          floating over the underlying page, which read as ghostly. */}
+      {/* The ground. Fade-out matches the image close animation so the two
+          motions land together, otherwise the backdrop finished fading first
+          and the user could see the still-shrinking image floating over the
+          underlying page, which read as ghostly.
+
+          Warm espresso rather than black (2026-12-17), lightest just behind
+          the photo and settling darker toward the edges, like a print laid on
+          a darkroom bench. Every stop is opaque on purpose: at 0.92 the page
+          behind composited through as stray white lines down the right and
+          along the bottom, which is exactly what a client reported. Nothing
+          behind a photo should be competing with it anyway. */}
       <m.div
         ref={backdropRef}
         initial={{ opacity: 0 }}
         animate={{ opacity: backdropOpacity }}
-        transition={{ duration: isClosing ? 0.55 : 0.3, ease: [0.16, 1, 0.3, 1] }}
+        transition={{
+          duration: reduceMotion ? 0.2 : isClosing ? 0.55 : 0.3,
+          ease: [0.16, 1, 0.3, 1],
+        }}
         style={{
           position: 'absolute',
           inset: 0,
-          // Fully opaque, not 0.92. Eight percent of the page behind was
-          // compositing through, so wherever that page was white you got a
-          // faint RGB(20,20,20) line and wherever it was dark you got black.
-          // The result read as stray white lines down the right and along the
-          // bottom, which is exactly what a client reported. Nothing behind a
-          // photo should be competing with it anyway.
-          background: 'rgb(0,0,0)',
+          background: `radial-gradient(ellipse 75% 70% at 50% 46%, ${LB.ground} 0%, #181512 58%, ${LB.groundDeep} 100%)`,
         }}
         onClick={handleClose}
       />
 
-      {/* Top bar */}
+      {/* Where you are in the gallery, as a gold hairline across the very top:
+          the same thread the reading progress draws on the Journal. */}
+      {typeof currentIndex === 'number' && typeof totalImages === 'number' && totalImages > 1 && (
+        <Box
+          position="absolute"
+          top={0}
+          left={0}
+          right={0}
+          h="2px"
+          bg="rgba(244, 237, 225, 0.07)"
+          zIndex={1450}
+          opacity={showUI ? 1 : 0}
+          transition="opacity 0.25s"
+          pointerEvents="none"
+          aria-hidden="true"
+        >
+          <Box
+            h="100%"
+            w={`${((currentIndex + 1) / totalImages) * 100}%`}
+            bg={`linear-gradient(to right, rgba(201, 169, 110, 0.55), ${LB.gold})`}
+            transition={reduceMotion ? 'none' : 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1)'}
+          />
+        </Box>
+      )}
+
+      {/* Top bar: the gallery's name and the frame number, set like the
+          issue line on the covers ("WEDDINGS · 04 / 129"), and the two round
+          controls on the right. */}
       <Flex
         position="absolute"
         top={0}
         left={0}
         right={0}
         px={{ base: 4, md: 8 }}
-        py={5}
+        pt={compact ? 2 : { base: 'calc(10px + env(safe-area-inset-top))', md: 4 }}
+        pb={compact ? 2 : { base: 2.5, md: 4 }}
         justify="space-between"
         align="center"
         zIndex={1450}
         opacity={showUI ? 1 : 0}
         transition="opacity 0.25s"
         pointerEvents={showUI ? 'auto' : 'none'}
+        // Only matters where a phone on its side lets the photo run up
+        // under the bar; everywhere else it is the same colour as the ground.
+        bg={`linear-gradient(to bottom, rgba(20, 17, 14, 0.75), rgba(20, 17, 14, 0))`}
       >
-        <Text
-          textStyle="metaCaption"
-          color="whiteAlpha.600"
+        <Flex
+          align="baseline"
+          gap={{ base: 2.5, md: 3 }}
           userSelect="none"
+          minW={0}
           onClick={(e) => e.stopPropagation()}
         >
-          {currentIndex !== undefined && totalImages !== undefined
-            ? `${currentIndex + 1} / ${totalImages}`
-            : ''}
-        </Text>
-
-        <Flex gap={5} align="center" onClick={(e) => e.stopPropagation()}>
-          {/* Favorite action moved to the bottom bar as a labeled
-              pill button next to Save, see FavoriteButton usage
-              below. Discoverable there than a tiny top-corner heart
-              that users kept missing. */}
-          {photoData && category && !hideShare && (
-            <Box
-              as="button"
-              aria-label="Share photo"
-              onClick={handleShare}
-              color="whiteAlpha.600"
-              transition="color 0.3s"
-              _hover={{ color: 'brand.accent' }}
-              sx={{ WebkitTapHighlightColor: 'transparent' }}
+          {galleryName && (
+            <>
+              <Text
+                as="span"
+                fontFamily="body"
+                fontSize={{ base: '10px', md: '11px' }}
+                fontWeight="500"
+                letterSpacing="0.28em"
+                textTransform="uppercase"
+                color={LB.creamSoft}
+                whiteSpace="nowrap"
+              >
+                {galleryName}
+              </Text>
+              <Text as="span" color={LB.gold} fontSize="sm" lineHeight={1} aria-hidden="true">
+                &middot;
+              </Text>
+            </>
+          )}
+          {currentIndex !== undefined && totalImages !== undefined && (
+            <Text
+              as="span"
+              fontFamily="heading"
+              fontSize={{ base: '1.15rem', md: '1.3rem' }}
+              lineHeight={1}
+              color={LB.cream}
+              whiteSpace="nowrap"
+              sx={{ fontVariantNumeric: 'lining-nums tabular-nums' }}
+              aria-label={`Photo ${currentIndex + 1} of ${totalImages}`}
             >
-              <ExternalLinkIcon boxSize={4} />
+              {String(currentIndex + 1).padStart(2, '0')}
+              <Box as="span" color={LB.creamFaint} mx="0.35em">
+                /
+              </Box>
+              {totalImages}
+            </Text>
+          )}
+        </Flex>
+
+        <Flex gap={{ base: 2, md: 3 }} align="center" onClick={(e) => e.stopPropagation()}>
+          {/* Favorite action lives in the bottom bar as a labeled pill next
+              to Save. Discoverable there than a tiny top-corner heart that
+              users kept missing. */}
+          {photoData && category && !hideShare && (
+            <Box as="button" type="button" aria-label="Share photo" onClick={handleShare} {...roundControl}>
+              <ExternalLinkIcon boxSize={3.5} />
             </Box>
           )}
           <Box
             as="button"
+            type="button"
             aria-label="Close"
             onClick={(e: React.MouseEvent) => {
               e.stopPropagation();
               handleClose();
             }}
-            color="whiteAlpha.600"
-            transition="color 0.3s"
-            _hover={{ color: 'white' }}
-            sx={{ WebkitTapHighlightColor: 'transparent' }}
+            {...roundControl}
           >
-            <CloseIcon boxSize={3} />
+            <CloseIcon boxSize={2.5} />
           </Box>
         </Flex>
       </Flex>
 
-      {/* Bottom bar, photo title (left) + action CTA (right). The action is
-          "Download" for client-portal galleries (downloadUrl set) or "View
-          Photo Page" for the public gallery (photoPageUrl set). Same showUI
-          gating as the top bar so both fade in together once the open
-          animation lands. */}
-      {(photoPageUrl || downloadUrl) && (
+      {/* Bottom bar, the photo's caption (left) + its actions (right). The
+          action is Save/Download for client-portal galleries (downloadUrl
+          set) or "Photo details" for the public gallery (photoPageUrl set).
+          Same showUI gating as the top bar so both fade in together once the
+          open animation lands. */}
+      {hasBottomBar && (
         <Flex
           position="absolute"
           bottom={0}
           left={0}
           right={0}
           px={{ base: 4, md: 8 }}
-          py={{ base: 4, md: 5 }}
+          pt={compact ? 2 : { base: 3, md: 4 }}
+          pb={compact ? 'calc(8px + env(safe-area-inset-bottom))' : { base: 'calc(14px + env(safe-area-inset-bottom))', md: 5 }}
+          direction={{ base: photoPageUrl ? 'row' : 'column', md: 'row' }}
           justify="space-between"
-          align="center"
-          gap={4}
+          align={{ base: photoPageUrl ? 'center' : 'stretch', md: 'center' }}
+          gap={{ base: 3, md: 6 }}
           zIndex={1450}
           opacity={showUI ? 1 : 0}
           transition="opacity 0.25s"
           pointerEvents={showUI ? 'auto' : 'none'}
-          bg="linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0))"
+          bg="linear-gradient(to top, rgba(20, 17, 14, 0.9), rgba(20, 17, 14, 0.55) 60%, rgba(20, 17, 14, 0))"
           onClick={(e) => e.stopPropagation()}
         >
-          {photoTitle && (
-            <Text
-              // bodyCopy, not cardTitle: this sits in a fixed-height control
-              // bar beside the Favourite and Save pills. At 20px the title had
-              // roughly 110px on a 375px screen, about seven characters.
-              textStyle="bodyCopy"
-              color="whiteAlpha.900"
-              noOfLines={1}
-              flex="1 1 auto"
-              minW={0}
-            >
-              {photoTitle}
-            </Text>
-          )}
-          {/* Right-side action cluster, labeled Favorite pill (when
-              the parent wired up onToggleFavorite) sits to the left of
-              the Save/Download/Open action. Same-shape pills side by
-              side so users see them as peer choices: "keep this one"
-              vs "download this one." Previously the favorite was a
-              small heart icon in the top-right of the modal which
-              nobody noticed, the label + peer-with-Save placement
-              is the fix. */}
-          <Flex gap={2} align="center" flexShrink={0}>
-          {onToggleFavorite && (
-            <CTAButton
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFavorite();
-              }}
-              icon={isFavorite ? FaHeart : FaRegHeart}
-              variant={isFavorite ? 'solid' : 'outline'}
-              tone="dark"
-              size="sm"
-            >
-              {isFavorite ? 'Favorited' : 'Favorite'}
-            </CTAButton>
-          )}
-          {/* A video has no working save path of its own, and the notice plate
-              below carries the one action it does have, so this slot stays
-              empty rather than offering a second copy of the same link. */}
-          {isVideo ? null : downloadUrl || mobileSaveUrl || driveViewUrl ? (
-            useMobileDriveFlow ? (
-              // Large-file path on mobile: skip the in-app save flow
-              // entirely. Pre-fetching a 100+ MB blob through our Vercel
-              // proxy would either time out, exhaust browser memory, or
-              // waste a lot of bandwidth. Drive's native viewer handles
-              // arbitrarily large files just fine.
-              <CTAButton
-                href={driveViewUrl!}
-                newTab
-                icon={FaExternalLinkAlt}
-                tone="dark"
-                size="sm"
+          <Box flex="1 1 auto" minW={0}>
+            {photoTitle &&
+              (photoPageUrl ? (
+                // The title, set as the caption under a print: italic
+                // Cormorant, the cover lines' voice.
+                <Text
+                  as="p"
+                  fontFamily="heading"
+                  fontStyle="italic"
+                  fontWeight="400"
+                  fontSize={{ base: '1.15rem', md: '1.55rem' }}
+                  lineHeight={1.2}
+                  color={LB.cream}
+                  noOfLines={{ base: 2, md: 1 }}
+                >
+                  {photoTitle}
+                </Text>
+              ) : (
+                // A client's gallery: the title is the file's name, which
+                // reads better as a quiet frame label than as a caption.
+                <Text
+                  as="p"
+                  fontFamily="body"
+                  fontSize={{ base: '0.8125rem', md: '0.875rem' }}
+                  letterSpacing="0.06em"
+                  color={LB.creamSoft}
+                  noOfLines={1}
+                >
+                  {photoTitle}
+                </Text>
+              ))}
+          </Box>
+          {/* Right-side action cluster. Favorite (when the parent wired up
+              onToggleFavorite) sits to the left of the Save/Download/Open
+              action as a same-shape peer, so they read as two choices: "keep
+              this one" vs "download this one". On a phone in a client's
+              gallery the two share a full-width row. */}
+          <Flex gap={2.5} align="center" flexShrink={0}>
+            {onToggleFavorite && (
+              <LightboxPill
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite();
+                }}
+                icon={isFavorite ? FaHeart : FaRegHeart}
+                filled={isFavorite}
+                stretch
+                aria-pressed={Boolean(isFavorite)}
               >
-                Open in Drive
-              </CTAButton>
-            ) : useMobileSaveFlow ? (
-              // Mobile path: two-option menu. The dropdown mechanic
-              // is still required by iOS, Web Share needs a *synchronous*
-              // user gesture, which we get from the MenuItem click; the
-              // prefetch fires when the menu opens, so by the time the
-              // user taps the item the blob is usually ready. If it's
-              // not, the item shows "Preparing…" and stays disabled.
-              //
-              // Second option: "View original in Drive", full-res escape
-              // hatch. Framed as a different kind of action (see in Drive)
-              // rather than a second download format so users don't have
-              // to make an image-quality decision every time.
-              <DownloadMenu
-                fileSize={fileSize}
-                onPrimary={handleMobileSave}
-                onMenuOpen={triggerPrefetch}
-                primaryTitle="Save to Photos"
-                primaryDesc={photoBlob ? 'Ready to save' : 'Preparing…'}
-                primaryDisabled={!photoBlob}
-                driveViewUrl={driveViewUrl}
-                triggerLabel="Save"
-              />
-            ) : downloadUrl ? (
-              // Desktop path: same two-option menu shape as mobile so
-              // the two feel like one component. Primary is an anchor
-              // download rather than a share-blob call, since desktop
-              // browsers just save the file straight from the link.
-              <DownloadMenu
-                fileSize={fileSize}
-                primaryHref={downloadUrl}
-                primaryDownload={downloadFilename ?? true}
-                primaryTitle="Download"
-                primaryDesc="Save to this device"
-                driveViewUrl={driveViewUrl}
-                triggerLabel="Download"
-              />
+                {isFavorite ? 'Favorited' : 'Favorite'}
+              </LightboxPill>
+            )}
+            {/* A video has no working save path of its own, and the notice plate
+                below carries the one action it does have, so this slot stays
+                empty rather than offering a second copy of the same link. */}
+            {isVideo ? null : downloadUrl || mobileSaveUrl || driveViewUrl ? (
+              useMobileDriveFlow ? (
+                // Large-file path on mobile: skip the in-app save flow
+                // entirely. Pre-fetching a 100+ MB blob through our Vercel
+                // proxy would either time out, exhaust browser memory, or
+                // waste a lot of bandwidth. Drive's native viewer handles
+                // arbitrarily large files just fine.
+                <LightboxPill href={driveViewUrl!} newTab icon={FaExternalLinkAlt} stretch>
+                  Open in Drive
+                </LightboxPill>
+              ) : useMobileSaveFlow ? (
+                // Mobile path: two-option menu. The dropdown mechanic
+                // is still required by iOS, Web Share needs a *synchronous*
+                // user gesture, which we get from the MenuItem click; the
+                // prefetch fires when the menu opens, so by the time the
+                // user taps the item the blob is usually ready. If it's
+                // not, the item shows "Preparing…" and stays disabled.
+                //
+                // Second option: "View original in Drive", full-res escape
+                // hatch. Framed as a different kind of action (see in Drive)
+                // rather than a second download format so users don't have
+                // to make an image-quality decision every time.
+                <DownloadMenu
+                  fileSize={fileSize}
+                  onPrimary={handleMobileSave}
+                  onMenuOpen={triggerPrefetch}
+                  primaryTitle="Save to Photos"
+                  primaryDesc={photoBlob ? 'Ready to save' : 'Preparing…'}
+                  primaryDisabled={!photoBlob}
+                  driveViewUrl={driveViewUrl}
+                  triggerLabel="Save"
+                />
+              ) : downloadUrl ? (
+                // Desktop path: same two-option menu shape as mobile so
+                // the two feel like one component. Primary is an anchor
+                // download rather than a share-blob call, since desktop
+                // browsers just save the file straight from the link.
+                <DownloadMenu
+                  fileSize={fileSize}
+                  primaryHref={downloadUrl}
+                  primaryDownload={downloadFilename ?? true}
+                  primaryTitle="Download"
+                  primaryDesc="Save to this device"
+                  driveViewUrl={driveViewUrl}
+                  triggerLabel="Download"
+                />
+              ) : (
+                <LightboxPill onClick={handleViewPhotoPage} arrow>
+                  Photo details
+                </LightboxPill>
+              )
             ) : (
-              <CTAButton onClick={handleViewPhotoPage} tone="dark" size="sm">
-                View Photo Page →
-              </CTAButton>
-            )
-          ) : (
-            <CTAButton onClick={handleViewPhotoPage} tone="dark" size="sm">
-              View Photo Page →
-            </CTAButton>
-          )}
+              <LightboxPill onClick={handleViewPhotoPage} arrow>
+                Photo details
+              </LightboxPill>
+            )}
           </Flex>
         </Flex>
       )}
 
       {/* THE VIDEO NOTICE, in the exact spot the play button used to sit.
-          Same glass plate as the grid's badge and the same whiteAlpha hairline
-          as the download menu, so it reads as part of the lightbox rather than
-          as a warning bolted onto it. Centred because that is where the eye
-          already is on a poster frame, and because the promise it replaces was
-          made in this spot.
+          Centred because that is where the eye already is on a poster frame,
+          and because the promise it replaces was made in this spot.
+
+          A solid espresso plate, no blur: words never sit on a blurred
+          picture on this site.
 
           Opacity-gated on showUI exactly like the two bars, so all three fade
           in together once the open animation lands. */}
@@ -1513,96 +1765,81 @@ const ImageModal = ({
           px={{ base: 4, md: 7 }}
           py={{ base: 4, md: 6 }}
           maxW="min(320px, calc(100vw - 72px))"
-          bg="rgba(0, 0, 0, 0.55)"
-          backdropFilter="blur(8px)"
+          bg="rgba(20, 17, 14, 0.9)"
           border="1px solid"
-          borderColor="whiteAlpha.200"
+          borderColor={LB.hairline}
+          borderRadius="16px"
           opacity={showUI ? 1 : 0}
           transition="opacity 0.25s"
           pointerEvents={showUI ? 'auto' : 'none'}
           onClick={(e) => e.stopPropagation()}
         >
           <Flex align="center" gap={2}>
-            <Icon as={FaFilm} color="brand.accent" boxSize={3} />
-            <Text textStyle="eyebrowOnDark">Video</Text>
+            <Icon as={FaFilm} color={LB.gold} boxSize={3} />
+            <Text textStyle="eyebrowOnDark" color={LB.gold}>
+              Video
+            </Text>
           </Flex>
-          <Text textStyle="bodyCopy" fontSize="sm" color="whiteAlpha.900">
+          <Text fontFamily="body" fontWeight="300" fontSize="sm" lineHeight={1.7} color={LB.cream}>
             This clip plays on Google Drive, where you can also save the
             original.
           </Text>
           {/* aria-label rather than a visually hidden span: it carries the
               visible words plus the new-tab warning, so the accessible name
-              still matches what a sighted visitor reads. CTAButton renders an
+              still matches what a sighted visitor reads. The pill renders an
               anchor with an href, so Enter works and nothing here intercepts
               it (the modal's keydown listener handles arrows and Escape only). */}
-          <CTAButton
+          <LightboxPill
             href={driveViewUrl}
             newTab
             icon={FaExternalLinkAlt}
-            variant="outline"
-            tone="dark"
-            size="sm"
             aria-label="Watch on Google Drive, opens in a new tab"
           >
             Watch on Google Drive
-          </CTAButton>
+          </LightboxPill>
         </Flex>
       )}
 
-      {/* Navigation arrows */}
+      {/* Navigation arrows: quiet hairline rings on a computer, sitting in
+          the margin beside the photo; small dark discs over its edge on a
+          phone, where a swipe does the same job. */}
       {onPrevious && (
         <Flex
-          position="absolute"
-          left={{ base: 2, md: 6 }}
-          top="50%"
-          transform="translateY(-50%)"
-          zIndex={1450}
           as="button"
+          type="button"
           aria-label="Previous image"
           onClick={(e: React.MouseEvent) => {
             e.stopPropagation();
             onPrevious();
           }}
-          align="center"
-          justify="center"
-          w="44px"
-          h="44px"
-          color="whiteAlpha.500"
-          transition="color 0.3s"
-          _hover={{ color: 'white' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
+          left={{ base: 2, md: 7 }}
+          {...arrowControl}
+          // On the photo's middle, not the screen's: the frame sits a little
+          // high because the caption bar below it is the taller of the two.
+          top={`${openPos.top + openPos.height / 2}px`}
           opacity={showUI ? 1 : 0}
           pointerEvents={showUI ? 'auto' : 'none'}
         >
-          <ChevronLeftIcon boxSize={8} />
+          <ChevronLeftIcon boxSize={{ base: 6, md: 7 }} />
         </Flex>
       )}
 
       {onNext && (
         <Flex
-          position="absolute"
-          right={{ base: 2, md: 6 }}
-          top="50%"
-          transform="translateY(-50%)"
-          zIndex={1450}
           as="button"
+          type="button"
           aria-label="Next image"
           onClick={(e: React.MouseEvent) => {
             e.stopPropagation();
             onNext();
           }}
-          align="center"
-          justify="center"
-          w="44px"
-          h="44px"
-          color="whiteAlpha.500"
-          transition="color 0.3s"
-          _hover={{ color: 'white' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
+          right={{ base: 2, md: 7 }}
+          {...arrowControl}
+          top={`${openPos.top + openPos.height / 2}px`}
           opacity={showUI ? 1 : 0}
           pointerEvents={showUI ? 'auto' : 'none'}
         >
-          <ChevronRightIcon boxSize={8} />
+          <ChevronRightIcon boxSize={{ base: 6, md: 7 }} />
         </Flex>
       )}
 
@@ -1691,10 +1928,10 @@ const ImageModal = ({
           >
             <Spinner
               size="lg"
-              color="whiteAlpha.800"
+              color={LB.gold}
               thickness="2px"
               speed="0.9s"
-              emptyColor="whiteAlpha.200"
+              emptyColor="rgba(244, 237, 225, 0.12)"
             />
           </Box>
         )}

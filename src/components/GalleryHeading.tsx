@@ -1,37 +1,14 @@
 /**
- * The top of a client's gallery page: the "Private Gallery" eyebrow, the
- * heading, and the "Available until" ribbon.
+ * The words on the cover of a client's gallery, for the admin's "What the
+ * client sees" preview: the masthead (galleryMasthead()), the italic line and
+ * the "Available until" date, set the way ClientGalleryOpening sets them.
  *
- * Its own module (2026-10-19) so the admin's "What the client sees" preview
- * renders these same components instead of a copy of them, and so the admin
- * chunk does not pull in the whole gallery to do it.
+ * Its own module (2026-10-19) so the admin chunk does not pull in the whole
+ * gallery to show it. The cover itself moved to ClientGalleryOpening on
+ * 2026-12-17; this preview follows it.
  */
 
-import { Box, Flex, Icon, Text } from '@chakra-ui/react';
-import FaClock from '../icons/fa/FaClock';
-
-/** "Private Gallery", the gold rule, and the heading (galleryHeading()). */
-export function GalleryTitle({ heading }: { heading: string }) {
-  return (
-    <>
-      <Text textStyle="portalLabel"
-        color="brand.accentText"
-        mb={3}
-      >
-        Private Gallery
-      </Text>
-      <Box w="40px" h="1px" bg="brand.accent" mx="auto" mb={5} />
-      <Text textStyle="portalTitle"
-        as="h1"
-        color="gray.800"
-        mb={2}
-        m={0}
-      >
-        {heading}
-      </Text>
-    </>
-  );
-}
+import { Box, Text } from '@chakra-ui/react';
 
 /**
  * Format the gallery expiration date. Same UTC-safe idiom used
@@ -51,66 +28,48 @@ export function formatGalleryExpiry(iso: string): string {
   });
 }
 
-/**
- * Ribbon-style banner for the gallery-expiry callout. Renders as a
- * warm gold ribbon with chevron-notched ends so it visually reads as
- * an actual banner (not just a text line). The date is bolded inside
- * the ribbon; a small footnote sits below (contact-Veronika / download-
- * by) so the two feel like one grouped object.
- *
- * Kept as its own component so if we ever want to reuse this ribbon
- * treatment elsewhere (e.g. contract-signed banner) we can just call
- * it, please don't duplicate the clip-path values by hand.
- */
-export function ExpiryRibbon({
+/** A small espresso card with the masthead and line, then the date below it. */
+export function GalleryCoverPreview({
+  masthead,
+  line,
   expiresAt,
-  footnote,
 }: {
-  expiresAt: string;
-  footnote: string;
+  masthead: string;
+  line: string;
+  expiresAt?: string | null;
 }) {
   return (
-    <Box mt={5} textAlign="center">
-      <Flex
-        as="span"
-        display="inline-flex"
-        align="center"
-        justify="center"
-        gap={2}
-        bgGradient="linear(to-r, #f3e6bf, #ecd8a3)"
-        color="#5f4a12"
-        // Chevron-notched ends. 10px points give a subtle ribbon feel
-        // without looking like a Christmas ornament. The extra outer
-        // padding compensates for the visual "eating" the notches do.
-        px={{ base: 8, md: 12 }}
-        py={2}
-        fontSize={{ base: 'xs', md: 'sm' }}
-        fontWeight="400"
-        letterSpacing="0.04em"
-        sx={{
-          clipPath:
-            'polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%)',
-          WebkitClipPath:
-            'polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%)',
-        }}
-      >
-        <Icon as={FaClock} boxSize={3} />
-        <Box as="span">
-          Available until{' '}
-          <Text as="span" fontWeight="700">
+    <Box textAlign="center">
+      <Box bg="#2a241e" color="white" borderRadius="2px" px={5} pt={6} pb={5} mx="auto" maxW="22rem">
+        <Text
+          fontFamily="heading"
+          fontWeight="300"
+          textTransform="uppercase"
+          letterSpacing="0.02em"
+          lineHeight="0.95"
+          fontSize="2.25rem"
+          sx={{ textWrap: 'balance', fontVariantNumeric: 'lining-nums' }}
+        >
+          {masthead}
+        </Text>
+        <Box h="1px" bg="rgba(255,255,255,.55)" my={3} />
+        <Text fontSize="9px" letterSpacing="0.3em" textTransform="uppercase" opacity={0.85}>
+          Private gallery
+        </Text>
+        <Text fontFamily="heading" fontStyle="italic" fontSize="lg" mt={4}>
+          {line}
+        </Text>
+      </Box>
+      {expiresAt && (
+        <Box mt={4}>
+          <Text fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="brand.accentText">
+            Available until
+          </Text>
+          <Text fontFamily="heading" fontSize="1.4rem" lineHeight="1.2" color="gray.800" mt={1}>
             {formatGalleryExpiry(expiresAt)}
           </Text>
         </Box>
-      </Flex>
-      <Text
-        mt={1.5}
-        fontSize="2xs"
-        color="brand.mutedText"
-        fontWeight="300"
-        lineHeight="1.5"
-      >
-        {footnote}
-      </Text>
+      )}
     </Box>
   );
 }

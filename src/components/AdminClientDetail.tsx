@@ -36,12 +36,12 @@ import FaCopy from '../icons/fa/FaCopy';
 import FaPaperPlane from '../icons/fa/FaPaperPlane';
 import DeliveryBadge, { DELIVERY_TERMINAL, deliveryStateOf } from './DeliveryBadge';
 import { deliveryMessageText } from '../data/delivery-message';
-import { galleryHeading, greetingName, welcomeNames } from '../data/client-greeting';
+import { galleryLine, galleryMasthead, greetingName, welcomeNames } from '../data/client-greeting';
 import { DEFAULT_DISCOUNT_LABEL } from '../data/discount';
 import { followUpPrompt, followUpState, type FollowUpReason } from '../data/follow-up';
 import { longEventDate, standingInWords, type AdminPortalSummary } from './adminClients';
 import { retainerProblem, suggestedRetainer } from '../data/retainer';
-import { ExpiryRibbon, GalleryTitle } from './GalleryHeading';
+import { GalleryCoverPreview } from './GalleryHeading';
 import FaChevronLeft from '../icons/fa/FaChevronLeft';
 import FaChevronRight from '../icons/fa/FaChevronRight';
 import {
@@ -1676,9 +1676,10 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
       {/* ─── Gallery section ─── */}
       <Section title={t.clientDetail.sectionPhotoGallery} icon={LinePhotos}>
         <VStack align="stretch" spacing={4}>
-          {/* What the client sees at the top of their gallery, drawn by the
-              SAME components the gallery page uses (GalleryHeading.tsx) from
-              the same fields, so it cannot disagree with the real page. Vero
+          {/* What the client sees on the cover of their gallery: the same
+              masthead and line (galleryMasthead/galleryLine, which the cover
+              in ClientGalleryOpening reads too) from the same fields, so it
+              cannot disagree with the real page. Vero
               asked to see it here rather than open the portal to check
               (2026-10-19). */}
           <Box data-testid="gallery-preview">
@@ -1689,16 +1690,16 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
               border="1px solid"
               borderColor="gray.200"
               borderRadius="sm"
-              bg="white"
+              bg="#f4f0e9"
               py={6}
               px={4}
               textAlign="center"
-              sx={{ zoom: 0.8 }}
             >
-              <GalleryTitle heading={galleryHeading(portal.gallery_title, welcomeNames(portal.client_display_name, portal.partner_1_first_name, portal.partner_2_first_name))} />
-              {portal.gallery_expires_at && (
-                <ExpiryRibbon expiresAt={portal.gallery_expires_at} footnote="Contact Veronika if you need it extended." />
-              )}
+              <GalleryCoverPreview
+                masthead={galleryMasthead(portal.gallery_title, welcomeNames(portal.client_display_name, portal.partner_1_first_name, portal.partner_2_first_name))}
+                line={galleryLine(portal.gallery_title, welcomeNames(portal.client_display_name, portal.partner_1_first_name, portal.partner_2_first_name))}
+                expiresAt={portal.gallery_expires_at}
+              />
             </Box>
           </Box>
           <InlineField
@@ -1706,7 +1707,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
             value={portal.gallery_title ?? ''}
             placeholder={t.clientDetail.galleryTitlePlaceholder}
             helpText={t.clientDetail.galleryTitleHelp(
-              galleryHeading(null, welcomeNames(portal.client_display_name, portal.partner_1_first_name, portal.partner_2_first_name)),
+              galleryMasthead(null, welcomeNames(portal.client_display_name, portal.partner_1_first_name, portal.partner_2_first_name)),
             )}
             saving={savingField === 'gallery_title'}
             onSave={(v) => patch({ gallery_title: v }, 'gallery_title')}

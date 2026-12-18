@@ -21,7 +21,6 @@ import FaGoogle from '../icons/fa/FaGoogle';
 import FaHeart from '../icons/fa/FaHeart';
 import FaImage from '../icons/fa/FaImage';
 import FaInfoCircle from '../icons/fa/FaInfoCircle';
-import FaMobileAlt from '../icons/fa/FaMobileAlt';
 import FaRegHeart from '../icons/fa/FaRegHeart';
 import FaShareAlt from '../icons/fa/FaShareAlt';
 import FaStar from '../icons/fa/FaStar';
@@ -32,8 +31,7 @@ import ImageModal from './ImageModal';
 // strip uses the same one rather than a second copy of it, so a phone reads
 // both navs identically.
 import { ScrollStrip, useNavSelectionLock } from './PortalHeader';
-import { ExpiryRibbon, GalleryTitle } from './GalleryHeading';
-import { galleryHeading } from '../data/client-greeting';
+import ClientGalleryOpening from './ClientGalleryOpening';
 import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
 import {
   AT_BOTTOM_THRESHOLD,
@@ -47,6 +45,13 @@ import {
 // truth would be nicer, but keeping the duplication local rather than
 // dragging the whole reviews section's data along.
 const GOOGLE_WRITE_REVIEW_URL = 'https://g.page/r/CSNq8ccyWt_wEAE/review';
+
+// The gallery's paper and ink (2026-12-17), the same cream ground, hairline
+// and espresso the public gallery pages and the magazine covers are set in.
+const CREAM = '#f4f0e9';
+const HAIRLINE = '#e4dccd';
+const ESPRESSO = '#1c1916';
+const PALE_GOLD = '#e6cf9f';
 
 export interface DriveFile {
   id: string;
@@ -227,7 +232,7 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
       onClick={() => onSelect(index)}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
-      <Box position="relative" pb="100%" overflow="hidden" bg="gray.100">
+      <Box position="relative" pb="100%" overflow="hidden" bg="#e9e2d6">
         {thumbFailed ? (
           // Placeholder: dark tile with appropriate icon + filename. Shown
           // when Drive's thumbnail endpoint doesn't return an image (most
@@ -308,8 +313,8 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
                 gap={1.5}
                 px={2}
                 py={1}
-                bg="rgba(0, 0, 0, 0.55)"
-                backdropFilter="blur(4px)"
+                // Solid, no blur: nothing is ever blurred behind words here.
+                bg="rgba(28, 25, 22, 0.72)"
                 pointerEvents="none"
               >
                 <Icon as={FaFilm} color="white" boxSize={2.5} />
@@ -331,7 +336,7 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
           inset={0}
           bg="rgba(0,0,0,0)"
           transition="background 0.3s ease"
-          _groupHover={{ bg: 'rgba(0,0,0,0.15)' }}
+          _groupHover={{ bg: 'rgba(28,25,22,0.12)' }}
           pointerEvents="none"
         />
       </Box>
@@ -356,7 +361,7 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
         position="absolute"
         top={2}
         right={2}
-        bg="rgba(0,0,0,0.55)"
+        bg="rgba(28,25,22,0.6)"
         color="white"
         w="32px"
         h="32px"
@@ -397,7 +402,7 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
           position="absolute"
           top={2}
           left={2}
-          bg={isFavorite ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.45)'}
+          bg={isFavorite ? 'rgba(28,25,22,0.6)' : 'rgba(28,25,22,0.45)'}
           color={isFavorite ? '#ff4c68' : 'white'}
           w="32px"
           h="32px"
@@ -420,7 +425,7 @@ const GridTile = ({ file, index, onSelect, setRef, isFavorite, onToggleFavorite 
               '.chakra-group:hover &, [role="group"]:hover &': { opacity: 1 },
             },
           }}
-          _hover={{ bg: 'rgba(0,0,0,0.75)', color: '#ff4c68' }}
+          _hover={{ bg: 'rgba(28,25,22,0.8)', color: '#ff4c68' }}
         >
           <Icon as={isFavorite ? FaHeart : FaRegHeart} boxSize={3.5} />
         </Box>
@@ -459,6 +464,17 @@ const ClientGallery = ({
   // wondering where all their photos went.
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const filterActive = favoritesEnabled && showFavoritesOnly && favoritesCount > 0;
+
+  // The bar's toggle changes how tall everything above the reader is, so it
+  // brings them to the top of the photos, where the filter banner says what
+  // they are looking at. The Favorites card's own toggle stays where it is.
+  const toggleFavoritesFromBar = useCallback(() => {
+    setShowFavoritesOnly((v) => !v);
+    window.setTimeout(() => {
+      const grid = document.getElementById('gallery-filter-anchor');
+      grid?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    }, 0);
+  }, []);
 
   const displayRootFiles = filterActive
     ? rootFiles.filter((f) => favoritesSet.has(f.id))
@@ -637,7 +653,7 @@ const ClientGallery = ({
     // the other axis to auto and turn this into a scrollport, which would
     // break the sticky section strip below; `clip` creates no scroll container
     // and leaves sticky alone.
-    <Box ref={galleryRootRef} minH="100vh" overflowX="clip">
+    <Box ref={galleryRootRef} minH="100vh" overflowX="clip" bg={CREAM}>
       {/* Top nav sits ABOVE the header so it mirrors the portal-level
           nav (which also sits above the portal header). DESKTOP only:
           it is display:none below `md`, where the portal header's own
@@ -653,114 +669,24 @@ const ClientGallery = ({
         />
       )}
 
-      {/* Header, id lets the Info pill in the top nav scroll back
-          here. All the top-of-gallery orientation lives inside: title,
-          count (with favorite total in parens), expiration ribbon,
-          save-tips card. Padding matches other portal sections
-          (was thicker before; Alex correctly flagged it as visually
-          heavier than its neighbors). scrollMarginTop clears the fixed
-          portal header plus the sticky section strip, at both widths
-          now that phones get the strip too. */}
-      <Box
-        id="gallery-info-section"
-        sx={{ scrollMarginTop: chrome.scrollMargin }}
-        px={{ base: 4, md: 8 }}
-        pt={{ base: 6, md: 8 }}
-        pb={{ base: 6, md: 8 }}
-        textAlign="center"
-      >
-        <GalleryTitle heading={galleryHeading(galleryTitle, clientName)} />
-        {totalCount > 0 && (
-          // Count line, always reports the TOTAL number of photos.
-          // When favorites are enabled and non-zero, tacks on the
-          // hearted count in parens so clients see at a glance how
-          // many they've picked out. Sections count follows as a
-          // secondary bullet.
-          <Text textStyle="portalBody" color="brand.mutedText" mt={2}>
-            {totalCount} {totalCount === 1 ? 'photo' : 'photos'}
-            {favoritesEnabled && favoritesCount > 0 && (
-              <Text as="span" color="brand.accentText" fontWeight="400">
-                {' '}({favoritesCount} favorited)
-              </Text>
-            )}
-            {sections.length > 0 && (
-              <>
-                {' · '}
-                {sections.length} {sections.length === 1 ? 'section' : 'sections'}
-              </>
-            )}
-          </Text>
-        )}
-
-        {/* Available-until ribbon, actual visible banner with notched
-            ends so it doesn't blend into the header metadata like the
-            old subtle line did. Bold date sits inside the ribbon; the
-            "contact Veronika / download by" note lives below it as a
-            small footnote so the two read as one grouped object. */}
-        {expiresAt && (
-          <ExpiryRibbon
-            expiresAt={expiresAt}
-            footnote={
-              galleryPassword
-                ? 'Contact Veronika if you need it extended.'
-                : 'Download what you want to keep by then.'
-            }
-          />
-        )}
-
-        {/* Save-tips card, warm gold-tinted card so it reads as
-            helpful info rather than a legal footnote. Horizontal
-            three-column on desktop; on mobile we go with a compact
-            single-line-per-tip layout (icon + tight two-line copy)
-            so the card doesn't take up half the viewport. Order
-            leads with long-press because it's the fastest path. */}
-        <Box
-          mt={{ base: 6, md: 8 }}
-          maxW="720px"
-          mx="auto"
-          bg="brand.surface"
-          border="1px solid"
-          borderColor="brand.accentBorder"
-          borderRadius="md"
-          px={{ base: 4, md: 6 }}
-          py={{ base: 4, md: 5 }}
-          textAlign="left"
-        >
-          <Text textStyle="portalLabelSmall"
-            color="brand.accentText"
-            textAlign="center"
-            mb={{ base: 3, md: 4 }}
-          >
-            How to save your photos
-          </Text>
-          <Flex
-            direction={{ base: 'column', md: 'row' }}
-            gap={{ base: 2.5, md: 5 }}
-            align="stretch"
-          >
-            <SaveTip
-              icon={FaMobileAlt}
-              title="Long-press &amp; Save"
-              body="On phone, hold any photo and pick Save to send it to your camera roll."
-            />
-            <SaveTip
-              icon={FaImage}
-              title="Or tap, then Save"
-              body="Tap a photo to open it, then use the Save button. Print quality lives under View original in Drive."
-            />
-            <SaveTip
-              icon={FaDownload}
-              title="Download All"
-              body={actionsInHeader ? 'For every photo at print quality, open the menu at the top of the page and pick Download All.' : 'For every photo at print quality, use the Download All button at the bottom of the page.'}
-            />
-          </Flex>
-        </Box>
-
-        {warning && (
-          <Text textStyle="portalBody" mt={4} color="orange.500" maxW="500px" mx="auto">
-            {warning}
-          </Text>
-        )}
+      {/* The opening, id lets the Info pill in the nav scroll back here: the
+          client's own photograph as a magazine cover with their names on it,
+          then how many photos, how long they are here and how to save them.
+          See ClientGalleryOpening. scrollMarginTop clears the fixed portal
+          header plus the sticky section strip where there is one. */}
+      <Box id="gallery-info-section" sx={{ scrollMarginTop: chrome.scrollMargin }}>
+        <ClientGalleryOpening
+          files={[...rootFiles, ...sections.flatMap((s) => s.files)]}
+          galleryTitle={galleryTitle}
+          clientName={clientName}
+          totalCount={rootFiles.length + sections.reduce((n, s) => n + s.files.length, 0)}
+          sectionCount={sections.length}
+          favoritesCount={favoritesEnabled ? favoritesCount : 0}
+          expiresAt={expiresAt}
+          guest={Boolean(galleryPassword)}
+          actionsInHeader={actionsInHeader}
+          warning={warning}
+        />
       </Box>
 
       {/* Review CTA, warm gold-tinted card, elevated visual weight so
@@ -774,29 +700,30 @@ const ClientGallery = ({
           of a phone screen between them and read as two requests. They are one
           request with two ways to answer it, so they are one box: the stars and
           the note, the review button, a rule, then the tip. */}
-      <Box px={6} pb={{ base: 8, md: 10 }} id="thanks">
+      <Box px={{ base: 4, md: 6 }} pt={{ base: 8, md: 10 }} pb={{ base: 10, md: 14 }} id="thanks">
         <Box
-          maxW="520px"
+          maxW="560px"
           mx="auto"
-          bg="brand.surface"
+          bg="white"
           border="1px solid"
-          borderColor="brand.accentBorder"
-          borderRadius="md"
-          px={{ base: 5, md: 7 }}
-          py={{ base: 5, md: 6 }}
+          borderColor={HAIRLINE}
+          px={{ base: 5, md: 9 }}
+          py={{ base: 6, md: 8 }}
           textAlign="center"
+          boxShadow="0 18px 40px -30px rgba(30,24,16,.45)"
         >
-          <Flex justify="center" gap={1} mb={3} color="brand.accentText">
+          <Flex justify="center" gap={1.5} mb={4} color="brand.accent">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Icon key={i} as={FaStar} boxSize={3.5} />
+              <Icon key={i} as={FaStar} boxSize={3} />
             ))}
           </Flex>
           <Text
-            fontSize="sm"
-            color="gray.700"
+            fontFamily="heading"
+            fontSize={{ base: '1.35rem', md: '1.5rem' }}
+            color="gray.800"
             fontStyle="italic"
-            lineHeight="1.7"
-            mb={4}
+            lineHeight="1.35"
+            mb={5}
           >
             Loved your photos? A few kind words on Google mean the world.
             {/* Signature on its own line, so it does not need a dash to
@@ -804,9 +731,13 @@ const ClientGallery = ({
             <Text
               as="span"
               display="block"
-              mt={2}
+              mt={3}
+              fontFamily="body"
               fontStyle="normal"
-              color="gray.600"
+              fontSize="10px"
+              letterSpacing="0.26em"
+              textTransform="uppercase"
+              color="brand.accentText"
               fontWeight="400"
             >
               Veronika
@@ -826,7 +757,7 @@ const ClientGallery = ({
               asked for; leading with money turns a thank you into an invoice. */}
           {tipSlot && (
             <>
-              <Box h="1px" bg="brand.accentBorder" opacity={0.7} my={5} />
+              <Box h="1px" bg={HAIRLINE} my={6} />
               {tipSlot}
             </>
           )}
@@ -837,6 +768,8 @@ const ClientGallery = ({
           engaged. Warm gold-tinted card matching the rest of the
           treatment; canonical CTAButton for "Show all photos" so it
           matches every other outline button on the site. */}
+      {/* Where the bar's favorites toggle lands the reader. */}
+      <Box id="gallery-filter-anchor" sx={{ scrollMarginTop: chrome.scrollMargin }} />
       {filterActive && (
         <FilterActiveBanner
           shownCount={
@@ -852,14 +785,14 @@ const ClientGallery = ({
           drop out entirely and the flat allFiles array walks only
           the visible photos, so modal arrow-nav stays consistent. */}
       {totalCount > 0 ? (
-        <Box px={{ base: 2, md: 6 }} pb={20}>
+        <Box id="gallery-grid" px={{ base: 2, md: 6, xl: 10 }} pb={20} maxW="1480px" mx="auto">
           {/* Root-level files (no subfolder). Show first, no header, these
               are the files Veronika placed directly in the gallery root. If
               she delivered everything in subfolders, this is empty. */}
           {displayRootFiles.length > 0 && (
             <SimpleGrid
               columns={{ base: 2, md: 3, lg: 4 }}
-              spacing={{ base: 1, md: 2 }}
+              spacing={{ base: 1, md: 2, lg: 3 }}
             >
               {displayRootFiles.map((file, i) => (
                 <GridTile
@@ -893,41 +826,61 @@ const ClientGallery = ({
                 // even the first one, now that the sticky top nav bar
                 // is gone. (Previously the first section had mt=0 so it
                 // could sit tight against that nav bar's bottom edge.)
-                mt={{ base: 8, md: 12 }}
+                mt={{ base: 10, md: 16 }}
                 // scroll-margin-top so smooth-scroll lands the section
                 // header below whatever chrome this surface has.
                 sx={{ scrollMarginTop: chrome.scrollMargin }}
               >
-                {/* Section header, matches the gallery's main header
-                    treatment but scaled down: small gold uppercase label,
-                    larger section name in light weight, thin gold rule.
-                    Consistent with the rest of the site's typography. */}
-                <Box textAlign="center" mb={{ base: 6, md: 8 }} px={4}>
-                  <Text textStyle="portalLabelSmall"
+                {/* Section header, set like a line on a contents page: its
+                    number in gold, the folder's name in the serif, a hairline
+                    running out to the count. Numbered against the full list,
+                    so a section keeps its number while the favorites filter
+                    hides the ones around it. */}
+                <Flex
+                  align="baseline"
+                  gap={{ base: 3, md: 4 }}
+                  mb={{ base: 4, md: 6 }}
+                  px={{ base: 2, md: 0 }}
+                >
+                  <Text
+                    as="span"
+                    fontFamily="heading"
+                    fontSize={{ base: '1.1rem', md: '1.35rem' }}
                     color="brand.accentText"
-                    mb={2}
+                    flexShrink={0}
+                    sx={{ fontVariantNumeric: 'lining-nums' }}
                   >
-                    Section
+                    {String(sections.findIndex((x) => x.id === section.id) + 1).padStart(2, '0')}
                   </Text>
                   <Text
                     as="h2"
-                    fontSize={{ base: 'xl', md: '2xl' }}
-                    fontWeight="200"
+                    fontFamily="heading"
+                    fontSize={{ base: '1.75rem', md: '2.5rem' }}
+                    fontWeight="300"
+                    lineHeight="1.1"
                     color="gray.800"
-                    letterSpacing="0.02em"
                     m={0}
-                    mb={2}
+                    minW={0}
+                    overflowWrap="anywhere"
                   >
                     {section.name}
                   </Text>
-                  <Box w="30px" h="1px" bg="brand.accent" mx="auto" mb={1.5} />
-                  <Text textStyle="portalNote" color="brand.mutedText">
+                  <Box flex="1" minW="16px" h="1px" bg={HAIRLINE} alignSelf="center" mt={1} />
+                  <Text
+                    as="span"
+                    flexShrink={0}
+                    fontSize="10px"
+                    letterSpacing="0.24em"
+                    textTransform="uppercase"
+                    color="gray.600"
+                    whiteSpace="nowrap"
+                  >
                     {section.files.length} {section.files.length === 1 ? 'photo' : 'photos'}
                   </Text>
-                </Box>
+                </Flex>
                 <SimpleGrid
                   columns={{ base: 2, md: 3, lg: 4 }}
-                  spacing={{ base: 1, md: 2 }}
+                  spacing={{ base: 1, md: 2, lg: 3 }}
                 >
                   {section.files.map((file, i) => {
                     const flatIndex = offset + i;
@@ -1077,7 +1030,12 @@ const ClientGallery = ({
           at any width, the sticky section strip above handles that on
           phones as well as desktop. */}
       {selectedIndex === null && totalCount > 0 && isGalleryVisible && !actionsInHeader && (
-        <GalleryActionBar driveUrl={driveUrl} />
+        <GalleryActionBar
+          driveUrl={driveUrl}
+          favoritesCount={favoritesEnabled ? favoritesCount : 0}
+          filterActive={filterActive}
+          onToggleFavorites={favoritesEnabled ? toggleFavoritesFromBar : undefined}
+        />
       )}
     </Box>
   );
@@ -1097,9 +1055,13 @@ const ClientGallery = ({
  */
 interface GalleryActionBarProps {
   driveUrl: string;
+  /** Full portal only. Zero or undefined hides the favorites toggle. */
+  favoritesCount?: number;
+  filterActive?: boolean;
+  onToggleFavorites?: () => void;
 }
 
-function GalleryActionBar({ driveUrl }: GalleryActionBarProps) {
+function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, onToggleFavorites }: GalleryActionBarProps) {
   /**
    * Lift the bar clear of the footer instead of letting it sit on top of it.
    *
@@ -1147,6 +1109,12 @@ function GalleryActionBar({ driveUrl }: GalleryActionBarProps) {
 
   const handleShareClick = useCallback(() => scrollToGalleryShare(), []);
 
+  const showFavorites = Boolean(onToggleFavorites) && (favoritesCount > 0 || filterActive);
+
+  // Espresso with a gold hairline, the dark band of the magazine covers, so
+  // the one thing floating over the photographs reads as part of the same
+  // printed page rather than a white chip on top of it. Solid: no blur
+  // behind its words. The buttons are CTAButton's ghost on its dark tone.
   return (
     <Box
       position="fixed"
@@ -1155,133 +1123,68 @@ function GalleryActionBar({ driveUrl }: GalleryActionBarProps) {
       transform={`translateX(-50%) translateY(-${lift}px)`}
       willChange="transform"
       zIndex={40}
-      bg="rgba(255, 255, 255, 0.92)"
-      backdropFilter="blur(10px)"
+      bg={ESPRESSO}
       border="1px solid"
-      borderColor="rgba(201, 169, 110, 0.35)"
+      borderColor="rgba(201, 169, 110, 0.5)"
       borderRadius="full"
-      boxShadow="0 10px 30px rgba(0, 0, 0, 0.12)"
-      px={{ base: 2, md: 3 }}
-      py={{ base: 1.5, md: 2 }}
+      boxShadow="0 14px 34px -10px rgba(20, 16, 12, 0.55)"
+      px={{ base: 1.5, md: 2 }}
+      py={{ base: 0.5, md: 1 }}
+      overflow="hidden"
+      maxW="calc(100vw - 16px)"
+      data-testid="gallery-action-bar"
     >
-      <Flex gap={{ base: 1, md: 2 }} align="center">
-        <ActionBarButton href={driveUrl} newTab icon={FaDownload} label="Download All" />
+      <Flex align="center">
+        <CTAButton href={driveUrl} newTab icon={FaDownload} variant="ghost" tone="dark" size="sm">
+          Download All
+        </CTAButton>
         <ActionBarDivider />
-        <ActionBarButton onClick={handleShareClick} icon={FaShareAlt} label="Share" />
+        <CTAButton onClick={handleShareClick} icon={FaShareAlt} variant="ghost" tone="dark" size="sm">
+          Share
+        </CTAButton>
+        {showFavorites && (
+          <>
+            <ActionBarDivider />
+            {/* Favorites are how a client picks photos out of the set, so the
+                bar carries the one thing to do with them: look at just those.
+                While that is on it says how to get back to everything. Ghost
+                in both states: an outlined box filled gold on a tap (touch
+                keeps :hover) and sat square against the round end. */}
+            <CTAButton
+              onClick={onToggleFavorites}
+              icon={filterActive ? undefined : FaHeart}
+              variant="ghost"
+              tone="dark"
+              size="sm"
+              aria-label={filterActive ? 'Show all photos' : `Show only favorites (${favoritesCount})`}
+            >
+              {filterActive ? (
+                // "All" on a phone: the bar has to fit 375px, and this is the
+                // same width as the heart and count it replaces.
+                <>
+                  <Box as="span" display={{ base: 'none', md: 'inline' }}>
+                    Show{' '}
+                  </Box>
+                  All
+                </>
+              ) : (
+                <>
+                  <Box as="span" display={{ base: 'none', md: 'inline' }}>
+                    Favorites{' '}
+                  </Box>
+                  {favoritesCount}
+                </>
+              )}
+            </CTAButton>
+          </>
+        )}
       </Flex>
-    </Box>
-  );
-}
-
-interface ActionBarButtonProps {
-  href?: string;
-  newTab?: boolean;
-  onClick?: () => void;
-  icon: typeof FaDownload;
-  label: string;
-}
-
-function ActionBarButton({ href, newTab, onClick, icon, label }: ActionBarButtonProps) {
-  const common = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 2,
-    px: { base: 3, md: 4 },
-    py: 2,
-    fontSize: '2xs',
-    fontWeight: 500,
-    letterSpacing: '0.15em',
-    textTransform: 'uppercase' as const,
-    color: 'gray.700',
-    bg: 'transparent',
-    border: 'none',
-    borderRadius: 'full',
-    cursor: 'pointer',
-    transition: 'all 0.2s',
-    _hover: { color: 'brand.accent', bg: 'rgba(201, 169, 110, 0.08)' },
-    sx: { WebkitTapHighlightColor: 'transparent' },
-    whiteSpace: 'nowrap' as const,
-  };
-  const content = (
-    <>
-      <Icon as={icon} boxSize={3} />
-      <Box as="span">{label}</Box>
-    </>
-  );
-  if (href) {
-    return (
-      <Box
-        as="a"
-        href={href}
-        {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        {...common}
-      >
-        {content}
-      </Box>
-    );
-  }
-  return (
-    <Box as="button" type="button" onClick={onClick} {...common}>
-      {content}
     </Box>
   );
 }
 
 function ActionBarDivider() {
-  return <Box w="1px" h="18px" bg="rgba(201, 169, 110, 0.35)" flexShrink={0} />;
-}
-
-
-/**
- * One item in the "How to save your photos" card. Renders as a
- * three-across row on desktop and a stacked list on mobile. The
- * icon sits inside a soft gold circle so the card reads as friendly
- * info, not a warning.
- */
-function SaveTip({
-  icon,
-  title,
-  body,
-}: {
-  icon: typeof FaMobileAlt;
-  title: string;
-  body: string;
-}) {
-  return (
-    <Flex
-      direction={{ base: 'row', md: 'column' }}
-      align={{ base: 'flex-start', md: 'center' }}
-      textAlign={{ base: 'left', md: 'center' }}
-      gap={{ base: 2.5, md: 3 }}
-      flex={1}
-    >
-      <Flex
-        flexShrink={0}
-        w={{ base: '28px', md: '36px' }}
-        h={{ base: '28px', md: '36px' }}
-        borderRadius="full"
-        bg="#f3e6bf"
-        align="center"
-        justify="center"
-        color="brand.accentText"
-        mt={{ base: 0.5, md: 0 }}
-      >
-        <Icon as={icon} boxSize={{ base: 3, md: 4 }} />
-      </Flex>
-      <Box>
-        <Text
-          fontSize={{ base: 'xs', md: 'sm' }}
-          fontWeight="500"
-          color="gray.800"
-          mb={0.5}
-          dangerouslySetInnerHTML={{ __html: title }}
-        />
-        <Text fontSize={{ base: '2xs', md: 'xs' }} color="gray.600" fontWeight="300" lineHeight="1.5">
-          {body}
-        </Text>
-      </Box>
-    </Flex>
-  );
+  return <Box w="1px" h="18px" bg="rgba(201, 169, 110, 0.4)" flexShrink={0} />;
 }
 
 
@@ -1323,7 +1226,7 @@ function FavoritesInfoSection({
       mt={{ base: 10, md: 14 }}
       pt={{ base: 8, md: 10 }}
       borderTop="1px solid"
-      borderColor="gray.100"
+      borderColor={HAIRLINE}
     >
       {/* Section header, matches the gallery's Info header treatment
           so the two feel like siblings. */}
@@ -1359,10 +1262,9 @@ function FavoritesInfoSection({
         <Box
           maxW="720px"
           mx="auto"
-          bg="brand.surface"
+          bg="white"
           border="1px solid"
-          borderColor="brand.accentBorder"
-          borderRadius="md"
+          borderColor={HAIRLINE}
           px={{ base: 5, md: 7 }}
           py={{ base: 5, md: 6 }}
         >
@@ -1417,10 +1319,8 @@ function FavoritesInfoSection({
           maxW="720px"
           mx="auto"
           mt={{ base: 4, md: 5 }}
-          bg="white"
           border="1px dashed"
-          borderColor="gray.200"
-          borderRadius="md"
+          borderColor="#d9cfbe"
           px={{ base: 5, md: 7 }}
           py={{ base: 5, md: 6 }}
           textAlign="center"
@@ -1485,10 +1385,9 @@ function FilterActiveBanner({
         align={{ base: 'stretch', md: 'center' }}
         justify="space-between"
         gap={{ base: 3, md: 4 }}
-        bg="brand.surface"
+        bg="white"
         border="1px solid"
-        borderColor="brand.accentBorder"
-        borderRadius="md"
+        borderColor={HAIRLINE}
         px={{ base: 4, md: 5 }}
         py={{ base: 3, md: 3 }}
       >
@@ -1925,8 +1824,11 @@ function TopSectionNav({ items, activeId, setActiveId }: TopSectionNavProps) {
       display={{ base: 'none', md: 'flex' }}
       alignItems="center"
       zIndex={10}
-      bg="rgba(255, 255, 255, 0.94)"
-      backdropFilter="blur(10px)"
+      // Solid cream with a hairline, not frosted white: the strip is words,
+      // and nothing is blurred behind words on this site.
+      bg={CREAM}
+      borderBottom="1px solid"
+      borderColor={HAIRLINE}
     >
       <Box flex="1" minW={0}>
         {/* Centring, the edge fades and the tappable chevrons all come
@@ -2011,10 +1913,13 @@ function NavPill({
       fontWeight="500"
       letterSpacing="0.2em"
       textTransform="uppercase"
-      color={disabled ? 'gray.300' : active ? 'white' : 'gray.700'}
-      bg={active && !disabled ? 'brand.accent' : 'transparent'}
+      // Active is espresso with pale gold type, the same pairing as the
+      // action bar at the bottom, and it reads (white on the signature gold
+      // was 2.2:1).
+      color={disabled ? 'gray.400' : active ? PALE_GOLD : 'gray.700'}
+      bg={active && !disabled ? ESPRESSO : 'transparent'}
       border="1px solid"
-      borderColor={disabled ? 'gray.200' : active ? 'brand.accent' : 'gray.200'}
+      borderColor={disabled ? HAIRLINE : active ? ESPRESSO : '#d9cfbe'}
       borderRadius="full"
       transition="all 0.25s ease"
       cursor={disabled ? 'not-allowed' : 'pointer'}
@@ -2023,11 +1928,11 @@ function NavPill({
         disabled
           ? {}
           : active
-          ? { bg: 'brand.accentStrong', borderColor: 'brand.accentStrong' }
+          ? { bg: '#2c2722', borderColor: '#2c2722' }
           : {
               borderColor: 'brand.accent',
-              color: 'brand.accent',
-              bg: 'rgba(201, 169, 110, 0.06)',
+              color: 'brand.accentText',
+              bg: 'rgba(201, 169, 110, 0.08)',
             }
       }
       sx={{
@@ -2044,7 +1949,7 @@ function NavPill({
 // Slim vertical divider between the Top/Bottom pills and the section
 // pills, so they read as "page-level" vs "section-level" controls.
 function NavStripDivider() {
-  return <Box w="1px" h="20px" bg="gray.200" flexShrink={0} mx={1} />;
+  return <Box w="1px" h="20px" bg="#d9cfbe" flexShrink={0} mx={1} />;
 }
 
 /**

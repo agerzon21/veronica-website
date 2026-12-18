@@ -1,29 +1,20 @@
-import React, { useEffect, useState, useRef } from 'react';
-import {
-  Box,
-  Container,
-  Image,
-  Text,
-  VStack,
-  Flex,
-  SimpleGrid,
-  Tag,
-  Wrap,
-  WrapItem,
-} from '@chakra-ui/react';
-import { CloseIcon } from '@chakra-ui/icons';
+import React, { useEffect, useState } from 'react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import FaRegCopy from '../icons/fa/FaRegCopy';
 import FaShareAlt from '../icons/fa/FaShareAlt';
 import { useCopyNotification } from '../components/CopyNotification';
 import LoadingImage from '../components/ui/LoadingImage';
-import PageHeader from '../components/ui/PageHeader';
 import Reveal from '../components/ui/Reveal';
 import CTAButton from '../components/ui/CTAButton';
+import PhotoInspector from '../components/PhotoInspector';
+import RelatedPrints from '../components/RelatedPrints';
+import { SITE_HEADER_H } from '../components/siteHeader';
 import { useParams, Link } from 'react-router-dom';
 import { useSmartBack } from '../components/ui/useSmartBack';
 import { Helmet } from 'react-helmet-async';
-import { m, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { gridSrcSet } from '../utils/gridSrcSet';
+import { GALLERIES, issueNo } from '../data/gallery-issues';
 import type { GalleryCategory } from '../data/gallery-categories';
 
 // Photo shape mirrors what /api/gallery/post returns. Kept local so
@@ -44,118 +35,16 @@ interface Photo {
   height: number | null;
 }
 
-/**
- * Chakra's md breakpoint and the width at which the related grid's Container
- * stops growing, both as media conditions. In em, and the tile widths below in
- * rem, so that a reader whose default font size is not 16px gets a `sizes`
- * that moves with the layout instead of one that disagrees with it: Chakra
- * writes its own breakpoints in em, and nothing sets an html font-size.
- */
-const BELOW_MD = '(max-width: 47.99em)';
-const BELOW_CONTENT_CAP = '(max-width: 66.49em)';
+/** The print on a computer: as tall as the window under the header allows, never wider than its column. */
+const PRINT_W = (aspect: number) =>
+  `min(calc(100vw - 96px - var(--tw) - var(--gap)), calc(max(380px, 100svh - ${SITE_HEADER_H + 104}px) * ${aspect}), calc(1264px - var(--tw) - var(--gap)))`;
 
-/**
- * Ask for 8% more than the tile paints, so no thumbnail is rasterised 1:1.
- *
- * This is the same call scripts/build-grid-variants.mjs makes when it explains
- * why the top rung is 1600 and not 1440: a candidate that merely MATCHES the
- * device pixels loses the supersampling that made the page look the way it
- * does. Measured here as mean absolute Laplacian of what Chrome painted into
- * the 187x220 tile at DPR 2, as a share of what the original gives:
- *
- *   photograph                       g400   g800   g1600
- *   bride-groom-sofa-quiet-bw         47%    71%     86%
- *   bride-groom-under-veil-smiles     52%    73%     88%
- *   cupcake-kiss-reception            28%    48%     68%
- *   sunset-sunflower-field-joy        22%    45%     70%
- *
- * A 412px phone at DPR 2 paints a 187px tile into 374 device px, so without
- * this it takes the 400 rung at a 1.07x margin, which is the first column.
- * There is nothing between 400 and 800, so the only lever is to ask for more.
- *
- * 1.08 IS DELIBERATELY SMALL, and the window is narrow. Anything over 1.070
- * moves that tile up a rung, which is the point. Anything over 1.096 ALSO
- * drags every viewport from 734 to 767 CSS px at DPR 2 (the iPad mini among
- * them) from the 800 rung to 1600, which buys nothing: those tiles are already
- * at 1.10x. Swept over all 232 photographs at 18 real viewport widths and DPR
- * 1, 2 and 3, per six tiles, averaged over the 198 with files in this checkout:
- *
- *   412 or 414 CSS px, DPR 2    190 KiB -> 349 KiB   margin 1.07x -> 2.14x
- *   734 to 767 CSS px, DPR 2    349 KiB   unchanged  (1.15 would make it 1091)
- *   every other width and DPR   within 10 KiB of unchanged
- *
- * against 3,252 KiB of full originals today. Worst margin anywhere goes from
- * 1.011x to 1.081x, and nothing is ever served under 1.0x, which is the line
- * that actually matters. If the 220px/300px tile heights or the px={4}/px={8}
- * gutters change, that window moves: re-measure rather than assume.
- */
-const TILE_SUPERSAMPLE = 1.08;
-const scalePx = (n: number) => `${Math.ceil(n * TILE_SUPERSAMPLE)}px`;
-const SMALL_TILE = `calc(${+(50 * TILE_SUPERSAMPLE).toFixed(4)}vw - ${+(1.1875 * TILE_SUPERSAMPLE).toFixed(4)}rem)`;
-const WIDE_TILE = `calc(${+((100 / 3) * TILE_SUPERSAMPLE).toFixed(4)}vw - ${+((5 / 3) * TILE_SUPERSAMPLE).toFixed(4)}rem)`;
-const CAPPED_TILE = `${+(20.5 * TILE_SUPERSAMPLE).toFixed(4)}rem`;
-
-/**
- * The `sizes` for one related-photo tile, which is NOT the tile's width.
- *
- * These tiles are object-fit: cover in a FIXED-HEIGHT box, so the browser
- * scales the photograph until it covers the box and then crops. The painted
- * width is max(boxWidth, boxHeight * aspect), and for a landscape frame the
- * second term wins by a lot: a 3:2 photograph in the 187x220 mobile tile is
- * painted 330 CSS px wide, not 187. Handing the box width to `sizes` would
- * have put that frame on the 400 rung at DPR 1.75 where it needs 578 device
- * px, and a soft photograph on this site is worse than a slow page.
- *
- * The geometry, every number below read back off the built page in Chrome:
- *
- *   below md: 2 columns, 220px tall, wrapper px={4} (1rem a side),
- *     SimpleGrid spacing={1.5} (0.375rem)
- *     tile width = 50vw - 1.1875rem        ->  187px at a 412px viewport
- *                                              365px at 767px
- *   md up to the cap: 3 columns, 300px tall, wrapper px={8} (2rem a side),
- *     spacing={2} (0.5rem)
- *     tile width = 33.3333vw - 1.6667rem   ->  229px at 768px, 328px at 1063px
- *   at the cap (Container maxW="content" = 62.5rem, from 66.5rem of viewport)
- *     tile width = (62.5rem - 1rem) / 3 = 20.5rem = 328px
- *
- * In the first two ranges the fixed cover width and the viewport-relative tile
- * width cross over, so each range gets the fixed px up to its crossover and the
- * calc() above it. Only the crossovers are in px, and a crossover is by
- * definition the point where the two candidates are equal, so a reader at a
- * 20px default font size is served a value at most 3.5% under the true painted
- * width there.
- */
-function relatedTileSizes(width: number | null, height: number | null): string {
-  // No dims means no aspect to work from, so assume the widest frame in the
-  // published set (1.669:1) and over-fetch rather than under-sample. All 232
-  // published photographs carry dims today; this is the belt to that braces.
-  const aspect = width && height ? width / height : 1.669;
-  const parts: string[] = [];
-
-  // The crossovers stay on the UNSCALED geometry: both candidates carry the
-  // same factor, so the viewport at which they swap does not move.
-  const coverSmall = 220 * aspect;
-  const crossSmall = 2 * (Math.ceil(coverSmall) + 19);
-  if (crossSmall >= 767) {
-    parts.push(`${BELOW_MD} ${scalePx(coverSmall)}`);
-  } else {
-    parts.push(`(max-width: ${crossSmall}px) ${scalePx(coverSmall)}`);
-    parts.push(`${BELOW_MD} ${SMALL_TILE}`);
-  }
-
-  const coverWide = 300 * aspect;
-  const crossWide = 3 * Math.ceil(coverWide) + 80;
-  if (crossWide >= 1063) {
-    parts.push(`${BELOW_CONTENT_CAP} ${scalePx(coverWide)}`);
-  } else {
-    if (crossWide > 768) parts.push(`(max-width: ${crossWide}px) ${scalePx(coverWide)}`);
-    parts.push(`${BELOW_CONTENT_CAP} ${WIDE_TILE}`);
-  }
-
-  // Past the cap the tile is a flat 20.5rem, but a wide frame still covers wider.
-  parts.push(coverWide > 328 ? scalePx(coverWide) : CAPPED_TILE);
-  return parts.join(', ');
-}
+/** Four corners, the usual sign for "make this bigger". */
+const ExpandGlyph = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+    <path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" />
+  </svg>
+);
 
 const IndividualPhoto: React.FC = () => {
   const { category, photoId } = useParams<{ category: string; photoId: string }>();
@@ -175,116 +64,7 @@ const IndividualPhoto: React.FC = () => {
   const [gone, setGone] = useState(false);
   const [relatedPhotos, setRelatedPhotos] = useState<Photo[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [scale, setScale] = useState(1);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const dragDistanceRef = useRef(0);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { show: showCopied, Notification: CopyNotification } = useCopyNotification();
-
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-    if (!isFullscreen) {
-      setScale(1);
-      setPosition({ x: 0, y: 0 });
-    }
-  };
-
-  useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-      const handleKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') setIsFullscreen(false);
-      };
-      window.addEventListener('keydown', handleKey);
-      return () => {
-        document.body.style.overflow = '';
-        window.removeEventListener('keydown', handleKey);
-      };
-    } else {
-      document.body.style.overflow = '';
-    }
-  }, [isFullscreen]);
-
-  useEffect(() => {
-    if (!isFullscreen) return;
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    const handler = (e: WheelEvent) => {
-      e.preventDefault();
-      const delta = e.deltaY > 0 ? 0.95 : 1.05;
-      setScale((prev) => Math.max(0.1, Math.min(5, prev * delta)));
-    };
-    el.addEventListener('wheel', handler, { passive: false });
-    return () => el.removeEventListener('wheel', handler);
-  }, [isFullscreen]);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-    dragDistanceRef.current = 0;
-    setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging) {
-      dragDistanceRef.current += Math.abs(e.movementX) + Math.abs(e.movementY);
-      setPosition({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-    }
-  };
-
-  const handleMouseUp = () => setIsDragging(false);
-
-  const lastTouchRef = useRef<{ x: number; y: number } | null>(null);
-  const lastPinchDistRef = useRef<number | null>(null);
-  const touchDragDistRef = useRef(0);
-  const wasPinchingRef = useRef(false);
-
-  const getTouchDist = (t1: React.Touch, t2: React.Touch) =>
-    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 1 && !wasPinchingRef.current) {
-      touchDragDistRef.current = 0;
-      lastTouchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      lastPinchDistRef.current = null;
-    } else if (e.touches.length === 2) {
-      wasPinchingRef.current = true;
-      lastTouchRef.current = null;
-      lastPinchDistRef.current = getTouchDist(e.touches[0], e.touches[1]);
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    e.preventDefault();
-    if (e.touches.length === 1 && lastTouchRef.current && !wasPinchingRef.current) {
-      const dx = e.touches[0].clientX - lastTouchRef.current.x;
-      const dy = e.touches[0].clientY - lastTouchRef.current.y;
-      touchDragDistRef.current += Math.abs(dx) + Math.abs(dy);
-      setPosition((prev) => ({ x: prev.x + dx, y: prev.y + dy }));
-      lastTouchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    } else if (e.touches.length === 2 && lastPinchDistRef.current !== null) {
-      const newDist = getTouchDist(e.touches[0], e.touches[1]);
-      const ratio = newDist / lastPinchDistRef.current;
-      setScale((prev) => Math.max(0.1, Math.min(5, prev * ratio)));
-      lastPinchDistRef.current = newDist;
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (e.touches.length === 0) {
-      if (touchDragDistRef.current < 10 && !wasPinchingRef.current) {
-        toggleFullscreen();
-      }
-      lastTouchRef.current = null;
-      lastPinchDistRef.current = null;
-      wasPinchingRef.current = false;
-    } else if (e.touches.length === 1) {
-      lastTouchRef.current = null;
-      lastPinchDistRef.current = null;
-    }
-  };
 
   // Fetch the main photo and its related photos in parallel from the
   // gallery API. The related endpoint runs the same keyword-overlap
@@ -432,6 +212,12 @@ const IndividualPhoto: React.FC = () => {
     ],
   };
 
+  // The photograph's proportions, for the print's shape before it loads.
+  const aspect = photo.width && photo.height ? +(photo.width / photo.height).toFixed(4) : 1.5;
+  // "No. 01, Weddings": each gallery is an issue, as on /gallery.
+  const issueOf = GALLERIES.find((x) => x.key === photo.category || x.key === category);
+  const issue = issueOf ? `No. ${issueNo(issueOf.key)} \u00b7 ${issueOf.title}` : categoryLabel;
+
   return (
     <>
       <Helmet>
@@ -450,376 +236,246 @@ const IndividualPhoto: React.FC = () => {
         <script type="application/ld+json">{JSON.stringify(breadcrumbSchema)}</script>
       </Helmet>
 
-      <Box minH="100vh" bg="white" layerStyle="pageTop">
-        {/* Breadcrumb, small, semantic. Real <a href> tags so they're
-            crawlable and provide internal links INTO the photo pages from
-            the perspective of Googlebot crawling the gallery → category → photo. */}
-        <Box
-          as="nav"
-          aria-label="Breadcrumb"
-          px={{ base: 4, md: 8 }}
-          py={3}
-          maxW="contentWide"
+      {/* The spread: the photograph as a print, the page set beside it. On a
+          phone and a tablet the print comes first and the words under it. */}
+      <Box
+        as="article"
+        bg="#f4f0e9"
+        pt={{ base: `${SITE_HEADER_H}px`, md: `${SITE_HEADER_H + 32}px`, lg: `${SITE_HEADER_H + 40}px` }}
+        // Room under the print for its shadow, so it never crosses into the
+        // white of "More like this".
+        pb={{ base: 12, md: 16, lg: 20 }}
+        sx={{
+          '--tw': '360px',
+          '--gap': '56px',
+          '@media (min-width: 80em)': { '--tw': '400px', '--gap': '88px' },
+        }}
+      >
+        <Flex
+          direction={{ base: 'column', lg: 'row' }}
+          align={{ base: 'stretch', lg: 'center' }}
+          justify="center"
+          gap={{ base: 0, lg: 'var(--gap)' }}
+          maxW="1360px"
           mx="auto"
+          px={{ base: 0, md: 8, lg: 12 }}
         >
-          <Flex
-            as="ol"
-            listStyleType="none"
-            gap={2}
-            textStyle="metaCaption"
-            flexWrap="wrap"
-          >
-            <Box as="li">
-              <Link to="/" style={{ color: 'inherit' }}>Home</Link>
-            </Box>
-            <Box as="li" aria-hidden="true">/</Box>
-            <Box as="li">
-              <Link to="/gallery" style={{ color: 'inherit' }}>Gallery</Link>
-            </Box>
-            <Box as="li" aria-hidden="true">/</Box>
-            <Box as="li">
-              <Link to={`/gallery/${category}`} style={{ color: 'inherit' }}>{categoryLabel}</Link>
-            </Box>
-            <Box as="li" aria-hidden="true">/</Box>
-            <Box as="li" aria-current="page" color="gray.600">
-              {titleNoSuffix}
-            </Box>
-          </Flex>
-        </Box>
-
-        {/* Hero image, full width. Container uses the photo's real
-            aspect ratio (from DB, via /api/gallery/post) so it has a
-            non-zero height BEFORE the image loads, that's what lets
-            the cream placeholder + gold spinner show up while the
-            Drive proxy warms its cache. Falls back to 3/2 if the
-            aspect isn't known (rare, pre-migration photos might
-            lack dims). */}
-        <Box
-          position="relative"
-          w="100%"
-          bg="white"
-          maxH="80vh"
-          sx={{
-            aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : '3 / 2',
-          }}
-        >
-          <LoadingImage
-            src={photo.url}
-            srcSet={mainSrcSet}
-            // 100vw, not the true painted width. maxH="80vh" with
-            // object-fit: contain means the real figure is
-            // min(100vw, 80vh * aspect), 1080px on a 1440x900 desktop rather
-            // than 1440, but saying so needs a min() of a vw and a vh and the
-            // rungs are too coarse for it to matter: 1600 is short of the real
-            // 2160 either way, so both numbers pick the original. Overstating
-            // sizes costs bytes; understating it costs sharpness.
-            sizes="100vw"
-            alt={photo.alt}
-            title={photo.title}
-            w="100%"
-            h="100%"
-            imgObjectFit="contain"
-            spinnerSize="lg"
-            loading="eager"
-            // The LCP element on this page, and it was competing with six
-            // lazy related thumbnails for the same connection.
-            fetchPriority="high"
-            imgStyle={{ cursor: 'pointer' }}
-            onClick={toggleFullscreen}
-          />
-        </Box>
-
-        {/* Content */}
-        <Container maxW="contentNarrow" layerStyle="sectionTight" px={6}>
-          <Box>
-            {/* `immediate`: the bare `animate` here always meant "play on
-                arrival", not "play on scroll". The gate comes with it because
-                this block carries the related-photo links and the back link,
-                and a mount fade is invisible and tappable while it runs. */}
-            <Reveal immediate from={{ opacity: 0, y: 25 }} duration={0.8}>
-              <VStack spacing={{ base: 6, md: 8 }} align="center" textAlign="center">
-                {/* Eyebrow → rule → h1 → lead. One block, one component. */}
-                <PageHeader
-                  eyebrow={categoryLabel}
-                  title={titleNoSuffix}
-                  lead={photo.description}
-                  size="content"
-                />
-
-                {/* Keyword chips (display-only) */}
-                {photo.keywords.length > 0 && (
-                  <Wrap spacing={2} justify="center" maxW="measure">
-                    {photo.keywords.map((keyword) => (
-                      <WrapItem key={keyword}>
-                        <Tag
-                          size="sm"
-                          variant="subtle"
-                          textStyle="metaCaption"
-                          // Quieter than the rest of the page on purpose:
-                          // these are metadata, not navigation. Cream fill and
-                          // gold border gave them more presence than the
-                          // photograph's own caption.
-                          bg="transparent"
-                          // gray.500 is 4.02:1 on white and fails AA at 10px;
-                          // seven of this page's eight contrast failures were
-                          // these chips. brand.mutedText is 5.92:1 on white and
-                          // warm, which is why the footer's captions already
-                          // moved off the cool gray. Still display-only: no
-                          // hover, no link, nothing clickable.
-                          color="brand.mutedText"
-                          fontSize="micro"
-                          letterSpacing="0.12em"
-                          mr="-0.12em"
-                          px={2.5}
-                          py={0.5}
-                          borderRadius="full"
-                          border="1px solid"
-                          borderColor="gray.200"
-                          // A hyphenated keyword like "golden-hour" was
-                          // breaking at the hyphen and becoming a two-line
-                          // chip, twice the height of its neighbours.
-                          whiteSpace="nowrap"
-                        >
-                          {keyword}
-                        </Tag>
-                      </WrapItem>
-                    ))}
-                  </Wrap>
-                )}
-
-                {/* Divider */}
-                <Box w="100%" maxW="measure" h="1px" bg="brand.accentBorder" />
-
-                {/* Actions */}
-                <Flex gap={3} align="center" wrap="wrap" justify="center">
-                  <CTAButton
-                    onClick={handleCopyLink}
-                    icon={FaRegCopy}
-                    variant="ghost"
-                    size="sm"
-                  >
-                    Copy Link
-                  </CTAButton>
-                  <CTAButton
-                    onClick={handleShare}
-                    icon={FaShareAlt}
-                    variant="ghost"
-                    size="sm"
-                  >
-                    Share
-                  </CTAButton>
-                </Flex>
-
-                {/* Back to gallery */}
-                {/* Was always /gallery/<category>, even when the visitor
-                    arrived from a related-photo link or another page. */}
-                <CTAButton onClick={back.onClick} variant="ghost" size="sm">
-                  ← {back.label}
-                </CTAButton>
-              </VStack>
-            </Reveal>
-          </Box>
-        </Container>
-
-        {/* Related photos */}
-        {relatedPhotos.length > 0 && (
+          {/* The print. Sized from the photograph's own proportions so it has
+              its final shape BEFORE the file arrives, which is what lets the
+              cream placeholder and the gold spinner show while the Drive proxy
+              warms its cache. 3:2 if the size is not known. */}
           <Box
-            bg="brand.surface"
-            layerStyle="sectionTight"
-            px={{ base: 4, md: 8 }}
+            position="relative"
+            flex="none"
+            mx={{ base: 'auto', lg: 0 }}
+            w={{
+              // A phone: the whole first screen under the header, at most.
+              base: `min(100%, calc((100svh - ${SITE_HEADER_H}px) * ${aspect}))`,
+              md: `min(100%, calc(74svh * ${aspect}))`,
+              lg: PRINT_W(aspect),
+            }}
+            sx={{ aspectRatio: `${aspect}` }}
+            boxShadow={{ base: 'none', md: '0 2px 4px rgba(30,24,16,.1), 0 40px 70px -34px rgba(30,24,16,.6)' }}
           >
-            <Container maxW="content" px={0}>
-              <VStack spacing={{ base: 8, md: 10 }}>
-                {/* Same eyebrow → rule → title arrangement as PageHeader, but
-                    the heading here is an h2 at sectionTitle, PageHeader only
-                    offers pageTitle/contentTitle, so it can't render this one. */}
-                <VStack spacing={{ base: 4, md: 5 }}>
-                  <Text textStyle="eyebrow">Related</Text>
-                  <Box w="40px" h="1px" bg="brand.accent" />
-                  <Text as="h2" textStyle="sectionTitle" m={0}>
-                    More like this
-                  </Text>
-                </VStack>
-
-                <SimpleGrid
-                  columns={{ base: 2, md: 3 }}
-                  spacing={{ base: 1.5, md: 2 }}
-                  w="100%"
-                >
-                  {relatedPhotos.map((rp) => (
-                    <Box
-                      as={Link}
-                      to={`/photo/${rp.category}/${rp.id}`}
-                      key={rp.id}
-                      position="relative"
-                      overflow="hidden"
-                      cursor="pointer"
-                      data-group
-                      bg="white"
-                      sx={{
-                        // Scoped hover: only the inner img reacts,
-                        // not the surrounding container. Keeps the
-                        // spinner/placeholder placement stable while
-                        // the hover transform runs on the img.
-                        '&:hover > div > img': {
-                          transform: 'scale(1.03)',
-                          filter: 'brightness(0.85)',
-                        },
-                      }}
-                    >
-                      <LoadingImage
-                        src={rp.url}
-                        srcSet={gridSrcSet(rp.url)}
-                        sizes={relatedTileSizes(rp.width, rp.height)}
-                        alt={rp.alt}
-                        w="100%"
-                        h={{ base: '220px', md: '300px' }}
-                        imgObjectFit="cover"
-                        spinnerSize="sm"
-                        imgStyle={{
-                          transition: 'transform 0.5s ease, filter 0.3s ease',
-                        }}
-                      />
-                      <Box
-                        position="absolute"
-                        inset={0}
-                        bgGradient="linear(to-t, rgba(0,0,0,0.55), rgba(0,0,0,0))"
-                        opacity={0}
-                        transition="opacity 0.3s ease"
-                        _groupHover={{ opacity: 1 }}
-                        // The scrim carries the title below it; both were
-                        // hover-only, so touch users got unlabelled thumbnails.
-                        sx={{ '@media (hover: none)': { opacity: 1 } }}
-                        pointerEvents="none"
-                      />
-                      <Text
-                        position="absolute"
-                        bottom={3}
-                        left={3}
-                        right={3}
-                        textStyle="metaCaption"
-                        color="white"
-                        opacity={0}
-                        transform="translateY(5px)"
-                        transition="all 0.3s ease"
-                        _groupHover={{ opacity: 1, transform: 'translateY(0)' }}
-                        sx={{
-                          '@media (hover: none)': {
-                            opacity: 1,
-                            transform: 'translateY(0)',
-                          },
-                        }}
-                        pointerEvents="none"
-                      >
-                        {rp.title.replace(' | Vero Photography', '')}
-                      </Text>
-                    </Box>
-                  ))}
-                </SimpleGrid>
-              </VStack>
-            </Container>
-          </Box>
-        )}
-
-        {/* Fullscreen inspect modal */}
-        <AnimatePresence>
-          {isFullscreen && (
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              style={{
-                position: 'fixed',
-                inset: 0,
-                zIndex: 2100,
-                background: 'rgba(0,0,0,0.95)',
-              }}
+            <LoadingImage
+              src={photo.url}
+              srcSet={mainSrcSet}
+              // The print is at most 62vw wide on a computer (less for a tall
+              // photograph, which is held to the window's height) and the full
+              // width on a phone. Overstating costs bytes, understating costs
+              // sharpness: at 1440 DPR 2 this asks for 1786 device px, past the
+              // 1600 rung, so a desktop still gets the original, as before.
+              sizes="(min-width: 62em) 62vw, 100vw"
+              alt={photo.alt}
+              title={photo.title}
+              w="100%"
+              h="100%"
+              imgObjectFit="contain"
+              spinnerSize="lg"
+              loading="eager"
+              // The LCP element on this page, and it was competing with six
+              // lazy related thumbnails for the same connection.
+              fetchPriority="high"
+              imgStyle={{ cursor: 'zoom-in' }}
+              onClick={() => setIsFullscreen(true)}
+            />
+            <Flex
+              as="button"
+              type="button"
+              aria-label="View full screen"
+              onClick={() => setIsFullscreen(true)}
+              position="absolute"
+              right={{ base: 3, md: 4 }}
+              bottom={{ base: 3, md: 4 }}
+              align="center"
+              justify="center"
+              w="38px"
+              h="38px"
+              borderRadius="full"
+              bg="rgba(20,17,14,.62)"
+              color="rgba(255,255,255,.92)"
+              border="1px solid rgba(255,255,255,.22)"
+              transition="background .2s, border-color .2s"
+              _hover={{ bg: 'rgba(20,17,14,.82)', borderColor: 'brand.accent' }}
+              _focusVisible={{ outline: '2px solid', outlineColor: 'brand.accent', outlineOffset: '2px' }}
             >
-              <Box
-                ref={scrollContainerRef}
-                position="absolute"
-                inset={0}
-                overflow="hidden"
-                zIndex={1}
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                cursor={isDragging ? 'grabbing' : 'grab'}
-                onClick={(e) => { if (e.target === e.currentTarget && dragDistanceRef.current < 5) toggleFullscreen(); }}
-                sx={{ touchAction: 'none' }}
-              >
-                <Image
-                  src={photo.url}
-                  alt={photo.alt}
-                  position="absolute"
-                  top="50%"
-                  left="50%"
-                  transform={`translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${scale})`}
-                  maxW="none"
-                  maxH="none"
-                  draggable={false}
-                  userSelect="none"
-                  pointerEvents="none"
-                />
+              <ExpandGlyph />
+            </Flex>
+          </Box>
+
+          {/* The page beside it. */}
+          <Box
+            flex={{ base: '1', lg: 'none' }}
+            w={{ base: 'auto', lg: 'var(--tw)' }}
+            maxW={{ base: '600px', lg: 'none' }}
+            mx={{ base: 0, md: 'auto', lg: 0 }}
+            px={{ base: 5, md: 0 }}
+            pt={{ base: 7, md: 10, lg: 0 }}
+          >
+            {/* `immediate`: play on arrival, not on scroll. The gate comes
+                with it because this block carries links, and a mount fade is
+                invisible and tappable while it runs. */}
+            <Reveal immediate from={{ opacity: 0, y: 16 }} duration={0.7}>
+              {/* Breadcrumb, small, semantic. Real <a href> tags so they're
+                  crawlable and provide internal links INTO the photo pages
+                  from the perspective of Googlebot crawling the gallery,
+                  category, photo. */}
+              <Box as="nav" aria-label="Breadcrumb">
+                <Flex
+                  as="ol"
+                  listStyleType="none"
+                  m={0}
+                  columnGap={2}
+                  rowGap={1}
+                  flexWrap="wrap"
+                  fontSize="12px"
+                  letterSpacing="0.04em"
+                  color="gray.600"
+                  sx={{ a: { color: 'inherit', transition: 'color .2s' }, 'a:hover': { color: 'brand.accentText', textDecoration: 'none' } }}
+                >
+                  <Box as="li"><Link to="/">Home</Link></Box>
+                  <Box as="li" aria-hidden="true" color="#c8bba5">/</Box>
+                  <Box as="li"><Link to="/gallery">Gallery</Link></Box>
+                  <Box as="li" aria-hidden="true" color="#c8bba5">/</Box>
+                  <Box as="li"><Link to={`/gallery/${category}`}>{categoryLabel}</Link></Box>
+                  <Box as="li" aria-hidden="true" color="#c8bba5">/</Box>
+                  <Box as="li" aria-current="page" color="brand.mutedText" maxW="16em" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
+                    {titleNoSuffix}
+                  </Box>
+                </Flex>
               </Box>
 
-              <Flex
-                as="button"
-                position="absolute"
-                top={5}
-                right={5}
-                zIndex={100}
-                onClick={toggleFullscreen}
-                align="center"
-                justify="center"
-                w="40px"
-                h="40px"
-                borderRadius="full"
-                bg="rgba(0,0,0,0.6)"
-                backdropFilter="blur(8px)"
-                border="1px solid rgba(255,255,255,0.15)"
-                color="whiteAlpha.900"
-                transition="all 0.3s"
-                _hover={{ color: 'white', bg: 'rgba(0,0,0,0.8)' }}
+              <Text
+                mt={{ base: 6, lg: 10 }}
+                fontSize="11px"
+                letterSpacing="0.28em"
+                textTransform="uppercase"
+                color="brand.accentText"
               >
-                <CloseIcon boxSize={3} />
+                {issue}
+              </Text>
+              <Text
+                as="h1"
+                fontFamily="heading"
+                fontWeight="300"
+                fontSize={{ base: '2.5rem', md: '3rem', xl: '3.6rem' }}
+                lineHeight="1.04"
+                color="gray.800"
+                mt={3}
+                mb={0}
+                sx={{ textWrap: 'balance' }}
+              >
+                {titleNoSuffix}
+              </Text>
+              <Text
+                fontFamily="heading"
+                fontStyle="italic"
+                fontSize={{ base: '1.2rem', md: '1.3rem', xl: '1.4rem' }}
+                lineHeight="1.45"
+                color="gray.700"
+                mt={5}
+              >
+                {photo.description}
+              </Text>
+
+              {/* Keywords: display-only, never links (there is no
+                  per-keyword page yet). Read as a caption, not as buttons. */}
+              {photo.keywords.length > 0 && (
+                <Box mt={7}>
+                  <Flex align="center" gap={3} fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="gray.600">
+                    <Box w="28px" h="1px" bg="brand.accent" />
+                    Filed under
+                  </Flex>
+                  <Text mt={2} fontSize="14px" lineHeight="1.7" color="brand.mutedText">
+                    {/* Each word keeps its dot, so a line never ends on one. */}
+                    {photo.keywords.map((k, i) => (
+                      <React.Fragment key={k}>
+                        {i > 0 && ' '}
+                        <Box as="span" whiteSpace="nowrap">
+                          {i > 0 && <Box as="span" color="#c8bba5" mr="0.3em">&middot;</Box>}
+                          {k.replace(/-/g, ' ')}
+                        </Box>
+                      </React.Fragment>
+                    ))}
+                  </Text>
+                </Box>
+              )}
+
+              <Box mt={{ base: 8, lg: 10 }}>
+                <CTAButton to="/contact" variant="solid" fullWidth={{ base: true, md: false }}>
+                  Book a session like this
+                </CTAButton>
+              </Box>
+
+              <Flex mt={4} gap={2} align="center" wrap="wrap" ml={{ base: -2, md: -3 }}>
+                <CTAButton onClick={handleCopyLink} icon={FaRegCopy} variant="ghost" size="sm">
+                  Copy link
+                </CTAButton>
+                <CTAButton onClick={handleShare} icon={FaShareAlt} variant="ghost" size="sm">
+                  Share
+                </CTAButton>
               </Flex>
 
+              {/* Was always /gallery/<category>, even when the visitor arrived
+                  from a related-photo link or another page. */}
               <Flex
                 as="button"
-                position="absolute"
-                bottom={6}
-                left="50%"
-                transform="translateX(-50%)"
-                zIndex={100}
-                onClick={() => { setScale(1); setPosition({ x: 0, y: 0 }); }}
+                type="button"
+                onClick={back.onClick}
                 align="center"
-                justify="center"
-                borderRadius="full"
-                bg="rgba(0,0,0,0.6)"
-                backdropFilter="blur(8px)"
-                border="1px solid rgba(255,255,255,0.15)"
-                px={5}
-                py={2}
+                gap={2}
+                mt={{ base: 6, lg: 8 }}
+                pt={{ base: 6, lg: 8 }}
+                w="100%"
+                borderTop="1px solid #e4dccd"
+                fontSize="11px"
+                letterSpacing="0.24em"
+                textTransform="uppercase"
+                color="gray.600"
+                transition="color .2s"
+                _hover={{ color: 'brand.accentText' }}
               >
-                <Text
-                  textStyle="ctaLabel"
-                  color="whiteAlpha.900"
-                  transition="color 0.3s"
-                  _hover={{ color: 'white' }}
-                >
-                  Reset View · {Math.round(scale * 100)}%
-                </Text>
+                &larr; {back.label}
               </Flex>
-            </m.div>
-          )}
-        </AnimatePresence>
+            </Reveal>
+          </Box>
+        </Flex>
       </Box>
+
+      {relatedPhotos.length > 0 && <RelatedPrints photos={relatedPhotos} current={photo.category} />}
+
+      <AnimatePresence>
+        {isFullscreen && (
+          <PhotoInspector
+            src={photo.url}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            caption={`${issue} \u00b7 ${titleNoSuffix}`}
+            onClose={() => setIsFullscreen(false)}
+          />
+        )}
+      </AnimatePresence>
       <CopyNotification />
     </>
   );

@@ -3245,9 +3245,9 @@ const dict = {
     galleryTitlePlaceholder: { en: "e.g. Megan's 30th Birthday", ru: "например, Megan's 30th Birthday" },
     galleryTitleHelp: {
       en: (greeting: string) =>
-        `Replaces "${greeting}" at the top of the gallery, for an event the guests will open too. Leave it empty to keep the greeting, which comes from First Name.`,
+        `Replaces "${greeting}" at the top of the gallery, for an event the guests will open too. Leave it empty to keep their names, which come from First Name.`,
       ru: (greeting: string) =>
-        `Заменяет «${greeting}» вверху галереи, для события, которое откроют и гости. Оставь пустым, чтобы осталось приветствие по имени (поле «Имя»).`,
+        `Заменяет «${greeting}» вверху галереи, для события, которое откроют и гости. Оставь пустым, чтобы остались их имена (поле «Имя»).`,
     },
     // The live result, so the field explains itself: what the emails and the
     // client's own pages actually say right now.

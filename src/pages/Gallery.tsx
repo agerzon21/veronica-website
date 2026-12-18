@@ -1,9 +1,8 @@
 import { Box, Text, Flex, Spinner } from '@chakra-ui/react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Helmet } from 'react-helmet-async';
-import PhotoHero from '../components/ui/PhotoHero';
+import GalleryIssueHeader from '../components/GalleryIssueHeader';
 import GalleryCovers from '../components/GalleryCovers';
 import GalleryGrid from '../components/GalleryGrid';
 import NotFound from './NotFound';
@@ -75,35 +74,6 @@ export const categoryDetails: Record<Category, {
   },
 };
 
-/** The other galleries, one tap away. The open one carries the gold rule. */
-const CategoryNav = ({ current }: { current: Category }) => (
-  <Flex as="nav" aria-label="Galleries" wrap="wrap" justify="center" columnGap={{ base: 5, md: 9 }} rowGap={0} px={4} pt={{ base: 4, md: 6 }}>
-    {NAV_ORDER.filter((c) => !GALLERY_COMING_SOON.includes(c) && categoryDetails[c].image).map((c) => {
-      const open = c === current;
-      return (
-        <Text
-          key={c}
-          as={Link}
-          to={`/gallery/${c}`}
-          aria-current={open ? 'page' : undefined}
-          textStyle="ctaLabel"
-          color={open ? 'gray.800' : 'gray.600'}
-          borderBottom="1px solid"
-          borderColor={open ? 'brand.accent' : 'transparent'}
-          py={2.5}
-          transition="color 0.3s, border-color 0.3s"
-          _hover={{ color: 'brand.accentText' }}
-        >
-          {categoryDetails[c].title}
-        </Text>
-      );
-    })}
-  </Flex>
-);
-
-/** The same order as the names on /gallery. */
-const NAV_ORDER: Category[] = ['weddings', 'portraits', 'maternity', 'family', 'proposals', 'aerial'];
-
 const Gallery = () => {
   const back = useSmartBack({ to: '/gallery', label: 'Back' });
   const { category } = useParams();
@@ -168,36 +138,11 @@ const Gallery = () => {
   const heroImage = categoryInfo.image;
 
   return (
-    <Box minH="100vh" bg="white">
+    <Box minH="100vh" bg="#f4f0e9">
       <Helmet>
         <meta property="og:image" content={`https://vero.photography${heroImage}`} />
       </Helmet>
-      <PhotoHero
-        photos={[{ src: heroImage, alt: '' }]}
-        title={categoryInfo.title}
-        back={
-          // Goes back where the visitor came from, not always to /gallery.
-          <Flex
-            as="button"
-            type="button"
-            onClick={back.onClick}
-            aria-label={back.label}
-            align="center"
-            gap={2}
-            py={2}
-            color="white"
-            sx={{ textShadow: '0 1px 8px rgba(12,9,5,0.7)' }}
-            transition="color 0.3s"
-            _hover={{ color: 'brand.accentSoft' }}
-          >
-            <ArrowBackIcon />
-            <Text textStyle="ctaLabel" display={{ base: 'none', md: 'block' }}>
-              {back.label}
-            </Text>
-          </Flex>
-        }
-      />
-      <CategoryNav current={category as Category} />
+      <GalleryIssueHeader category={category as Category} count={images ? images.length : null} back={{ label: 'All galleries', onClick: back.onClick }} />
 
       {/* Images Grid */}
       <Box pt={{ base: 4, md: 6 }} pb={{ base: 12, md: 20 }} px={{ base: 4, md: 8, lg: 12 }}>

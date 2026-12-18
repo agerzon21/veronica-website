@@ -43,15 +43,19 @@ export function greetingName(clientLabel: string | null | undefined, storedFirst
 }
 
 /**
- * The heading at the top of a client's gallery page. Its own title when Vero
- * set one ("Megan's 30th Birthday", migration 055), otherwise the greeting.
- * The gallery page and the admin's preview of it both read this, so the
- * preview cannot show something the client does not.
+ * The masthead on the cover of a client's gallery (2026-12-17): its own title
+ * when Vero set one ("Megan's 30th Birthday", migration 055), otherwise the
+ * names. The gallery cover (ClientGalleryOpening) and the admin's preview of
+ * it both read this, so the preview cannot show something the client does not.
  */
-export function galleryHeading(title: string | null | undefined, names: string | null | undefined): string {
-  const own = title?.trim();
-  if (own) return own;
-  return names ? `Welcome, ${names}` : 'Your Photos';
+export function galleryMasthead(title: string | null | undefined, names: string | null | undefined): string {
+  return title?.trim() || names?.trim() || 'Your Photos';
+}
+
+/** The italic line under the masthead: who it is for when the title is not their names. */
+export function galleryLine(title: string | null | undefined, names: string | null | undefined): string {
+  const who = names?.trim();
+  return title?.trim() && who ? `Welcome, ${who}` : 'Welcome to your gallery';
 }
 
 /**

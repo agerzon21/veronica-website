@@ -1,7 +1,7 @@
 import { Box, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import covers from '../data/gallery-covers.json';
+import { GALLERIES, coverOf } from '../data/gallery-issues';
 import { GALLERY_COMING_SOON, type GalleryCategory } from '../data/gallery-categories';
 import { CONTOUR_H, CONTOUR_W, contourPath } from '../utils/contours';
 import { gridSrcSet } from '../utils/gridSrcSet';
@@ -31,14 +31,6 @@ import { SITE_HEADER_H } from './siteHeader';
  * /api/gallery/summary, so they follow what Vero publishes.
  */
 
-interface Cover {
-  category: GalleryCategory;
-  src: string;
-  ratio: number;
-  width: number;
-  focus: string;
-  tint: string;
-}
 
 interface Inside {
   slug: string;
@@ -49,15 +41,6 @@ interface Inside {
 
 type Summary = Partial<Record<GalleryCategory, { count: number; first: Inside[] }>>;
 
-/** The order of the covers, and what each one says. */
-const GALLERIES: { key: GalleryCategory; title: string; line: string }[] = [
-  { key: 'weddings', title: 'Weddings', line: 'The whole day, from the first look to the last dance.' },
-  { key: 'portraits', title: 'Portraits', line: 'One person, one place, an afternoon.' },
-  { key: 'maternity', title: 'Maternity', line: 'The months before, by the sea and in the studio.' },
-  { key: 'family', title: 'Family', line: 'Everyone together, and the small moments in between.' },
-  { key: 'proposals', title: 'Proposals', line: 'The question, the answer, and the first photographs as an engaged couple.' },
-  { key: 'aerial', title: 'Aerial', line: 'Sessions and celebrations photographed from above.' },
-];
 const N = GALLERIES.length;
 /** The dial's marks: one f-stop per gallery. */
 const STOPS = ['1.4', '2', '2.8', '4', '5.6', '8'];
@@ -69,7 +52,6 @@ const DARK = '#1c1916';
 const DIAL_H = 74;
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const coverOf = (key: GalleryCategory) => (covers as Cover[]).find((c) => c.category === key) ?? null;
 const isOpen = (key: GalleryCategory) => !GALLERY_COMING_SOON.includes(key) && coverOf(key) !== null;
 
 /** The photograph under the peel: the gallery's first that is not its cover. */
