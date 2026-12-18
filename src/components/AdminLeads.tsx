@@ -46,6 +46,8 @@ import AdminIconButton from './ui/AdminIconButton';
 interface Props {
   adminPassword: string;
   adminLevel: 'admin' | 'super';
+  /** Open a conversation in Messages (found or started by the server). */
+  onOpenConversation?: (conversationId: string) => void;
 }
 
 // Keep this list in sync with ALLOWED_STATUSES in api/admin/_leads-update.ts.
@@ -119,7 +121,7 @@ const inputStyles = {
   _hover: { borderColor: 'gray.400' },
 } as const;
 
-const AdminLeads = ({ adminPassword, adminLevel }: Props) => {
+const AdminLeads = ({ adminPassword, adminLevel, onOpenConversation }: Props) => {
   const { t } = useAdminLang();
   const [items, setItems] = useState<LeadRow[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -264,6 +266,7 @@ const AdminLeads = ({ adminPassword, adminLevel }: Props) => {
           adminLevel={adminLevel}
           lead={editor.lead}
           onSaved={handleEditorSaved}
+          onOpenConversation={onOpenConversation}
           onRequestDelete={
             adminLevel === 'super'
               ? () => {
@@ -399,6 +402,7 @@ function LeadEditorModal({
   lead,
   onSaved,
   onRequestDelete,
+  onOpenConversation,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -407,6 +411,7 @@ function LeadEditorModal({
   lead: LeadRow;
   onSaved: (updated: LeadRow) => void;
   onRequestDelete?: () => void;
+  onOpenConversation?: (conversationId: string) => void;
 }) {
   const { t, lang } = useAdminLang();
   const [status, setStatus] = useState<LeadStatus>(lead.status);
@@ -478,6 +483,36 @@ function LeadEditorModal({
   // cleaner but the customer's mail client won't have that header on the
   // outbound reply since we're not composing in-app).
   const mailtoHref = buildMailto(lead);
+
+  /**
+   * Reply from Messages, not a mail app (2026-12-18): every word to a client
+   * goes through the inbox, with the signature, and stays in the thread.
+   * The server finds this address's conversation or starts one.
+   */
+  const [opening, setOpening] = useState(false);
+  const openInMessages = async () => {
+    if (!onOpenConversation) return;
+    setOpening(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/messages-open-client', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword, email: lead.email, name: lead.name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.conversation_id) {
+        onClose();
+        onOpenConversation(data.conversation_id);
+      } else {
+        setError(data.error || t.common.couldNotReach);
+      }
+    } catch {
+      setError(t.common.couldNotReach);
+    } finally {
+      setOpening(false);
+    }
+  };
 
   return (
     <MobileSheetModal
@@ -565,9 +600,15 @@ function LeadEditorModal({
           {/* Quick contact / mailto shortcut. mailto: opens Vero's default
               mail client with the lead's address pre-filled + a subject
               line that matches the auto-reply for Gmail threading. */}
-          <CTAButton href={mailtoHref} newTab={false} icon={FaReply} variant="outline" size="sm">
-            {t.leadsEditor.replyViaEmail}
-          </CTAButton>
+          {onOpenConversation ? (
+            <CTAButton onClick={() => void openInMessages()} isLoading={opening} icon={FaReply} variant="outline" size="sm">
+              {t.leadsEditor.replyInMessages}
+            </CTAButton>
+          ) : (
+            <CTAButton href={mailtoHref} newTab={false} icon={FaReply} variant="outline" size="sm">
+              {t.leadsEditor.replyViaEmail}
+            </CTAButton>
+          )}
         </Box>
 
         {/* Immutable submitter fields. Rendered as a small definition
@@ -575,15 +616,32 @@ function LeadEditorModal({
             "the record" and not editable. */}
         <VStack spacing={0} align="stretch" bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm">
           <DetailRow icon={FaEnvelope} label={t.leadsEditor.emailLabel} value={
-            <Box
-              as="a"
-              href={`mailto:${lead.email}`}
-              color="brand.accentText"
-              textDecoration="none"
-              _hover={{ textDecoration: 'underline' }}
-            >
-              {lead.email}
-            </Box>
+            onOpenConversation ? (
+              <Box
+                as="button"
+                type="button"
+                onClick={() => void openInMessages()}
+                title={t.leadsEditor.replyInMessages}
+                color="brand.accentText"
+                textAlign="left"
+                textDecoration="underline"
+                textDecorationColor="brand.accentBorder"
+                textUnderlineOffset="3px"
+                overflowWrap="anywhere"
+              >
+                {lead.email}
+              </Box>
+            ) : (
+              <Box
+                as="a"
+                href={`mailto:${lead.email}`}
+                color="brand.accentText"
+                textDecoration="none"
+                _hover={{ textDecoration: 'underline' }}
+              >
+                {lead.email}
+              </Box>
+            )
           } />
           {lead.shoot_type && (
             <DetailRow icon={FaCamera} label={t.leadsEditor.shootTypeLabel} value={lead.shoot_type} />

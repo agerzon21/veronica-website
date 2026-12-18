@@ -2284,7 +2284,7 @@ const AdminClientDetail = ({ portalId, adminPassword, adminLevel, onBack, onDirt
         <Section title={t.clientDetail.whereItStands}>
           <Stepper steps={trackerSteps} onOpen={openTab} />
         </Section>
-        <ContactCard portal={portal} onEdit={() => openTab('info')} />
+        <ContactCard portal={portal} onEdit={() => openTab('info')} onEmail={onEmailClient ? () => void emailClient() : undefined} />
       </Box>
       </Grid>
     </Box>
@@ -2591,22 +2591,51 @@ function ClientHeader({
 }
 
 /** Where, and how to reach them, beside every tab on a computer and under the overview on a phone. */
-function ContactCard({ portal, onEdit }: { portal: PortalDetail; onEdit: () => void }) {
+function ContactCard({ portal, onEdit, onEmail }: { portal: PortalDetail; onEdit: () => void; onEmail?: () => void }) {
   const { t } = useAdminLang();
+  const email = (portal.client_email ?? '').trim();
   const rows = [
     { icon: LinePin, value: effectiveAddress(portal) || t.clientDetail.summaryNoAddress, empty: !effectiveAddress(portal) },
-    { icon: LineMail, value: (portal.client_email ?? '').trim() || t.clientDetail.noEmailYet, empty: !(portal.client_email ?? '').trim() },
+    // The address opens their conversation in Messages (found, or started),
+    // never a mail app: every word to a client goes through the inbox.
+    { icon: LineMail, value: email || t.clientDetail.noEmailYet, empty: !email, onClick: email ? onEmail : undefined },
     { icon: LinePhone, value: (portal.client_phone ?? '').trim() || t.clientDetail.noPhoneYet, empty: !(portal.client_phone ?? '').trim() },
   ];
   return (
     <Section title={t.clientDetail.contactTitle} action={{ label: t.clientDetail.contactEdit, onClick: onEdit }}>
       <VStack align="stretch" spacing={3}>
-        {rows.map((r, i) => (
-          <HStack key={i} spacing={3.5} align="flex-start">
-            <Icon as={r.icon} boxSize="20px" color="brand.accentText" mt="2px" flexShrink={0} />
-            <Text minW={0} overflowWrap="anywhere" lineHeight="1.45" color={r.empty ? 'gray.500' : 'gray.700'}>{r.value}</Text>
-          </HStack>
-        ))}
+        {rows.map((r, i) =>
+          r.onClick ? (
+            <HStack
+              key={i}
+              as="button"
+              type="button"
+              onClick={r.onClick}
+              spacing={3.5}
+              align="flex-start"
+              textAlign="left"
+              w="100%"
+              title={t.clientDetail.contactOpenInMessages}
+              aria-label={`${r.value}, ${t.clientDetail.contactOpenInMessages}`}
+              role="group"
+              sx={{ WebkitTapHighlightColor: 'transparent' }}
+              data-testid="contact-email"
+            >
+              <Icon as={r.icon} boxSize="20px" color="brand.accentText" mt="2px" flexShrink={0} />
+              <Box minW={0} flex="1">
+                <Text overflowWrap="anywhere" lineHeight="1.45" color="brand.accentText" textDecoration="underline" textDecorationColor="brand.accentBorder" textUnderlineOffset="3px" _groupHover={{ textDecorationColor: 'brand.accent' }}>
+                  {r.value}
+                </Text>
+                <Text fontSize="xs" color="gray.500" mt={0.5}>{t.clientDetail.contactOpenInMessages}</Text>
+              </Box>
+            </HStack>
+          ) : (
+            <HStack key={i} spacing={3.5} align="flex-start">
+              <Icon as={r.icon} boxSize="20px" color="brand.accentText" mt="2px" flexShrink={0} />
+              <Text minW={0} overflowWrap="anywhere" lineHeight="1.45" color={r.empty ? 'gray.500' : 'gray.700'}>{r.value}</Text>
+            </HStack>
+          ),
+        )}
       </VStack>
     </Section>
   );

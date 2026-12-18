@@ -776,7 +776,14 @@ const Admin = () => {
                 />
               )}
               {dashTab === 'leads' && adminLevel === 'super' && (
-                <AdminLeads adminPassword={password} adminLevel={adminLevel} />
+                <AdminLeads
+                  adminPassword={password}
+                  adminLevel={adminLevel}
+                  onOpenConversation={(conversationId) => {
+                    setOpenConversation(conversationId);
+                    setDashTab('messages');
+                  }}
+                />
               )}
               {dashTab === 'assistant' && (
                 <AdminAssistant adminPassword={password} />

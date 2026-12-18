@@ -2,6 +2,9 @@
  * The client's email conversation, found or started (2026-10-25).
  *
  * POST { password, portal_id } → 200 { success, conversation_id, created }
+ * POST { password, email, name? } → the same, for an address with no booking
+ *   (a lead from the contact form, 2026-12-18), so its Reply opens Messages
+ *   too instead of a mail app. Nothing is linked: there is no booking.
  *
  * The Email button on a client's record used to open a mailto: link, so a
  * message to a client went out of Apple Mail, without the signature, and
@@ -31,6 +34,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!auth.ok) return res.status(auth.status).json({ success: false, error: auth.error });
 
   const portalId = typeof req.body?.portal_id === 'string' ? req.body.portal_id.trim() : '';
+  const bareEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!portalId && bareEmail) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bareEmail) || bareEmail.length > 320) {
+      return res.status(400).json({ success: false, error: 'That is not an email address.' });
+    }
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 200) || null : null;
+    try {
+      const sql = getDb();
+      const existing = (await sql`
+        select id from conversations where platform = 'email' and external_user_id = ${bareEmail} limit 1
+      `) as Array<{ id: string }>;
+      const convo = (await sql`
+        insert into conversations (platform, external_user_id, contact_name, contact_handle)
+        values ('email', ${bareEmail}, ${name}, ${bareEmail})
+        on conflict (platform, external_user_id) do update
+          set contact_name = coalesce(conversations.contact_name, excluded.contact_name),
+              updated_at = now()
+        returning id
+      `) as Array<{ id: string }>;
+      return res.status(200).json({ success: true, conversation_id: convo[0].id, created: existing.length === 0 });
+    } catch (err) {
+      console.error('[admin/messages-open-client] failed:', err);
+      return res.status(500).json({ success: false, error: 'Server error' });
+    }
+  }
   if (!/^[0-9a-f-]{36}$/i.test(portalId)) {
     return res.status(400).json({ success: false, error: 'portal_id is required' });
   }

@@ -2910,6 +2910,7 @@ const dict = {
     whereItStands: { en: 'Where it stands', ru: 'Этапы' },
     contactTitle: { en: 'Contact', ru: 'Контакты' },
     contactEdit: { en: 'Edit', ru: 'Изменить' },
+    contactOpenInMessages: { en: 'Open in Messages', ru: 'Открыть в сообщениях' },
     noEmailYet: { en: 'No email yet', ru: 'Почта не указана' },
     noPhoneYet: { en: 'No phone yet', ru: 'Телефон не указан' },
     viewAsClient: { en: 'View as client', ru: 'Как видит клиент' },
@@ -4708,6 +4709,7 @@ const dict = {
     // Reply shortcut, opens mailto: with subject prefilled to match
     // the auto-reply Gmail-threading logic in _auto-reply.ts.
     replyViaEmail: { en: 'Reply via email', ru: 'Ответить письмом' },
+    replyInMessages: { en: 'Reply in Messages', ru: 'Ответить в сообщениях' },
 
     // Editable fields
     statusLabel: { en: 'Status', ru: 'Статус' },
