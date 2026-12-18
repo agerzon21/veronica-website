@@ -1,9 +1,18 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { GALLERY_COMING_SOON, type GalleryCategory } from '../data/gallery-categories';
 import { GALLERIES, coverOf, issueNo } from '../data/gallery-issues';
 import { gridSrcSet } from '../utils/gridSrcSet';
 import { SITE_HEADER_H } from './siteHeader';
+import { scrollBehavior } from '../utils/motion';
+
+/** Down past the cover to the first photographs, the site header cleared. */
+const toPhotos = () => {
+  const head = document.querySelector('[data-testid="gallery-issue-header"]');
+  if (!head) return;
+  window.scrollTo({ top: head.getBoundingClientRect().bottom + window.scrollY - SITE_HEADER_H, behavior: scrollBehavior() });
+};
 
 /**
  * The top of a gallery's own page (2026-12-17): it opens on the same magazine
@@ -11,8 +20,9 @@ import { SITE_HEADER_H } from './siteHeader';
  *
  * On a computer the cover stands as a print on the left and the page is set
  * beside it: the issue number, the title, its line, how many photographs, and
- * the other issues to turn to. On a phone the cover fills most of the first
- * screen, as on /gallery, with the other issues in a row under it.
+ * every issue, this one marked. On a phone the cover fills most of the first
+ * screen, as on /gallery, with a bouncing arrow down to the photographs and
+ * every issue in a row under it.
  */
 interface Props {
   category: GalleryCategory;
@@ -81,28 +91,61 @@ const Cover = ({ category, count, phone }: { category: GalleryCategory; count: n
         <span>{count ? `${count} photographs` : ''}</span>
       </Flex>
       {phone && (
-        <Box position="absolute" left="8%" right="8%" bottom="22px" textAlign="center" textShadow="0 1px 14px rgba(0,0,0,.45)">
+        <Box position="absolute" left="8%" right="8%" bottom="18px" textAlign="center" textShadow="0 1px 14px rgba(0,0,0,.45)">
           <Text fontFamily="heading" fontStyle="italic" fontSize="1.35rem" lineHeight="1.25">
             {g.line}
           </Text>
-          <Text mt={3} fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="rgba(255,255,255,.85)">
-            Scroll for the photographs
-          </Text>
+          {/* A bouncing arrow, not a line of text, so it reads as "there is more below" at a glance. */}
+          <Box
+            as="button"
+            type="button"
+            onClick={toPhotos}
+            aria-label="Scroll to the photographs"
+            mt={4}
+            mx="auto"
+            w="46px"
+            h="46px"
+            borderRadius="full"
+            border="1px solid rgba(230,207,159,.85)"
+            bg="rgba(28,25,22,.35)"
+            color="#e6cf9f"
+            display="grid"
+            placeItems="center"
+            sx={{
+              WebkitTapHighlightColor: 'transparent',
+              animation: 'giBounce 1.6s cubic-bezier(.45,0,.55,1) infinite',
+              '@keyframes giBounce': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(8px)' } },
+              '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+            }}
+          >
+            <svg width="16" height="18" viewBox="0 0 16 18" fill="none" aria-hidden="true">
+              <path d="M8 1v15M2 10l6 6 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Box>
         </Box>
       )}
     </Box>
   );
 };
 
-/** The other issues, numbered, one tap away. */
-const OtherIssues = ({ category, phone }: { category: GalleryCategory; phone: boolean }) => {
-  const others = GALLERIES.filter((g) => g.key !== category && !GALLERY_COMING_SOON.includes(g.key) && coverOf(g.key));
+/** Every open issue, numbered, with the one you are in marked; the rest are one tap away. */
+const Collection = ({ category, phone }: { category: GalleryCategory; phone: boolean }) => {
+  const issues = GALLERIES.filter((g) => !GALLERY_COMING_SOON.includes(g.key) && coverOf(g.key));
+  const row = useRef<HTMLDivElement>(null);
+  const here = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls sideways: start it with this issue in view, without moving the page.
+  useEffect(() => {
+    const r = row.current;
+    const h = here.current;
+    if (phone && r && h) r.scrollLeft = Math.max(0, h.offsetLeft - r.offsetLeft - 16);
+  }, [category, phone]);
   return (
-    <Box as="nav" aria-label="Other galleries">
+    <Box as="nav" aria-label="Galleries">
       <Text fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="brand.accentText" mb={phone ? 3 : 4}>
-        Also in the collection
+        The collection
       </Text>
       <Flex
+        ref={row}
         gap={phone ? 2 : 0}
         direction={phone ? 'row' : 'column'}
         overflowX={phone ? 'auto' : 'visible'}
@@ -110,32 +153,66 @@ const OtherIssues = ({ category, phone }: { category: GalleryCategory; phone: bo
         px={phone ? 4 : 0}
         sx={phone ? { scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } } : undefined}
       >
-        {others.map((g) => (
-          <Flex
-            key={g.key}
-            as={Link}
-            to={`/gallery/${g.key}`}
-            align="baseline"
-            gap={3}
-            flexShrink={0}
-            py={phone ? 2 : 2.5}
-            px={phone ? 4 : 0}
-            borderRadius={phone ? 'full' : 0}
-            border={phone ? '1px solid' : 'none'}
-            borderBottom="1px solid"
-            borderColor={phone ? '#d9cfbe' : '#e4dccd'}
-            color="gray.700"
-            transition="color 0.25s, padding 0.25s"
-            _hover={{ color: 'brand.accentText', pl: phone ? 4 : 2, textDecoration: 'none' }}
-          >
-            <Text as="span" fontFamily="heading" fontSize={phone ? '0.95rem' : '1.05rem'} color="brand.accentText" sx={{ fontVariantNumeric: 'lining-nums' }}>
-              {issueNo(g.key)}
-            </Text>
-            <Text as="span" fontFamily="heading" fontSize={phone ? '1.05rem' : '1.35rem'} whiteSpace="nowrap">
-              {g.title}
-            </Text>
-          </Flex>
-        ))}
+        {issues.map((g) => {
+          const on = g.key === category;
+          const label = (
+            <>
+              <Text
+                as="span"
+                fontFamily="heading"
+                fontSize={phone ? '0.95rem' : '1.05rem'}
+                color={on ? (phone ? '#e6cf9f' : 'brand.accentText') : 'brand.accentText'}
+                sx={{ fontVariantNumeric: 'lining-nums' }}
+              >
+                {issueNo(g.key)}
+              </Text>
+              <Text as="span" fontFamily="heading" fontSize={phone ? '1.05rem' : '1.35rem'} whiteSpace="nowrap">
+                {g.title}
+              </Text>
+              {on && !phone && (
+                <Text as="span" ml="auto" fontSize="10px" letterSpacing="0.24em" textTransform="uppercase" color="brand.accentText">
+                  You are here
+                </Text>
+              )}
+            </>
+          );
+          const look = {
+            align: 'baseline',
+            gap: 3,
+            flexShrink: 0,
+            py: phone ? 2 : 2.5,
+            px: phone ? 4 : 0,
+            borderRadius: phone ? 'full' : 0,
+            border: phone ? '1px solid' : 'none',
+            borderBottom: '1px solid',
+          } as const;
+          return on ? (
+            <Flex
+              key={g.key}
+              ref={here}
+              aria-current="page"
+              {...look}
+              borderColor={phone ? '#1c1916' : 'brand.accent'}
+              bg={phone ? '#1c1916' : 'transparent'}
+              color={phone ? '#f4ede1' : 'gray.800'}
+            >
+              {label}
+            </Flex>
+          ) : (
+            <Flex
+              key={g.key}
+              as={Link}
+              to={`/gallery/${g.key}`}
+              {...look}
+              borderColor={phone ? '#d9cfbe' : '#e4dccd'}
+              color="gray.700"
+              transition="color 0.25s, padding 0.25s"
+              _hover={{ color: 'brand.accentText', pl: phone ? 4 : 2, textDecoration: 'none' }}
+            >
+              {label}
+            </Flex>
+          );
+        })}
       </Flex>
     </Box>
   );
@@ -155,7 +232,7 @@ export default function GalleryIssueHeader({ category, count, back }: Props) {
           {g.title}
         </Text>
         <Box px={4} pt={5} pb={2}>
-          <OtherIssues category={category} phone />
+          <Collection category={category} phone />
         </Box>
       </Box>
 
@@ -209,7 +286,7 @@ export default function GalleryIssueHeader({ category, count, back }: Props) {
             {count ? `${count} photographs below` : 'The photographs are below'}
           </Flex>
           <Box mt={12}>
-            <OtherIssues category={category} phone={false} />
+            <Collection category={category} phone={false} />
           </Box>
         </Box>
       </Flex>
