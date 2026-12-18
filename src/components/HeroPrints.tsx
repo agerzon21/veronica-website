@@ -94,22 +94,26 @@ function arrange(space: PrintSpace): Print[] {
 }
 
 /**
- * A phone: a collage, every print whole on the screen (Alex, 2026-12-17: they
- * were "only on the sides", half of each one past the edge, and few enough to
- * look arranged). The prints overlap each other the way prints pile up on a
- * table, but NOTHING overlaps the name, the camera or Book a Session, with
- * room to breathe around each (his second look: "too congested"). The scroll
- * cue may sit over them. More of them below the camera than above it, where
- * the name already fills the screen.
+ * A phone: a loose pile of prints around the camera, every one whole on the
+ * screen (Alex, 2026-12-17: they were "only on the sides", half of each past
+ * the edge). NOTHING covers the name, the camera, Book a Session or the
+ * "Scroll to continue" pill, with room to breathe around each (his second
+ * look: "too congested").
  *
- * Each print asks for a place and a size; one that would touch the words, the
- * camera or the button shrinks until it fits, and is left out if it cannot.
+ * Scattered, not set out (2026-12-18: two columns and a row under the camera
+ * read as "an exact U shape", and the last few were bunched at the bottom).
+ * So no slots: the prints are dropped one at a time, each at the best of a
+ * few hundred tries, where past a little air the spot is left to chance, so
+ * they land at uneven spacing, sizes and angles, and now and then two lie a
+ * little over each other the way prints do on a table. Fewer than the room
+ * would hold, so they do not close into a frame. The tries come from
+ * `noise`, so every visit, and the prerender, gets the same pile.
  */
 interface Rect { l: number; t: number; r: number; b: number }
 
 function phone({ vw, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH }: PrintSpace): Print[] {
   const out: Print[] = [];
-  const s = Math.min(1.2, vw / 390);
+  const s = Math.min(1.15, vw / 390);
   const half = vw / 2;
   /** Breathing room kept clear around the words, the camera and the button. */
   const AIR = 16;
@@ -128,64 +132,84 @@ function phone({ vw, centreY, cameraW, cameraH, headerTop, buttonTop, visibleH }
     { l: -camX, t: camTop, r: camX, b: camBottom },
     { l: -130, t: buttonTop, r: 130, b: buttonEnd },
   ].map((k) => ({ l: k.l - AIR, t: k.t - AIR, r: k.r + AIR, b: k.b + AIR }));
+  // "Scroll to continue" (ScrollCue): about 222 by 44, its foot 24px above the
+  // bottom of the screen. Only there when the button is on the first screen.
+  if (buttonEnd < visibleH) keepOut.push({ l: -122, t: visibleH - 24 - 44 - 10, r: 122, b: visibleH - 14 });
+
+  // Where a print may go: from beside the title down to the foot of the screen.
+  const top = headerTop + 44;
+  const bottom = visibleH - 8;
+  // How many: about as many as the room takes at a comfortable spread.
+  // Fewer than the room would take: a ring of evenly spaced stamps reads as
+  // a frame; a few at uneven gaps reads as prints put down by hand.
+  const target = Math.round(Math.min(13, Math.max(9, 9 + (visibleH - 667) / 90)));
 
   const used = new Set<number>();
-  /**
-   * A print centred near (x, y), kept inside the band [top, bottom] it belongs
-   * to. `wide` takes the next landscape photograph, for the short gaps where a
-   * tall one would have to shrink to a stamp.
-   */
-  const place = (x: number, y: number, width: number, layer: number, top: number, bottom: number, wide = false) => {
-    let photo = -1;
-    for (let i = 0; i < photos.length && photo < 0; i++)
-      if (!used.has(i) && (!wide || photos[i].ratio > 1.2)) photo = i;
-    if (photo < 0) return;
-    const n = out.length;
-    const ratio = photos[photo].ratio;
-    const tilt = (noise(n + 50) - 0.5) * (wide ? 9 : 14);
-    const t = (Math.abs(tilt) * Math.PI) / 180;
-    for (let w = width * s; w >= width * s * 0.55; w *= 0.93) {
-      const h = (w - 6) / ratio + 6;
-      // Half the tilted print's footprint, plus room for its sway.
-      const bw = (w * Math.cos(t) + h * Math.sin(t)) / 2 + 7;
-      const bh = (h * Math.cos(t) + w * Math.sin(t)) / 2 + 7;
-      if (bottom - top < bh * 2) continue;
-      const px = Math.max(-(half - bw), Math.min(half - bw, x));
-      const py = Math.max(top + bh, Math.min(bottom - bh, y));
-      const box = { l: px - bw, t: py - bh, r: px + bw, b: py + bh };
-      if (keepOut.some((k) => box.l < k.r && box.r > k.l && box.t < k.b && box.b > k.t)) continue;
-      used.add(photo);
-      out.push({ photo, x: px, y: py, w, layer, tilt, beat: noise(n + 90) });
-      return;
-    }
+  const pick = (wide: boolean) => {
+    for (let i = 0; i < photos.length; i++) if (!used.has(i) && (photos[i].ratio > 1.2) === wide) return i;
+    for (let i = 0; i < photos.length; i++) if (!used.has(i)) return i;
+    return -1;
   };
 
-  const titleEnd = headerTop + 128 + AIR;
-  const edge = visibleH - 6;
-  const side = (half + camX + AIR) / 2;
-  // Down both sides of the camera, overlapping each other, from just under the title.
-  const colTop = titleEnd;
-  const colEnd = buttonTop - AIR;
-  const col = (f: number) => colTop + (colEnd - colTop) * f;
-  place(-side, col(0.1), 84, 1, colTop, colEnd);
-  place(side, col(0.16), 82, 2, colTop, colEnd);
-  place(-side + 3, col(0.38), 88, 2, colTop, colEnd);
-  place(side - 2, col(0.46), 86, 0, colTop, colEnd);
-  place(-side - 2, col(0.66), 84, 0, colTop, colEnd);
-  place(side + 2, col(0.74), 84, 1, colTop, colEnd);
-  place(-side + 1, col(0.92), 80, 1, colTop, colEnd);
-  place(side, col(0.97), 78, 2, colTop, colEnd);
-  // Between the camera and the button: short, so wide photographs.
-  const gapTop = camBottom + AIR;
-  place(-half * 0.28, (gapTop + colEnd) / 2, 84, 1, gapTop, colEnd, true);
-  place(half * 0.24, (gapTop + colEnd) / 2 + 3, 80, 2, gapTop, colEnd, true);
-  // Under the button, across the screen and round the scroll cue.
-  const lowTop = buttonEnd + 12;
-  place(-half * 0.64, edge, 100, 1, lowTop, edge, true);
-  place(-half * 0.2, edge, 96, 0, lowTop, edge, true);
-  place(half * 0.24, edge, 98, 2, lowTop, edge, true);
-  place(half * 0.66, edge, 96, 1, lowTop, edge, true);
-  return out;
+  // Each print takes the best of a few hundred tries, most of which land on
+  // the camera or the words and are thrown away; that is cheap. A try picks
+  // its own size, so a print is as large as its spot allows: small in the
+  // narrow strips beside the camera, larger where there is room.
+  for (let n = 0, misses = 0; out.length < target && misses < 6; n++) {
+    let best: (Print & { bw: number; bh: number; score: number }) | null = null;
+    for (let tries = 0; tries < 600; tries++) {
+      const seed = n * 97 + tries * 7;
+      const wide = noise(seed + 3) < 0.36;
+      const photo = pick(wide);
+      if (photo < 0) break;
+      const ratio = photos[photo].ratio;
+      // A wide print reads larger at the same width: a little narrower.
+      // After a print finds no spot, the next tries smaller and may lie
+      // further over its neighbours: a short screen still gets a small pile.
+      const w = s * (ratio > 1.2 ? 1.06 : 0.86) * (50 + noise(seed + 4) * 76) * (1 - misses * 0.07);
+      const h = (w - 6) / ratio + 6;
+      const tilt = (noise(seed + 5) - 0.5) * 18;
+      const a = (Math.abs(tilt) * Math.PI) / 180;
+      // Half the tilted print's footprint, plus room for its sway (it bobs
+      // up and down, and turns a degree).
+      const bw = (w * Math.cos(a) + h * Math.sin(a)) / 2 + 3;
+      const bh = (h * Math.cos(a) + w * Math.sin(a)) / 2 + 8;
+      const x = -half + bw + noise(seed + 1) * Math.max(0, vw - bw * 2);
+      const y = top + bh + noise(seed + 2) * Math.max(0, bottom - top - bh * 2);
+      const box = { l: x - bw, t: y - bh, r: x + bw, b: y + bh };
+      if (keepOut.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) continue;
+      // How far it lands from the prints already down, edge to edge. A little
+      // overlap is allowed, as prints overlap on a table; a lot is not.
+      let gap = 140;
+      let crowd = false;
+      let touching = 0;
+      for (const p of out as (Print & { bw: number; bh: number })[]) {
+        const ox = bw + p.bw - Math.abs(x - p.x);
+        const oy = bh + p.bh - Math.abs(y - p.y);
+        gap = Math.min(gap, -Math.min(ox, oy));
+        if (ox > 0 && oy > 0) {
+          if (ox * oy > (0.2 + misses * 0.06) * Math.min(bw * bh, p.bw * p.bh) * 4) crowd = true;
+          touching++;
+        }
+      }
+      if (crowd) continue;
+      // Past a little air, any spot is as good as another: chosen by chance,
+      // so they do not settle into an evenly spaced ring along the edges.
+      // Larger where it fits, and now and then laid a little over one other
+      // print, so some lie in twos like a small pile.
+      const score = Math.min(gap, 10 * s) + w * 0.45 + (touching === 1 ? 14 : 0) + noise(seed + 6) * 40;
+      if (!best || score > best.score)
+        best = { photo, x, y, w, tilt, layer: Math.floor(noise(seed + 8) * 3), beat: noise(seed + 9), bw, bh, score };
+    }
+    if (!best) {
+      misses++;
+      continue;
+    }
+    misses = 0;
+    used.add(best.photo);
+    out.push(best);
+  }
+  return out.map(({ photo, x, y, w, tilt, layer, beat }) => ({ photo, x, y, w, tilt, layer, beat }));
 }
 
 interface HeroPrintsProps {
