@@ -24,6 +24,7 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from './_db.js';
 import { sendEmail, escapeHtml } from './_auto-reply.js';
+import { notifyNeedsAttention } from './_push.js';
 
 const ALERT_TO = process.env.ALEX_EMAIL ?? 'agerzon21@gmail.com';
 const STATE_KEY = 'payment_issues';
@@ -157,6 +158,8 @@ export async function reportPaymentIssue(issue: PaymentIssue): Promise<boolean> 
   } catch (err) {
     console.error('[payment-alerts] could not email the issue:', err, issue);
   }
+  // And on Alex's admin app, without the details (they name amounts).
+  await notifyNeedsAttention(issue.source === 'contract' ? 'contract' : 'payment');
   return isNew;
 }
 

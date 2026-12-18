@@ -20,6 +20,7 @@
 import { getDb } from './_db.js';
 import { recordPayment } from './_payments.js';
 import { reportPaymentIssue } from './_payment-alerts.js';
+import { notifyPaymentReceived } from './_push.js';
 import type { StripeCheckoutSession } from './_stripe.js';
 
 /**
@@ -156,6 +157,10 @@ export async function recordPaidCheckoutSession(
     feeAmount: null,
     creditedAmount,
   });
+
+  // Only the road that recorded it notifies: the webhook and the client's
+  // return race, and the second one finds the payment already there.
+  if (result.inserted) await notifyPaymentReceived(portalId, kind);
 
   return {
     status: result.inserted ? 'recorded' : 'already',

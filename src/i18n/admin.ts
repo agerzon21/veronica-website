@@ -197,6 +197,89 @@ const dict = {
     findNone: { en: (q: string) => `Nothing called "${q}"`, ru: (q: string) => `Ничего не найдено по «${q}»` },
     findHint: { en: 'Arrows to move, Enter to open, Esc to close', ru: 'Стрелки: выбрать, Enter: открыть, Esc: закрыть' },
     findNew: { en: 'New client', ru: 'Новый клиент' },
+    notifications: { en: 'Notifications', ru: 'Уведомления' },
+  },
+
+  /** Notifications on the admin app (2026-12-18): the page in Setup and the card on Today. */
+  notifications: {
+    sub: { en: 'What this device tells you about, even when the app is closed.', ru: 'О чём это устройство сообщает, даже когда приложение закрыто.' },
+    loading: { en: 'Checking this device...', ru: 'Проверяю устройство...' },
+    // Not possible here.
+    installTitle: { en: 'First, add the admin to your Home Screen', ru: 'Сначала добавь админку на экран «Домой»' },
+    installIntro: { en: 'On an iPhone, notifications only work in the app on the Home Screen, not in Safari.', ru: 'На iPhone уведомления работают только в приложении на экране «Домой», не в Safari.' },
+    installSteps: {
+      en: ['In Safari, tap the Share button (the square with the arrow).', 'Scroll down and tap Add to Home Screen, then Add.', 'Open Vero Admin from the Home Screen and sign in.', 'Come back here: More, then Notifications.'],
+      ru: ['В Safari нажми «Поделиться» (квадрат со стрелкой).', 'Пролистай вниз и выбери «На экран „Домой“», потом «Добавить».', 'Открой Vero Admin с экрана «Домой» и войди.', 'Вернись сюда: «Ещё», потом «Уведомления».'],
+    },
+    installIos: { en: 'Needs iOS 16.4 or newer.', ru: 'Нужна iOS 16.4 или новее.' },
+    unsupportedTitle: { en: 'This browser cannot show notifications', ru: 'Этот браузер не умеет показывать уведомления' },
+    unsupportedBody: {
+      en: 'On an iPhone, update to iOS 16.4 or newer and use the admin from the Home Screen. On a computer, Chrome, Edge, Firefox and Safari all work.',
+      ru: 'На iPhone обнови iOS до 16.4 или новее и открывай админку с экрана «Домой». На компьютере подойдут Chrome, Edge, Firefox и Safari.',
+    },
+    notConfigured: {
+      en: 'Notifications are not switched on on the server yet (the VAPID keys are missing). Nothing to do on this device until they are.',
+      ru: 'На сервере уведомления ещё не включены (нет ключей VAPID). На этом устройстве пока ничего делать не нужно.',
+    },
+    // Not asked yet.
+    offTitle: { en: 'Notifications are off on this device', ru: 'На этом устройстве уведомления выключены' },
+    offBody: {
+      en: 'Turn them on to hear about new messages, enquiries, signed contracts and payments as they happen.',
+      ru: 'Включи, чтобы сразу узнавать о новых сообщениях, заявках, подписанных договорах и оплатах.',
+    },
+    turnOn: { en: 'Turn on notifications', ru: 'Включить уведомления' },
+    turningOn: { en: 'Turning on...', ru: 'Включаю...' },
+    dismissed: { en: 'Nothing changed. Tap the button again and choose Allow.', ru: 'Ничего не изменилось. Нажми кнопку ещё раз и выбери «Разрешить».' },
+    // Denied.
+    deniedTitle: { en: 'Notifications are blocked for this app', ru: 'Уведомления для этого приложения запрещены' },
+    deniedIos: {
+      en: ['Open the Settings app on the iPhone.', 'Tap Notifications, then Vero Admin.', 'Turn on Allow Notifications.', 'Come back here and tap Check again.'],
+      ru: ['Открой «Настройки» на iPhone.', 'Нажми «Уведомления», потом Vero Admin.', 'Включи «Допуск уведомлений».', 'Вернись сюда и нажми «Проверить снова».'],
+    },
+    deniedDesktop: {
+      en: 'Click the icon left of the address bar, set Notifications to Allow for vero.photography, then reload this page.',
+      ru: 'Нажми на значок слева от адреса, разреши уведомления для vero.photography и обнови страницу.',
+    },
+    checkAgain: { en: 'Check again', ru: 'Проверить снова' },
+    // On.
+    onTitle: { en: 'This device gets notifications', ru: 'На этом устройстве уведомления включены' },
+    whatTitle: { en: 'Tell me about', ru: 'Сообщать о' },
+    whatNote: { en: 'These apply to every device you have turned on.', ru: 'Эти настройки действуют на всех твоих устройствах.' },
+    categories: {
+      messages: { en: 'New messages', ru: 'Новые сообщения' },
+      leads: { en: 'New enquiries', ru: 'Новые заявки' },
+      bookings: { en: 'A client asks for another session', ru: 'Клиент просит ещё одну съёмку' },
+      contracts: { en: 'Contracts signed', ru: 'Подписанные договоры' },
+      payments: { en: 'Payments received', ru: 'Полученные оплаты' },
+      attention: { en: 'Problems that need you', ru: 'Проблемы, которые требуют внимания' },
+    },
+    categoryHints: {
+      messages: { en: 'Email, Instagram and WhatsApp. Not promotions or likely scams.', ru: 'Почта, Instagram и WhatsApp. Без рекламы и подозрительных.' },
+      leads: { en: 'Someone filled in the contact form.', ru: 'Кто-то заполнил форму на сайте.' },
+      bookings: { en: 'From the client portal.', ru: 'Из портала клиента.' },
+      contracts: { en: 'The moment a client signs.', ru: 'Как только клиент подписал.' },
+      payments: { en: 'Card payments. The amount is never shown on the lock screen.', ru: 'Оплаты картой. Сумма на экране блокировки не показывается.' },
+      attention: { en: 'A payment or contract that could not be recorded.', ru: 'Оплата или договор, которые не удалось записать.' },
+    },
+    quiet: { en: 'Quiet at night', ru: 'Тихо ночью' },
+    quietHint: { en: 'Nothing between 10 pm and 7 am (Eastern time).', ru: 'Ничего с 22:00 до 7:00 (по восточному времени).' },
+    saved: { en: 'Saved', ru: 'Сохранено' },
+    sendTest: { en: 'Send a test', ru: 'Отправить тест' },
+    testSent: { en: 'Sent. It should appear in a few seconds.', ru: 'Отправлено. Появится через несколько секунд.' },
+    testNone: { en: 'This device is no longer subscribed. Turn notifications on again.', ru: 'Это устройство больше не подписано. Включи уведомления заново.' },
+    turnOff: { en: 'Turn off on this device', ru: 'Выключить на этом устройстве' },
+    otherDevices: {
+      en: (n: number) => (n === 1 ? 'Also on 1 other device.' : `Also on ${n} other devices.`),
+      ru: (n: number) => `Ещё ${ruPlural(n, 'устройство', 'устройства', 'устройств')}: ${n}.`,
+    },
+    failed: { en: 'That did not work. Try again in a moment.', ru: 'Не получилось. Попробуй ещё раз чуть позже.' },
+    // The card on Today.
+    cardTitle: { en: 'Get notified on this phone', ru: 'Уведомления на этом телефоне' },
+    cardBody: {
+      en: 'New messages, enquiries, signed contracts and payments, the moment they arrive.',
+      ru: 'Новые сообщения, заявки, договоры и оплаты, сразу как появятся.',
+    },
+    cardLater: { en: 'Not now', ru: 'Не сейчас' },
   },
 
   /** The page the admin opens on (2026-12-17). */

@@ -28,6 +28,7 @@ export const LineDrone = line('M8 8h4l1 2-1 2H8l-1-2 1-2ZM8 8 5.200 5.600M12 8l2
 export const LinePlug = line('M7 2.200v4M13 2.200v4M4.600 6.200h10.800v2.600a5.400 5.400 0 0 1-10.800 0V6.200ZM10 14.200v3.600', 'LinePlug');
 export const LineClock = line('M10 17.800a7.800 7.800 0 1 0 0-15.600 7.800 7.800 0 0 0 0 15.600ZM10 5.600V10l3 1.800', 'LineClock');
 export const LineKey = line('M6.800 17.200a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM9.800 10.400l7.200-7.200M14 6.200l2.400 2.400M11.900 8.300l1.500 1.500', 'LineKey');
+export const LineBell = line('M5 8.200a5 5 0 0 1 10 0c0 4.400 1.800 5.800 1.800 5.800H3.200S5 12.600 5 8.200ZM8.300 16.600a1.900 1.900 0 0 0 3.400 0', 'LineBell');
 export const LineGlobe = line('M10 17.800a7.800 7.800 0 1 0 0-15.600 7.800 7.800 0 0 0 0 15.600ZM2.400 10h15.200M10 2.200c2 2.200 3 4.800 3 7.800s-1 5.600-3 7.800c-2-2.200-3-4.800-3-7.800s1-5.600 3-7.800Z', 'LineGlobe');
 export const LineSignOut = line('M8 3H4.200A1.200 1.200 0 0 0 3 4.200v11.600A1.200 1.200 0 0 0 4.200 17H8M13 6.200 16.800 10 13 13.800M16.600 10H7.600', 'LineSignOut');
 export const LineMore = line('M3 5.200h14M3 10h14M3 14.800h14', 'LineMore');

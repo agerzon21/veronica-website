@@ -49,6 +49,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import getRawBody from 'raw-body';
 import { Resend } from 'resend';
 import { waitUntil } from '@vercel/functions';
+import { notifyInboundMessage } from '../_push.js';
 import { getDb } from '../_db.js';
 import { processInboundMessage } from '../_ai-reply.js';
 import { splitQuotedEmail, looksLikeSameMessage, type QuotedMessage } from '../_email-quotes.js';
@@ -246,6 +247,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // review is not a customer writing in, and drafting a reply to it
     // would be nonsense.
     const isReviewMail = isReviewNotification(email.fromAddress, email.subject);
+    // A notification on the admin app, after the ack like the AI work.
+    // notifyInboundMessage skips promotional and suspicious threads itself.
+    if (!isReviewMail) waitUntil(notifyInboundMessage(inserted[0].id));
     if (!isReviewMail) {
       const conversationIdForAi = conversationId;
       const storedId = inserted[0].id;

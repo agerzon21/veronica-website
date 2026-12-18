@@ -32,6 +32,7 @@ import { createHmac } from 'node:crypto';
 import { put } from '@vercel/blob';
 import { getDb } from '../_db.js';
 import { sendEmail, FROM_ADDRESS } from '../_auto-reply.js';
+import { notifyContractSigned } from '../_push.js';
 import { renderContractPdf, type AuditRecord } from '../_contract-pdf.js';
 import { contractFingerprint } from '../_contract-fingerprint.js';
 import { reportPaymentIssue } from '../_payment-alerts.js';
@@ -331,6 +332,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
     console.log('[sign-contract] DB updated, signing complete');
+    // A notification on the admin app (capped, never throws: api/_push.ts).
+    await notifyContractSigned(portal.id, portal.client_display_name || portal.partner_1_first_name);
 
     return res.status(200).json({
       success: true,

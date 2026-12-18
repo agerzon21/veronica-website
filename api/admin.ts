@@ -92,6 +92,14 @@ import analyticsHandler from './admin/_analytics.js';
 import rebuildHandler from './admin/_rebuild.js';
 import rebuildStatusHandler from './admin/_rebuild-status.js';
 import travelLinkHandler from './admin/_travel-link.js';
+import {
+  publicKeyHandler as pushPublicKeyHandler,
+  subscribeHandler as pushSubscribeHandler,
+  unsubscribeHandler as pushUnsubscribeHandler,
+  prefsGetHandler as pushPrefsGetHandler,
+  prefsSetHandler as pushPrefsSetHandler,
+  testHandler as pushTestHandler,
+} from './admin/_push.js';
 
 const HANDLERS: Record<
   string,
@@ -183,6 +191,13 @@ const HANDLERS: Record<
   // because the origin it reads is a home address that must never leave the
   // server except in the link itself. See admin/_travel-link.ts.
   'travel-link': travelLinkHandler,
+  // Notifications on the admin app (Web Push). See api/_push.ts.
+  'push-public-key': pushPublicKeyHandler,
+  'push-subscribe': pushSubscribeHandler,
+  'push-unsubscribe': pushUnsubscribeHandler,
+  'push-prefs-get': pushPrefsGetHandler,
+  'push-prefs-set': pushPrefsSetHandler,
+  'push-test': pushTestHandler,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

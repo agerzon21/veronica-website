@@ -1,6 +1,6 @@
 import {
   LineAnalytics, LineAssistant, LineCalendar, LineClients, LineClock, LineDrone, LineGallery, LineJournal,
-  LineKey, LineLeads, LineMessages, LinePlug, LineReviews, LineTax, LineToday, LineWeddings,
+  LineBell, LineKey, LineLeads, LineMessages, LinePlug, LineReviews, LineTax, LineToday, LineWeddings,
 } from '../icons/adminLine';
 
 /** Every page of the admin, and where each one sits in the menus. */
@@ -8,7 +8,7 @@ export type DashTab =
   | 'today' | 'messages' | 'clients' | 'calendar' | 'assistant'
   | 'gallery' | 'journal' | 'reviews' | 'weddings'
   | 'analytics' | 'leads' | 'tax'
-  | 'drone' | 'integrations' | 'crons' | 'users';
+  | 'drone' | 'integrations' | 'crons' | 'users' | 'notifications';
 
 export interface TabDef {
   id: DashTab;
@@ -44,6 +44,8 @@ export const BUSINESS_TABS: TabDef[] = [
 ];
 
 export const SETUP_TABS: TabDef[] = [
+  // Both levels: each person turns notifications on for their own devices.
+  { id: 'notifications', icon: LineBell },
   { id: 'drone', icon: LineDrone },
   { id: 'integrations', icon: LinePlug, superOnly: true },
   { id: 'crons', icon: LineClock, superOnly: true },

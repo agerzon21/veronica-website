@@ -22,6 +22,7 @@ import { getDb } from '../_db.js';
 import { requestedSession } from './_account.js';
 import { sendLeadNotification, type ContactPayload } from '../_auto-reply.js';
 import { recordContactSubmission } from '../_inbox-record.js';
+import { notifyNewEnquiry } from '../_push.js';
 
 const WRONG_AUTH_DELAY_MS = 750;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -141,6 +142,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (err) {
       console.error('[portal/book-session] lead notification failed (the request is in Messages):', err);
     }
+
+    // And on the admin app (capped, never throws: api/_push.ts).
+    await notifyNewEnquiry('bookings', { name, shootType: kind, date: when, message: note }, recorded.conversationId);
 
     return res.status(200).json({ success: true });
   } catch (err) {

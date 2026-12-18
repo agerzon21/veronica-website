@@ -28,13 +28,15 @@ interface Props {
   onOpenClients: (filter: ClientFilter) => void;
   onFollowUp: (portalId: string, prompt: string) => Promise<void> | void;
   onNewClient: () => void;
+  /** A card under the hero when there is something to offer once (the notifications prompt). */
+  notice?: React.ReactNode;
 }
 
 const ICONS: Record<ActionReason, React.ElementType> = { deposit: LineMoney, balance: LineMoney, unsigned: LinePen, deliver: LinePhotos };
 /** Rows before "Show more": a long list is a wall, not a plan. */
 const FIRST_ROWS = 6;
 
-const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenMessages, onOpenCalendar, onOpenClients, onFollowUp, onNewClient }: Props) => {
+const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenMessages, onOpenCalendar, onOpenClients, onFollowUp, onNewClient, notice }: Props) => {
   const { t, lang } = useAdminLang();
   const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
   const now = new Date();
@@ -69,6 +71,8 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
           </>
         }
       />
+
+      {notice}
 
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1.65fr) minmax(0, 1fr)' }} gap={{ base: 4, md: 5 }} alignItems="start">
         <Flex direction="column" gap={{ base: 4, md: 5 }} minW={0}>

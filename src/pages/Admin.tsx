@@ -47,6 +47,9 @@ import AdminDroneLicense from '../components/AdminDroneLicense';
 import AdminTax from '../components/AdminTax';
 import AdminAnalytics from '../components/AdminAnalytics';
 import AdminUsers from '../components/AdminUsers';
+import AdminNotifications, { AdminPushPrompt } from '../components/AdminNotifications';
+import { refreshWorker, setBadge } from '../utils/adminPush';
+import { MAIN_TABS, WEBSITE_TABS, BUSINESS_TABS, SETUP_TABS } from '../components/adminTabs';
 import { AdminI18nProvider, useAdminLang, readAdminLang, adminDict } from '../i18n/admin';
 
 /** The pages that show bookings, and so fetch them again when they open. */
@@ -619,6 +622,61 @@ const Admin = () => {
   const unread = threads?.filter((c) => c.unread_count > 0 && !c.is_promotional) ?? null;
 
   /**
+   * Notifications on the admin app (2026-12-18). A tap on one lands here with
+   * where it points: /admin?conversation=, ?client= or ?tab=. Cold, that is
+   * the address the app opened at (?client= is read where the view starts);
+   * warm, public/admin-sw.js posts it to the open window instead of
+   * reloading, so nothing half typed is lost, and it goes through the same
+   * unsaved-work guard as a tab tap.
+   */
+  const [launchSearch] = useState(() => (typeof window === 'undefined' ? '' : window.location.search));
+  const openPushTarget = useCallback(
+    (url: string) => {
+      let q: URLSearchParams;
+      try {
+        q = new URL(url, window.location.origin).searchParams;
+      } catch {
+        return;
+      }
+      const conversation = q.get('conversation');
+      const client = q.get('client');
+      const tab = q.get('tab') as DashTab | null;
+      if (conversation) {
+        requestNav(() => {
+          setOpenConversation(conversation);
+          setDashTab('messages');
+          setView({ kind: 'dashboard' });
+        });
+      } else if (client) {
+        requestNav(() => setView({ kind: 'detail', id: client }));
+      } else if (tab && [...MAIN_TABS, ...WEBSITE_TABS, ...BUSINESS_TABS, ...SETUP_TABS].some((d) => d.id === tab)) {
+        navigateToTab(tab);
+      }
+    },
+    [requestNav, navigateToTab],
+  );
+  const launchHandled = useRef(false);
+  useEffect(() => {
+    if (!signedIn || launchHandled.current) return;
+    launchHandled.current = true;
+    if (/[?&](conversation|tab)=/.test(launchSearch)) openPushTarget(launchSearch);
+    refreshWorker();
+  }, [signedIn, launchSearch, openPushTarget]);
+  useEffect(() => {
+    if (!signedIn || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'admin-push-open' && typeof e.data.url === 'string') openPushTarget(e.data.url);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [signedIn, openPushTarget]);
+  // The number on the app icon follows the number on Messages.
+  const unreadCount = unread?.length ?? null;
+  useEffect(() => {
+    if (unreadCount !== null) setBadge(unreadCount);
+  }, [unreadCount]);
+
+  /**
    * The open client, in the URL.
    *
    * The panel held its screen in React state and never touched history, so a
@@ -734,6 +792,7 @@ const Admin = () => {
                   }}
                   onFollowUp={startFollowUp}
                   onNewClient={() => setView({ kind: 'mode-chooser' })}
+                  notice={<AdminPushPrompt adminPassword={password} onOpenSettings={() => setDashTab('notifications')} />}
                 />
               )}
               {dashTab === 'calendar' && (
@@ -810,6 +869,7 @@ const Admin = () => {
                 <AdminUsers adminPassword={password} adminLevel={adminLevel} />
               )}
               {/* Both levels: it is Vero's checklist, and Alex helps with it. */}
+              {dashTab === 'notifications' && <AdminNotifications adminPassword={password} adminLevel={adminLevel} />}
               {dashTab === 'drone' && <AdminDroneLicense adminPassword={password} />}
               {dashTab === 'tax' && adminLevel === 'super' && <AdminTax adminPassword={password} />}
               {/* Both levels: the numbers are Vero's as much as Alex's. */}

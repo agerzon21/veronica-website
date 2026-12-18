@@ -51,6 +51,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'node:crypto';
 import getRawBody from 'raw-body';
 import { getDb } from '../_db.js';
+import { waitUntil } from '@vercel/functions';
+import { notifyInboundMessage } from '../_push.js';
 // .js extension is load bearing: an extensionless relative import in anything
 // api/ reaches kills the whole admin API at runtime while the build passes.
 import { toE164, toWaId } from '../../src/utils/phoneFromText.js';
@@ -180,6 +182,11 @@ async function receive(req: VercelRequest, res: VercelResponse) {
         `linked=${stats.linked} skipped_no_text=${stats.skippedNoText} ` +
         `statuses=${stats.statuses}`,
     );
+    // A notification on the admin app for each thread that got a message
+    // from a person, after the ack (see api/_push.ts).
+    if (stats.inboundByThread.size > 0) {
+      waitUntil(Promise.all([...stats.inboundByThread.values()].map((id) => notifyInboundMessage(id))).then(() => undefined));
+    }
   } catch (err) {
     console.error('[inbox/whatsapp-webhook] persist failed:', err);
     // 500 makes Meta retry, and the unique constraint on
@@ -196,11 +203,13 @@ interface Stats {
   linked: number;
   skippedNoText: number;
   statuses: number;
+  /** conversation id → its newest inbound message stored by this delivery. */
+  inboundByThread: Map<string, string>;
 }
 
 async function persist(payload: WaPayload): Promise<Stats> {
   const sql = getDb();
-  const stats: Stats = { stored: 0, echoes: 0, linked: 0, skippedNoText: 0, statuses: 0 };
+  const stats: Stats = { stored: 0, echoes: 0, linked: 0, skippedNoText: 0, statuses: 0, inboundByThread: new Map() };
 
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
@@ -330,7 +339,10 @@ async function persist(payload: WaPayload): Promise<Stats> {
 
         if (inserted.length > 0) {
           if (echo) stats.echoes++;
-          else stats.stored++;
+          else {
+            stats.stored++;
+            stats.inboundByThread.set(conversationId, inserted[0].id);
+          }
         }
       }
     }

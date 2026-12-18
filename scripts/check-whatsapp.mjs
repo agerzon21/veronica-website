@@ -71,6 +71,9 @@ try {
   emit('package.json', '{"type":"module"}');
   port('api/inbox/_whatsapp-webhook.ts');
   port('api/_whatsapp-send.ts');
+  // Admin-app notifications. Inert here: without the VAPID_* variables it
+  // never touches the database, so the statement matchers below are unchanged.
+  port('api/_push.ts');
   // The delivery module and everything it imports, so the 422/502 decision is
   // exercised in the file that actually makes it.
   for (const f of ['_reply-delivery', '_subject-strip', '_house-style', '_ig-send',

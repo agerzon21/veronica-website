@@ -69,6 +69,7 @@
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { waitUntil } from '@vercel/functions';
+import { notifyInboundMessage } from '../_push.js';
 import crypto from 'node:crypto';
 import getRawBody from 'raw-body';
 import { getDb } from '../_db.js';
@@ -309,6 +310,13 @@ async function handleMessageEvent(req: VercelRequest, res: VercelResponse) {
   // future edit slips a throw through; a background rejection would
   // otherwise silently vanish.
   if (persistStats.storedMessages.length > 0) {
+    // A notification on the admin app per conversation (the newest message
+    // in it), not per message: Meta batches, and a burst of three lines from
+    // one person is one thing to look at. Same tag, so they would collapse
+    // anyway; this just does not ask Apple three times.
+    const newestPerThread = new Map<string, string>();
+    for (const s of persistStats.storedMessages) newestPerThread.set(s.conversationId, s.messageId);
+    waitUntil(Promise.all([...newestPerThread.values()].map((id) => notifyInboundMessage(id))).then(() => undefined));
     waitUntil(
       (async () => {
         for (const stored of persistStats.storedMessages) {

@@ -10,6 +10,7 @@ import { recordContactSubmission } from './_inbox-record.js';
 import { resolvePackage } from './_packages.js';
 import { processInboundMessage } from './_ai-reply.js';
 import { getDb } from './_db.js';
+import { notifyNewEnquiry } from './_push.js';
 
 /**
  * Best-effort log to contact_submissions.
@@ -122,7 +123,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     autoReplyText: buildAutoReplyText(data),
   });
 
-  // 5. Have the AI draft a real follow-up for Vero.
+  // 5. A notification on the admin app. Capped at two seconds and never
+  //    throws (api/_push.ts), so the visitor is never held on it.
+  await notifyNewEnquiry(
+    'leads',
+    { name: data.name, shootType: data.shoot_type, date: data.date, message: data.message },
+    recorded.conversationId,
+  );
+
+  // 6. Have the AI draft a real follow-up for Vero.
   //
   // The templated auto-reply above is a RECEIPT, "got it, I'll reply
   // within 24 hours". It's the same for everyone and answers nothing. But
