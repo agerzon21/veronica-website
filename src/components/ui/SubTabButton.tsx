@@ -2,12 +2,14 @@ import { Box, HStack, Icon, Text } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
 
 /**
- * One segment of an underline-style segmented control.
+ * One segment of a segmented control: the AI panel's Summary / Reply /
+ * Assistant strip.
  *
- * Lifted out of AdminAssistant, where it already served this exact purpose, so
- * the AI panel's Summary / Reply / Assistant strip is the same control rather
- * than a fourth hand-rolled copy of the pattern. Unchanged: full-width segments
- * and a 48px minimum height on a phone, auto width on desktop.
+ * Restyled 2026-12-17 (Alex: the panel "still looks old and outdated") from a
+ * row of underlined tabs to the admin's darkroom look: segments sit in a warm
+ * track (SubTabTrack below) and the chosen one is an espresso pill with cream
+ * words and a gold icon, the same treatment as the chosen item in the phone's
+ * bottom bar. Full-width segments; 44px tall on a phone, 38px on a computer.
  */
 export default function SubTabButton({
   active,
@@ -16,8 +18,8 @@ export default function SubTabButton({
   onClick,
   disabled = false,
   badge,
-  fill = false,
   'aria-label': ariaLabel,
+  testId,
 }: {
   active: boolean;
   icon: IconType;
@@ -27,9 +29,8 @@ export default function SubTabButton({
   disabled?: boolean;
   /** Small marker after the label, e.g. that a draft is waiting. */
   badge?: React.ReactNode;
-  /** Fill its slot, for a strip of tabs spread across a card. Off everywhere else. */
-  fill?: boolean;
   'aria-label'?: string;
+  testId?: string;
 }) {
   return (
     <Box
@@ -39,34 +40,56 @@ export default function SubTabButton({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-current={active ? 'true' : undefined}
-      px={{ base: 5, md: 4 }}
-      py={{ base: 3.5, md: 2.5 }}
-      minH={{ base: '48px', md: 'auto' }}
-      flex={{ base: '1', md: 'none' }}
-      w={fill ? '100%' : undefined}
-      mb="-1px"
-      bg="transparent"
+      data-testid={testId}
+      flex="1 1 0"
+      minW={0}
+      px={2}
+      h={{ base: '44px', md: '38px' }}
+      bg={active ? 'admin.ink' : 'transparent'}
+      color={active ? 'admin.cream' : 'gray.600'}
       border="none"
-      borderBottom="2px solid"
-      borderColor={active ? 'brand.chosen' : 'transparent'}
+      borderRadius="full"
+      boxShadow={active ? '0 1px 2px rgba(29, 26, 23, 0.25), 0 6px 14px -8px rgba(29, 26, 23, 0.5)' : 'none'}
       cursor={disabled ? 'default' : 'pointer'}
       opacity={disabled ? 0.45 : 1}
-      transition="all 0.15s"
-      sx={{ WebkitTapHighlightColor: 'transparent' }}
-      _hover={disabled ? undefined : { borderColor: active ? 'brand.chosen' : 'gray.300' }}
-      _active={disabled ? undefined : { bg: 'gray.50' }}
+      transition="background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease"
+      sx={{
+        WebkitTapHighlightColor: 'transparent',
+        '@media (hover: hover)': {
+          '&:hover': active || disabled ? {} : { color: 'gray.800', bg: 'rgba(255, 255, 255, 0.7)' },
+        },
+      }}
+      _focusVisible={{ outline: '2px solid', outlineColor: 'brand.accent', outlineOffset: '2px' }}
     >
-      <HStack spacing={2} justify="center">
-        <Icon as={icon} boxSize={{ base: 3.5, md: 3 }} color={active ? 'brand.accent' : 'gray.500'} />
-        <Text
-          textStyle="tabLabel"
-          color={active ? 'gray.800' : 'gray.500'}
-          noOfLines={1}
-        >
+      <HStack spacing={2} justify="center" minW={0}>
+        {/* Words only on a phone: three icons and three labels in ~310px cut
+            "Summary" to "Summ...". The words are what she reads. */}
+        <Icon as={icon} boxSize={3.5} color={active ? 'admin.gold' : 'gray.500'} flexShrink={0} display={{ base: 'none', md: 'inline-block' }} />
+        <Text textStyle="tabLabel" color="inherit" noOfLines={1} minW={0}>
           {label}
         </Text>
         {badge}
       </HStack>
+    </Box>
+  );
+}
+
+/** The warm track the segments sit in. */
+export function SubTabTrack({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <Box
+      role="group"
+      aria-label={label}
+      display="flex"
+      gap="4px"
+      p="4px"
+      bg="#ece5d8"
+      borderRadius="full"
+      boxShadow="inset 0 1px 2px rgba(29, 26, 23, 0.08)"
+      flex="1"
+      minW={0}
+    >
+      {children}
     </Box>
   );
 }

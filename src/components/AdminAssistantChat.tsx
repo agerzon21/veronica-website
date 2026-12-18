@@ -801,14 +801,14 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
       minH={0}
       maxW="none"
       mx={embedded ? 0 : 'auto'}
-      px={embedded ? 2 : 0}
+      px={0}
       overflow="hidden"
     >
       {/* Header row, desktop shows the hint text; mobile keeps just
           the reset icon so vertical space is preserved. Reset button
           is an icon-only 36×36 button (with tooltip) to save the
           full-line real estate the old label chip was eating. */}
-      <Flex align="center" justify="space-between" mb={embedded ? 2 : 0} px={embedded ? 1 : 4} py={embedded ? 0 : 3} borderBottom={embedded ? 'none' : '1px solid'} borderColor="gray.100" gap={2}>
+      <Flex align="center" justify="space-between" px={embedded ? 3 : 4} py={embedded ? 2.5 : 3} borderBottom="1px solid" borderColor="rgba(29, 26, 23, 0.07)" bg={embedded ? 'transparent' : 'white'} gap={2}>
         {/* Quick actions + the hint share the left side, so on mobile
             where the hint is hidden and this row held nothing but the
             right-aligned reset, the menu costs no extra vertical space.
@@ -837,6 +837,11 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
               variant="outline"
               size="sm"
               borderRadius="full"
+              bg="white"
+              borderColor="gray.200"
+              fontWeight="500"
+              _hover={{ borderColor: 'brand.accent' }}
+              _active={{ bg: 'gray.50' }}
               flexShrink={0}
               leftIcon={<Icon as={FaRegLightbulb} boxSize={3.5} />}
               rightIcon={<Icon as={FaChevronDown} boxSize={2.5} />}
@@ -887,10 +892,9 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
         ref={scrollRef}
         flex={1}
         overflowY="auto"
-        bg="white"
-        border={embedded ? '1px solid' : 'none'}
-        borderColor="gray.200"
-        borderRadius={embedded ? 'sm' : 0}
+        // The thread's own ground (the Messages thread is #faf7f2 too), so the
+        // white and espresso bubbles read as the same conversation there.
+        bg="#faf7f2"
         p={{ base: 4, md: 6 }}
       >
         {loading ? (
@@ -952,8 +956,6 @@ const AdminAssistantChat = ({ adminPassword, embedded = false, conversationId = 
          * Safe-area padding still clears the iOS home indicator when this pane
          * goes edge to edge; the admin container clears the fixed bottom nav.
          */
-        mt={embedded ? { base: 2, md: 3 } : 0}
-        mx={embedded ? -2 : 0}
         px={{ base: 3, md: 4 }}
         pt={{ base: 3, md: 4 }}
         pb={{ base: 'calc(12px + env(safe-area-inset-bottom))', md: 4 }}
@@ -1129,15 +1131,21 @@ function MessageBubble({
   translatingLabel?: string;
 }) {
   const isUser = msg.role === 'user';
+  // The Messages thread's bubbles (2026-12-17): hers in espresso with cream
+  // words, the assistant's on white with a soft shadow, each with a small
+  // tail toward its side.
   return (
     <Flex justify={isUser ? 'flex-end' : 'flex-start'}>
       <Box
         maxW={{ base: '90%', md: '75%' }}
-        bg={isUser ? 'brand.accent' : 'brand.surface'}
-        color={isUser ? 'white' : 'gray.800'}
+        bg={isUser ? '#2a2520' : 'white'}
+        color={isUser ? '#f6efe3' : 'gray.800'}
         border={isUser ? 'none' : '1px solid'}
-        borderColor="rgba(201, 169, 110, 0.3)"
-        borderRadius="sm"
+        borderColor="gray.100"
+        borderRadius="18px"
+        borderBottomLeftRadius={isUser ? '18px' : '6px'}
+        borderBottomRightRadius={isUser ? '6px' : '18px'}
+        boxShadow={isUser ? 'none' : '0 1px 2px rgba(37, 33, 29, 0.05), 0 6px 18px -12px rgba(37, 33, 29, 0.25)'}
         px={{ base: 3.5, md: 4 }}
         py={{ base: 2.5, md: 3 }}
         fontSize="sm"
@@ -1151,9 +1159,9 @@ function MessageBubble({
             mt={2.5}
             pt={2.5}
             borderTop="1px solid"
-            borderColor="rgba(201, 169, 110, 0.35)"
+            borderColor={isUser ? 'rgba(246, 239, 227, 0.2)' : 'rgba(201, 169, 110, 0.35)'}
             fontSize="xs"
-            color="gray.600"
+            color={isUser ? 'rgba(246, 239, 227, 0.75)' : 'gray.600'}
             fontStyle="italic"
           >
             {translation}
@@ -1234,9 +1242,10 @@ function EmptyState({
         w="64px"
         h="64px"
         borderRadius="full"
-        bg="brand.surface"
+        bg="white"
         border="1px solid"
         borderColor="brand.accentBorder"
+        boxShadow="0 8px 20px -14px rgba(37, 33, 29, 0.35)"
         align="center"
         justify="center"
         color="brand.accentText"
@@ -1244,7 +1253,7 @@ function EmptyState({
         <Icon as={FaRegLightbulb} boxSize={6} />
       </Flex>
       <VStack spacing={1.5}>
-        <Text fontSize="md" fontWeight="500" color="gray.800">
+        <Text fontFamily="heading" fontSize="1.5rem" fontWeight="500" lineHeight="1.2" color="gray.800">
           {title}
         </Text>
         <Text fontSize="sm" color="gray.500" fontWeight="400" maxW="380px" lineHeight="1.7">
@@ -1262,10 +1271,11 @@ function EmptyState({
             color="gray.700"
             bg="white"
             border="1px solid"
-            borderColor="gray.200"
-            _hover={{ borderColor: 'brand.accent', bg: 'brand.surface' }}
-            _active={{ borderColor: 'brand.accent', bg: 'brand.surfaceSunken' }}
-            borderRadius="sm"
+            borderColor="rgba(29, 26, 23, 0.07)"
+            boxShadow="0 1px 2px rgba(37, 33, 29, 0.04)"
+            _hover={{ borderColor: 'brand.accent', bg: 'white' }}
+            _active={{ borderColor: 'brand.accent', bg: 'gray.50' }}
+            borderRadius="14px"
             px={{ base: 4, md: 3.5 }}
             py={{ base: 3, md: 2.5 }}
             minH={{ base: '44px', md: 'auto' }}

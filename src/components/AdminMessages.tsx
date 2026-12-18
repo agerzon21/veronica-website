@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import SubTabButton from './ui/SubTabButton';
+import SubTabButton, { SubTabTrack } from './ui/SubTabButton';
 import { LineAssistant, LineFolder, LineMessages, LineOut, LinePen, LineTrash, LineUserPlus } from '../icons/adminLine';
 import { TONES, personTone } from './adminTones';
 import {
@@ -1268,57 +1268,35 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
               h={{ base: 'auto', lg: 'auto' }}
               maxH={{ lg: '100%' }}
             >
+              {/* One row: the three segments, and closing. The "AI" label that
+                  had a row to itself above the tabs went with the 2026-12-17
+                  redesign; the segments say what the panel is, and the row it
+                  freed goes to the summary. The panel's accessible name is on
+                  the track instead. */}
               <Flex
                 align="center"
-                justify="space-between"
+                gap={2}
                 px={3}
-                py={2}
+                py={{ base: 2.5, lg: 3 }}
                 borderBottom="1px solid"
-                borderColor="gray.100"
+                borderColor="rgba(29, 26, 23, 0.07)"
+                bg="white"
                 flexShrink={0}
               >
-                {/* A label, not a control. This row used to roll the panel down
-                    to a docked bar on mobile; that bar was a second way to
-                    reopen the panel on top of the always-visible AI strip at
-                    the top of the thread, so it went. */}
-                <HStack spacing={2} minW={0} flex={1}>
-                  <Icon as={LineAssistant} boxSize={4} color="brand.accentText" />
-                  <Text textStyle="fieldLabel"
-                    color="brand.accentText"
-                    noOfLines={1}
-                  >
-                    {t.messages.refinePanelTitle}
-                  </Text>
-                </HStack>
-                <IconButton
-                  aria-label={t.messages.refineClose}
-                  title={t.messages.refineClose}
-                  icon={<Icon as={FaTimes} boxSize={3} />}
-                  size="xs"
-                  variant="ghost"
-                  color="gray.500"
-                  onClick={closeRefinePanel}
-                />
-              </Flex>
-              <Box
-                flex="1"
-                minH={0}
-                overflow="hidden"
-                display="flex"
-                flexDirection="column"
-              >
-                <Flex borderBottom="1px solid" borderColor="gray.200" flexShrink={0}>
+                <SubTabTrack label={t.messages.refinePanelTitle}>
                   <SubTabButton
                     active={panelTab === 'summary'}
                     icon={FaLightbulb}
                     label={t.messages.aiTabSummary}
                     onClick={() => setPanelTab('summary')}
+                    testId="ai-tab-summary"
                   />
                   <SubTabButton
                     active={panelTab === 'reply'}
                     icon={FaPaperPlane}
                     label={t.messages.aiTabReply}
                     onClick={() => setPanelTab('reply')}
+                    testId="ai-tab-reply"
                     badge={
                       panelHasDraft ? (
                         <Box w="6px" h="6px" borderRadius="full" bg="brand.accent" flexShrink={0} />
@@ -1330,9 +1308,35 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                     icon={LineAssistant}
                     label={t.messages.aiTabAssistant}
                     onClick={() => setPanelTab('assistant')}
+                    testId="ai-tab-assistant"
                   />
-                </Flex>
-
+                </SubTabTrack>
+                <IconButton
+                  aria-label={t.messages.refineClose}
+                  title={t.messages.refineClose}
+                  icon={<Icon as={FaTimes} boxSize={3} />}
+                  size="sm"
+                  w={{ base: '44px', lg: '38px' }}
+                  h={{ base: '44px', lg: '38px' }}
+                  minW={{ base: '44px', lg: '38px' }}
+                  borderRadius="full"
+                  variant="outline"
+                  bg="white"
+                  borderColor="gray.200"
+                  color="gray.600"
+                  flexShrink={0}
+                  _hover={{ borderColor: 'brand.accent', color: 'gray.800', bg: 'white' }}
+                  onClick={closeRefinePanel}
+                />
+              </Flex>
+              <Box
+                flex="1"
+                minH={0}
+                overflow="hidden"
+                display="flex"
+                flexDirection="column"
+                bg="#faf7f2"
+              >
                 {/* Summary and Reply are rendered by ConversationView, which
                     owns that state, and portalled in here. A portal follows the
                     REACT tree, so context still resolves, while the DOM node
@@ -4782,9 +4786,22 @@ function DraftPanel({
 
   if (!draft) {
     return (
-      <Flex direction="column" align="center" justify="center" h="100%" px={6} py={10}>
-        <Icon as={LineAssistant} boxSize={5} color="gray.300" mb={3} />
-        <Text fontSize="sm" color="gray.500" textAlign="center" lineHeight="1.6" mb={4}>
+      <Flex direction="column" align="center" justify="center" h="100%" px={6} py={10} textAlign="center">
+        <Flex
+          w="56px"
+          h="56px"
+          borderRadius="full"
+          bg="white"
+          border="1px solid"
+          borderColor="brand.accentBorder"
+          align="center"
+          justify="center"
+          mb={4}
+          boxShadow="0 8px 20px -14px rgba(37, 33, 29, 0.35)"
+        >
+          <Icon as={LineAssistant} boxSize={5} color="brand.accentText" />
+        </Flex>
+        <Text fontSize="sm" color="gray.600" lineHeight="1.6" mb={5} maxW="320px">
           {t.messages.aiNoDraft}
         </Text>
         {/* The automatic pipeline goes quiet on purpose once payment or
@@ -4795,6 +4812,7 @@ function DraftPanel({
           onClick={onGenerate}
           variant="outline"
           size="sm"
+          icon={LineAssistant}
           isLoading={generating}
           loadingText={t.messages.draftGenerating}
         >
@@ -4805,27 +4823,47 @@ function DraftPanel({
   }
 
   return (
-    <Box px={4} py={4}>
-      <Text fontSize="sm" color="gray.700" lineHeight="1.6" whiteSpace="pre-wrap" mb={3}>
-        {draft.body}
-      </Text>
+    <Box px={{ base: 4, md: 5 }} py={{ base: 4, md: 5 }}>
+      <Flex align="center" gap={2} mb={2}>
+        <Icon as={LineAssistant} boxSize={3.5} color="brand.accentText" />
+        <Text fontSize="0.75rem" fontWeight="600" letterSpacing="0.16em" textTransform="uppercase" color="brand.accentText">
+          {t.messages.draftTitle}
+        </Text>
+      </Flex>
 
-      {/* The draft is written in the CUSTOMER's language, so this is the one
-          message that has to be understood before it is approved. */}
-      {translation && (
-        <Box mb={3} pl={3} borderLeft="2px solid" borderColor="rgba(201, 169, 110, 0.5)">
-          <Text fontSize="sm" color="gray.700" lineHeight="1.6" whiteSpace="pre-wrap">
-            {translation}
-          </Text>
-        </Box>
-      )}
+      {/* The draft as the letter it will be: a white sheet, the words at
+          reading size. Selectable, which is the fallback when Copy fails. */}
+      <Box
+        bg="white"
+        borderRadius="18px"
+        border="1px solid"
+        borderColor="rgba(29, 26, 23, 0.06)"
+        boxShadow="0 1px 2px rgba(37, 33, 29, 0.05), 0 12px 28px -18px rgba(37, 33, 29, 0.35)"
+        px={4}
+        py={4}
+      >
+        <Text fontSize="sm" color="gray.800" lineHeight="1.7" whiteSpace="pre-wrap">
+          {draft.body}
+        </Text>
+
+        {/* The draft is written in the CUSTOMER's language, so this is the one
+            message that has to be understood before it is approved. */}
+        {translation && (
+          <Box mt={3} pt={3} borderTop="1px solid" borderColor="rgba(201, 169, 110, 0.35)">
+            <Text fontSize="sm" color="gray.600" fontStyle="italic" lineHeight="1.6" whiteSpace="pre-wrap">
+              {translation}
+            </Text>
+          </Box>
+        )}
+      </Box>
+
       {translateError && (
-        <Text fontSize="2xs" color="red.500" mb={2}>
+        <Text fontSize="2xs" color="red.500" mt={2}>
           {translateError}
         </Text>
       )}
       {!translation && (
-        <Box mb={3}>
+        <Box mt={2.5}>
           <TranslateChip
             translating={translating}
             onClick={onTranslate}
@@ -4836,21 +4874,23 @@ function DraftPanel({
       )}
 
       {instagramClosed ? (
-        <Flex align="flex-start" gap={1.5} mb={3}>
+        <Flex align="flex-start" gap={1.5} mt={3}>
           <Icon as={FaInstagram} boxSize={3} color="gray.500" mt="3px" flexShrink={0} />
           <Text fontSize="xs" color="gray.600" lineHeight="1.45">
             {t.messages.draftInstagramClosed}
           </Text>
         </Flex>
       ) : (
-        <Text fontSize="2xs" color="gray.500" mb={3}>
+        <Text fontSize="2xs" color="gray.500" mt={3}>
           {t.messages.draftHelp}
         </Text>
       )}
 
       {/* Stacked: the panel column is ~420px on desktop and full width on a
-          phone, so one action per row reads cleanly at both. */}
-      <Stack direction="column" spacing={2} align="stretch">
+          phone, so one action per row reads cleanly at both. One filled
+          button (send, or copy where Instagram has closed the window), the
+          two ways to change it outlined, and Discard quiet at the end. */}
+      <Stack direction="column" spacing={2} align="stretch" mt={4}>
         {instagramClosed ? (
           <CTAButton
             onClick={copy}
@@ -4866,14 +4906,9 @@ function DraftPanel({
             <CTAButton onClick={onUse} variant="solid" size="sm" icon={FaPaperPlane} fullWidth>
               {t.messages.draftUse}
             </CTAButton>
-            <Button
-              variant="outline"
-              size="sm"
-              minH="40px"
-              onClick={onEdit}
-            >
+            <CTAButton onClick={onEdit} variant="outline" size="sm" icon={LinePen} fullWidth>
               {t.messages.draftEdit}
-            </Button>
+            </CTAButton>
           </>
         )}
         {copyFailed && (
@@ -4881,24 +4916,12 @@ function DraftPanel({
             {t.messages.draftCopyFailed}
           </Text>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          minH="40px"
-          leftIcon={<Icon as={LineAssistant} boxSize={4} />}
-          onClick={onRefine}
-        >
+        <CTAButton onClick={onRefine} variant="outline" size="sm" icon={LineAssistant} fullWidth>
           {t.messages.draftRefine}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          minH="40px"
-          onClick={onDiscard}
-          isLoading={discarding}
-        >
+        </CTAButton>
+        <CTAButton onClick={onDiscard} variant="ghost" size="sm" icon={LineTrash} fullWidth isLoading={discarding}>
           {t.messages.draftDiscard}
-        </Button>
+        </CTAButton>
       </Stack>
     </Box>
   );
@@ -5127,74 +5150,49 @@ function SummaryCard({
   };
 
   return (
-    <Box
-      bg="white"
-      borderLeft="3px solid"
-      borderLeftColor={classStyle.borderColor}
-      px={{ base: 3.5, md: 4 }}
-      py={{ base: 2.5, md: 3 }}
-      // In focus mode (expanded on mobile) the card takes the full
-      // remaining viewport height so the body has room to breathe.
-      minH={{ base: collapsed ? 'auto' : 'auto', lg: 'auto' }}
-    >
-      {/* Header row, always visible. Tap anywhere on the row to
-          toggle collapse; the chevron and the label both grow on
-          mobile so the affordance is obvious. */}
+    <Box px={{ base: 4, md: 5 }} py={{ base: 4, md: 5 }}>
+      {/* What kind of conversation this is, as the brief's eyebrow: a dot in
+          the classification's own colour (spam still reads red at a glance)
+          and its name in small capitals. It was a mint pill on a card with a
+          green left border; the redesign (2026-12-17) keeps the signal and
+          drops the stripe. Outside the panel the row still toggles collapse. */}
       <Flex justify="space-between" align="center" gap={2}>
         <Flex
-          as="button"
-          type="button"
-          onClick={onToggleCollapsed}
+          as={inPanel ? 'div' : 'button'}
+          {...(inPanel ? {} : { type: 'button', onClick: onToggleCollapsed })}
           align="center"
-          gap={2}
+          gap={2.5}
           flex={1}
           minW={0}
           bg="transparent"
           border="none"
           p={0}
           textAlign="left"
-          cursor="pointer"
+          cursor={inPanel ? 'default' : 'pointer'}
           sx={{ WebkitTapHighlightColor: 'transparent' }}
         >
-          <Icon as={FaLightbulb} boxSize={3.5} color="brand.accentText" flexShrink={0} />
-          <Text textStyle="fieldLabel"
+          <Box w="8px" h="8px" borderRadius="full" bg={summary ? classStyle.borderColor : 'gray.300'} flexShrink={0} />
+          <Text
+            fontSize="0.75rem"
+            fontWeight="600"
+            letterSpacing="0.16em"
+            textTransform="uppercase"
             color="brand.accentText"
-            flexShrink={0}
-            display={inPanel ? { base: 'none', sm: 'block' } : 'block'}
+            noOfLines={1}
+            minW={0}
           >
-            {strings.header}
+            {summary ? classLabel : strings.header}
           </Text>
-          {summary && (
-            <Badge
-              bg={classStyle.bg}
-              color={classStyle.color}
-              // Inside the panel this row is a ~390px column carrying the
-              // heading, this badge and Regenerate. Held at flexShrink 0 the
-              // badge ran under its neighbour. The heading is the fixed part;
-              // the badge is what gives.
-              flexShrink={inPanel ? 1 : 0}
-              minW={0}
-              noOfLines={1}
-            >
-              {classLabel}
-            </Badge>
-          )}
           {collapsed && localized.asking && (
             <Text fontSize="xs" color="gray.500" noOfLines={1} minW={0}>
-{formatPhoneNumbersInText(localized.asking)}
+              {formatPhoneNumbersInText(localized.asking)}
             </Text>
           )}
-          {/* The row was clickable with nothing to say so. A rotating chevron
-              plus a verb is the whole affordance: it reads as a control when
-              open AND when closed, which the bare row did not. */}
           {/* Inside the AI panel the card is always open and the panel owns
               closing, so its own collapse affordance would be a control that
               does nothing. */}
           <Flex align="center" gap={1} ml="auto" flexShrink={0} pl={2} display={inPanel ? 'none' : 'flex'}>
-            <Text textStyle="fieldLabel"
-              color="gray.500"
-              display={{ base: 'none', md: 'block' }}
-            >
+            <Text textStyle="fieldLabel" color="gray.500" display={{ base: 'none', md: 'block' }}>
               {collapsed ? strings.collapseCta : strings.hideCta}
             </Text>
             <Icon
@@ -5206,10 +5204,6 @@ function SummaryCard({
             />
           </Flex>
         </Flex>
-
-        {/* The RU|EN pill toggle that used to sit here is gone. It was a second
-            language control living inside a panel that already follows the
-            global one, and the two could disagree. */}
 
         {/* Regenerate, 44×44 tap target. */}
         <AdminIconButton icon={FaSync} label={t.messages.regenerateSummary} iconSize={3.5}
@@ -5225,82 +5219,52 @@ function SummaryCard({
               out of the thread, so it is the one thing here that is not a
               guess, and it is actionable in one tap. */}
           {followUp && (
-            <Box
-              borderWidth="1px"
-              borderColor="brand.accent"
-              borderRadius="md"
-              bg="orange.50"
-              px={3}
-              py={2.5}
-              mb={3}
-            >
-              <Text textStyle="fieldLabel"
-                color="gray.500"
-                mb={1}
-              >
-                {t.messages.followUpHeading}
-              </Text>
-              <Text fontSize="md" color="gray.800" fontWeight="600" lineHeight="1.3">
-                {followUp.kind === 'quiet'
+            <SuggestionCard
+              heading={t.messages.followUpHeading}
+              title={
+                followUp.kind === 'quiet'
                   ? t.messages.followUpQuiet(Math.max(2, Math.round(followUp.days / 7)))
-                  : t.messages.followUpUnanswered(Math.max(2, Math.round(followUp.days / 7)))}
-              </Text>
-              <Text fontSize="xs" color="gray.600" mt={0.5} lineHeight="1.45">
-                {t.messages.followUpBody}
-              </Text>
+                  : t.messages.followUpUnanswered(Math.max(2, Math.round(followUp.days / 7)))
+              }
+              body={t.messages.followUpBody}
+            >
               {followUp.instagram && (
-                <Flex align="flex-start" gap={1.5} mt={1.5}>
+                <Flex align="flex-start" gap={1.5} mt={2}>
                   <Icon as={FaInstagram} boxSize={3} color="gray.500" mt="3px" flexShrink={0} />
                   <Text fontSize="xs" color="gray.600" lineHeight="1.45">
                     {t.messages.followUpInstagram}
                   </Text>
                 </Flex>
               )}
-              <Flex gap={2} mt={2} wrap="wrap">
-                <Button
+              <Flex gap={2} mt={3} wrap="wrap">
+                <CTAButton
+                  variant="solid"
                   size="sm"
-                  minH="36px"
                   onClick={() => onDraftFollowUp?.()}
                   isLoading={followUpBusy === 'draft'}
                 >
                   {t.messages.followUpDraft}
-                </Button>
-                <Button
-                  size="sm"
-                  minH="36px"
+                </CTAButton>
+                <CTAButton
                   variant="ghost"
+                  size="sm"
                   onClick={() => onNotInterested?.()}
                   isLoading={followUpBusy === 'close'}
                 >
                   {t.messages.followUpNotInterested}
-                </Button>
+                </CTAButton>
               </Flex>
-            </Box>
+            </SuggestionCard>
           )}
           {phoneSuggestions.length > 0 && (
-            <VStack align="stretch" spacing={2} mb={3}>
+            <VStack align="stretch" spacing={2} mb={1}>
               {phoneSuggestions.map((found) => (
-                <Box
+                <SuggestionCard
                   key={found.digits}
-                  borderWidth="1px"
-                  borderColor="brand.accent"
-                  borderRadius="md"
-                  bg="orange.50"
-                  px={3}
-                  py={2.5}
+                  heading={t.messages.phoneSuggestHeading}
+                  title={formatPhone(found.digits)}
+                  body={t.messages.phoneSuggestBody}
                 >
-                  <Text textStyle="fieldLabel"
-                    color="gray.500"
-                    mb={1}
-                  >
-                    {t.messages.phoneSuggestHeading}
-                  </Text>
-                  <Text fontSize="md" color="gray.800" fontWeight="600" lineHeight="1.3">
-                    {formatPhone(found.digits)}
-                  </Text>
-                  <Text fontSize="xs" color="gray.600" mt={0.5} lineHeight="1.45">
-                    {t.messages.phoneSuggestBody}
-                  </Text>
                   {/* The sentence it came out of. Vero decides from the
                       context, not from the digits alone. Skipped when the
                       message WAS the number, where it only repeats it. */}
@@ -5309,24 +5273,15 @@ function SummaryCard({
                       &ldquo;{found.context}&rdquo;
                     </Text>
                   )}
-                  <Flex gap={2} mt={2} wrap="wrap">
-                    <Button
-                      size="sm"
-                      minH="36px"
-                      onClick={() => onAddPhone?.(found.digits)}
-                    >
+                  <Flex gap={2} mt={3} wrap="wrap">
+                    <CTAButton variant="solid" size="sm" onClick={() => onAddPhone?.(found.digits)}>
                       {t.messages.phoneSuggestAdd}
-                    </Button>
-                    <Button
-                      size="sm"
-                      minH="36px"
-                      variant="ghost"
-                      onClick={() => onDismissPhone?.(found.digits)}
-                    >
+                    </CTAButton>
+                    <CTAButton variant="ghost" size="sm" onClick={() => onDismissPhone?.(found.digits)}>
                       {t.messages.phoneSuggestDismiss}
-                    </Button>
+                    </CTAButton>
                   </Flex>
-                </Box>
+                </SuggestionCard>
               ))}
             </VStack>
           )}
@@ -5339,32 +5294,37 @@ function SummaryCard({
           ) : error && !summary ? (
             <Text fontSize="xs" color="red.600">{error}</Text>
           ) : summary ? (
-            <VStack align="stretch" spacing={2.5}>
+            <VStack align="stretch" spacing={5} mt={followUp || phoneSuggestions.length > 0 ? 4 : 1}>
+              {/* What they want, as the lead sentence of the brief. */}
               <Box>
-                <Text textStyle="fieldLabel" color="gray.500" mb={0.5}>
-                  {strings.asking}
-                </Text>
-                <Text fontSize="sm" color="gray.800" lineHeight="1.5">
+                <BriefLabel>{strings.asking}</BriefLabel>
+                <Text
+                  fontFamily="heading"
+                  fontSize={{ base: '1.375rem', md: '1.3125rem' }}
+                  fontWeight="500"
+                  lineHeight="1.3"
+                  color="gray.800"
+                  sx={{ fontVariantNumeric: 'lining-nums', textWrap: 'pretty' }}
+                >
                   {formatPhoneNumbersInText(localized.asking)}
                 </Text>
               </Box>
 
               {(recordedFacts.length > 0 || phoneLines.length > 0 || survivingGathered.length > 0) && (
                 <Box>
-                  <Text textStyle="fieldLabel" color="gray.500" mb={1}>
+                  <BriefLabel count={recordedFacts.length + phoneLines.length + survivingGathered.length}>
                     {strings.gathered}
-                  </Text>
-                  <VStack align="stretch" spacing={0.5}>
+                  </BriefLabel>
+                  <BriefCard>
                     {/* HERS FIRST, and marked as hers. They are newer than
                         anything the model read off the thread and they are
                         what a contract gets made from, so they lead the list
                         rather than sitting in a box beside it disagreeing
                         with it. */}
                     {recordedFacts.map((f, i) => (
-                      <Box key={`own-${i}`}>
+                      <BriefRow key={`own-${i}`} marker={<FactDot />}>
                         <Flex gap={2} align="flex-start">
-                          <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
-                          <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500">
+                          <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500" flex={1} minW={0}>
                             {FACT_LABEL[f.field] ?? f.field.replace(/_/g, ' ')}:{' '}
                             <Text as="span" fontWeight="400">{formatPhoneNumbersInText(f.value)}</Text>
                           </Text>
@@ -5375,42 +5335,40 @@ function SummaryCard({
                             its own is an assertion, a value next to its source
                             is checkable at a glance. */}
                         {f.quote && (
-                          <Text fontSize="xs" color="gray.500" fontStyle="italic" ml={5} noOfLines={1}>
+                          <Text fontSize="xs" color="gray.500" fontStyle="italic" noOfLines={1}>
                             &ldquo;{f.quote}&rdquo;
                           </Text>
                         )}
-                      </Box>
+                      </BriefRow>
                     ))}
                     {/* THEIRS NEXT: read out of the client's own message, so it
                         outranks the model's paraphrase below. The words around
                         it show when there are any, because "the venue's number
                         is" is how a wrong number gets caught before it is saved. */}
                     {phoneLines.map((p) => (
-                      <Box key={`phone-${p.digits}`}>
+                      <BriefRow key={`phone-${p.digits}`} marker={<FactDot />}>
                         <Flex gap={2} align="flex-start">
-                          <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
-                          <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500">
+                          <Text fontSize="sm" color="gray.800" lineHeight="1.5" fontWeight="500" flex={1} minW={0}>
                             {FACT_LABEL.client_phone}:{' '}
                             <Text as="span" fontWeight="400">{formatPhone(p.digits)}</Text>
                           </Text>
                           <FactSource>{t.messages.phoneFromThread}</FactSource>
                         </Flex>
                         {p.context !== p.raw && (
-                          <Text fontSize="xs" color="gray.500" fontStyle="italic" ml={5} noOfLines={1}>
+                          <Text fontSize="xs" color="gray.500" fontStyle="italic" noOfLines={1}>
                             &ldquo;{p.context}&rdquo;
                           </Text>
                         )}
-                      </Box>
+                      </BriefRow>
                     ))}
                     {survivingGathered.map((fact, i) => (
-                      <Flex key={i} gap={2} align="flex-start">
-                        <Text fontSize="sm" color="brand.accentText" lineHeight="1.5">•</Text>
+                      <BriefRow key={i} marker={<FactDot />}>
                         <Text fontSize="sm" color="gray.700" lineHeight="1.5">
                           {formatPhoneNumbersInText(fact)}
                         </Text>
-                      </Flex>
+                      </BriefRow>
                     ))}
-                  </VStack>
+                  </BriefCard>
                   {recordedFacts.length > 0 && (
                     <Text fontSize="xs" color="gray.500" mt={2}>
                       {t.messages.factsNote}
@@ -5426,49 +5384,74 @@ function SummaryCard({
                   payment", i.e. asking a client what deposit to charge her.
                   Muted rather than red throughout: these are next actions,
                   not errors. Both absent on older cached summaries, which
-                  simply render nothing. */}
+                  simply render nothing. The markers say which is which: an
+                  open ring for a question still to ask, a gold diamond for a
+                  decision that is hers. */}
               {([
-                { label: strings.missing, items: localized.missing, marker: '○' },
-                { label: strings.decide, items: localized.decide, marker: '◆' },
+                { label: strings.missing, items: localized.missing, marker: <RingMark /> },
+                { label: strings.decide, items: localized.decide, marker: <DiamondMark /> },
               ] as const).map(
                 (group) =>
                   (group.items?.length ?? 0) > 0 && (
                     <Box key={group.label}>
-                      <Text textStyle="fieldLabel" color="gray.500" mb={1}>
-                        {group.label}
-                      </Text>
-                      <VStack align="stretch" spacing={0.5}>
+                      <BriefLabel>{group.label}</BriefLabel>
+                      <BriefCard>
                         {(group.items ?? []).map((item, i) => (
-                          <Flex key={i} gap={2} align="flex-start">
-                            <Text fontSize="sm" color="gray.500" lineHeight="1.5">{group.marker}</Text>
-                            <Text fontSize="sm" color="gray.600" lineHeight="1.5">
+                          <BriefRow key={i} marker={group.marker}>
+                            <Text fontSize="sm" color="gray.800" lineHeight="1.5">
                               {item}
                             </Text>
-                          </Flex>
+                          </BriefRow>
                         ))}
-                      </VStack>
+                      </BriefCard>
                     </Box>
                   ),
               )}
 
-              <Box>
-                <Text textStyle="fieldLabel" color="gray.500" mb={0.5}>
+              {/* The one thing to do, set apart in the menu's espresso. */}
+              <Box
+                bg="admin.ink"
+                color="admin.cream"
+                borderRadius="18px"
+                px={4}
+                py={3.5}
+                boxShadow="0 10px 24px -16px rgba(29, 26, 23, 0.7)"
+              >
+                <Text
+                  fontSize="0.75rem"
+                  fontWeight="600"
+                  letterSpacing="0.16em"
+                  textTransform="uppercase"
+                  color="admin.gold"
+                  mb={1.5}
+                >
                   {strings.nextStep}
                 </Text>
-                <Text fontSize="sm" color="gray.800" lineHeight="1.5">
+                <Text fontSize="sm" lineHeight="1.55" color="admin.cream">
                   {formatPhoneNumbersInText(localized.nextStep)}
                 </Text>
               </Box>
 
               {summary.tone && (
-                <HStack spacing={2}>
-                  <Text textStyle="fieldLabel" color="gray.500">
-                    {strings.tone}
-                  </Text>
-                  <Badge colorScheme="yellow">
+                <Flex align="center" gap={2.5}>
+                  <BriefLabel inline>{strings.tone}</BriefLabel>
+                  <Box
+                    as="span"
+                    px={3}
+                    py={1}
+                    borderRadius="full"
+                    border="1px solid"
+                    borderColor="brand.accentBorder"
+                    bg="white"
+                    color="brand.accentText"
+                    fontFamily="heading"
+                    fontStyle="italic"
+                    fontSize="md"
+                    lineHeight="1.2"
+                  >
                     {summary.tone}
-                  </Badge>
-                </HStack>
+                  </Box>
+                </Flex>
               )}
             </VStack>
           ) : (
@@ -5490,34 +5473,104 @@ function SummaryCard({
         // any more, the segments do that, and the panel owns collapsing.
         display={{ base: inPanel ? 'none' : 'block', lg: 'none' }}
       >
-        <Box
-          as="button"
-          type="button"
+        <CTAButton
           onClick={onToggleCollapsed}
-          w="100%"
-          bg={collapsed ? 'brand.chosen' : 'white'}
-          color={collapsed ? 'white' : 'gray.800'}
-          border="1px solid"
-          borderColor={collapsed ? 'brand.chosen' : 'gray.300'}
-          borderRadius="md"
-          px={4}
-          py={3}
-          minH="44px"
-          fontSize="xs"
-          fontWeight="600"
-          cursor="pointer"
-          transition="all 0.15s"
-          _active={{ bg: collapsed ? 'brand.chosenHover' : 'gray.100' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-          display="inline-flex"
-          alignItems="center"
-          justifyContent="center"
-          gap={2}
+          variant={collapsed ? 'solid' : 'outline'}
+          size="sm"
+          icon={collapsed ? FaChevronDown : FaChevronUp}
+          fullWidth
         >
-          <Icon as={collapsed ? FaChevronDown : FaChevronUp} boxSize={3} />
           {collapsed ? strings.collapseCta : strings.expandCta}
-        </Box>
+        </CTAButton>
       </Box>
+    </Box>
+  );
+}
+
+/** A section name in the brief: small capitals, with a count when it helps. */
+function BriefLabel({ children, count, inline = false }: { children: ReactNode; count?: number; inline?: boolean }) {
+  return (
+    <Flex align="baseline" gap={2} mb={inline ? 0 : 2}>
+      <Text fontSize="0.75rem" fontWeight="600" letterSpacing="0.16em" textTransform="uppercase" color="gray.500">
+        {children}
+      </Text>
+      {count !== undefined && count > 1 && (
+        <Text fontSize="0.75rem" fontWeight="500" color="gray.400" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {count}
+        </Text>
+      )}
+    </Flex>
+  );
+}
+
+/** A white sheet the rows of one list sit on, hairlines between them. */
+function BriefCard({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      bg="white"
+      borderRadius="16px"
+      border="1px solid"
+      borderColor="rgba(29, 26, 23, 0.06)"
+      boxShadow="0 1px 2px rgba(37, 33, 29, 0.04), 0 8px 20px -16px rgba(37, 33, 29, 0.3)"
+      overflow="hidden"
+    >
+      {children}
+    </Box>
+  );
+}
+
+function BriefRow({ marker, children }: { marker: ReactNode; children: ReactNode }) {
+  return (
+    <Flex
+      gap={3}
+      align="flex-start"
+      px={3.5}
+      py={2.5}
+      sx={{ '& + &': { borderTop: '1px solid', borderColor: 'rgba(29, 26, 23, 0.07)' } }}
+    >
+      <Flex h="22px" align="center" flexShrink={0}>
+        {marker}
+      </Flex>
+      <Box flex={1} minW={0}>
+        {children}
+      </Box>
+    </Flex>
+  );
+}
+
+const FactDot = () => <Box w="5px" h="5px" borderRadius="full" bg="brand.accent" mx="4.5px" />;
+const RingMark = () => <Box w="14px" h="14px" borderRadius="full" border="1.5px solid" borderColor="brand.accent" />;
+const DiamondMark = () => <Box w="9px" h="9px" bg="brand.accent" transform="rotate(45deg)" mx="2.5px" borderRadius="1px" />;
+
+/**
+ * A suggestion at the top of the brief (a lead gone quiet, a number to save):
+ * warm paper with a gold hairline, a small-capitals heading, the point in the
+ * serif, and its two answers as the admin's own buttons. Acting on it either
+ * way removes it; that logic is the caller's.
+ */
+function SuggestionCard({
+  heading,
+  title,
+  body,
+  children,
+}: {
+  heading: string;
+  title: ReactNode;
+  body: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Box bg="#fbf4e5" border="1px solid" borderColor="brand.accentBorder" borderRadius="18px" px={4} py={3.5} mb={2}>
+      <Text fontSize="0.75rem" fontWeight="600" letterSpacing="0.16em" textTransform="uppercase" color="brand.accentText" mb={1}>
+        {heading}
+      </Text>
+      <Text fontFamily="heading" fontSize="1.3125rem" fontWeight="500" color="gray.800" lineHeight="1.25" sx={{ fontVariantNumeric: 'lining-nums' }}>
+        {title}
+      </Text>
+      <Text fontSize="xs" color="gray.600" mt={1} lineHeight="1.45">
+        {body}
+      </Text>
+      {children}
     </Box>
   );
 }
