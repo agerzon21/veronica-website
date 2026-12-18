@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { LineArrow, LineCheck, LineMoney, LinePen, LinePhotos } from '../icons/adminLine';
 import { useAdminLang } from '../i18n/admin';
 import CTAButton from './ui/CTAButton';
-import AdminPageHeader from './ui/AdminPageHeader';
+import { gridSrcSet } from '../utils/gridSrcSet';
 import { PhonePlus } from './AdminNav';
 import { todoAmount, todoItems, useFollowUp, type TodoItem } from './adminFollowUps';
 import { TONES, toneOfReason, personTone, type Tone } from './adminTones';
@@ -57,10 +57,18 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
 
   return (
     <Box maxW="admin" mx="auto" data-testid="admin-today">
-      <AdminPageHeader title={greeting} sub={`${date[0].toUpperCase()}${date.slice(1)}. ${t.today.sub(waiting)}`}>
-        {/* A computer has this in the side menu already. */}
-        <PhonePlus onClick={onNewClient} />
-      </AdminPageHeader>
+      <Hero
+        greeting={greeting}
+        sub={`${date[0].toUpperCase()}${date.slice(1)}. ${t.today.sub(waiting)}`}
+        action={<PhonePlus onClick={onNewClient} />}
+        figures={
+          <>
+            <Figure dark tone={TONES.session} value={String(counts.upcoming)} label={t.today.figures.upcoming} onClick={() => onOpenClients('upcoming')} />
+            <Figure dark tone={owed > 0 ? TONES.owed : TONES.money} value={formatMoney(owed)} label={t.today.figures.owed} onClick={() => onOpenClients('owes')} />
+            <Figure dark tone={TONES.photos} value={String(counts.deliver)} label={t.today.figures.deliver} onClick={() => onOpenClients('deliver')} />
+          </>
+        }
+      />
 
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1.65fr) minmax(0, 1fr)' }} gap={{ base: 4, md: 5 }} alignItems="start">
         <Flex direction="column" gap={{ base: 4, md: 5 }} minW={0}>
@@ -91,7 +99,8 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
             </Box>
           )}
         </Panel>
-        <SimpleGrid columns={3} spacing={{ base: 2.5, md: 5 }}>
+        {/* On a phone the numbers sit under the list; a computer has them on the photograph. */}
+        <SimpleGrid columns={3} spacing={{ base: 2.5, md: 5 }} display={{ base: 'grid', md: 'none' }}>
           <Figure tone={TONES.session} value={String(counts.upcoming)} label={t.today.figures.upcoming} onClick={() => onOpenClients('upcoming')} />
           <Figure tone={owed > 0 ? TONES.owed : TONES.money} value={formatMoney(owed)} label={t.today.figures.owed} onClick={() => onOpenClients('owes')} />
           <Figure tone={TONES.photos} value={String(counts.deliver)} label={t.today.figures.deliver} onClick={() => onOpenClients('deliver')} />
@@ -276,7 +285,105 @@ const RowButton = ({ onClick, testId, children }: { onClick: () => void; testId:
   </Flex>
 );
 
-const Figure = ({ value, label, onClick, tone }: { value: string; label: string; onClick: () => void; tone: Tone }) => (
+/**
+ * The top of Today: one of Vero's own photographs, a different one each day,
+ * darkened toward the words (never blurred), with the greeting and, on a
+ * computer, the three numbers on it. Wide photographs kept in git, chosen so
+ * the people stand in the middle or to the right, clear of the words.
+ */
+const HERO_PHOTOS = [
+  { src: '/assets/photos/weddings/wedding-kiss-pink-sunset.webp', width: 5472, focus: '50% 30%' },
+  { src: '/assets/photos/weddings/newlyweds-running-sea.webp', width: 3500, focus: '50% 22%' },
+  { src: '/assets/photos/maternity/flowing-gown-maternity-sea.webp', width: 3000, focus: '50% 40%' },
+  { src: '/assets/photos/weddings/outdoor-wedding-ceremony-scenic.webp', width: 5951, focus: '50% 55%' },
+  { src: '/assets/photos/proposals/lantern-festival-kiss.webp', width: 2400, focus: '50% 68%' },
+];
+
+const Hero = ({ greeting, sub, action, figures }: { greeting: string; sub: string; action: React.ReactNode; figures: React.ReactNode }) => {
+  const day = Math.floor(Date.now() / 86_400_000);
+  const photo = HERO_PHOTOS[day % HERO_PHOTOS.length];
+  return (
+    <Box
+      position="relative"
+      overflow="hidden"
+      borderRadius={{ base: '22px', md: '26px' }}
+      bg="admin.inkRaised"
+      minH={{ base: '168px', md: '268px' }}
+      mb={{ base: 4, md: 5 }}
+      color="admin.cream"
+      data-testid="today-hero"
+    >
+      <Box
+        as="img"
+        src={photo.src}
+        srcSet={gridSrcSet(photo.src, photo.width)}
+        sizes="(min-width: 80em) 1200px, 100vw"
+        alt=""
+        position="absolute"
+        inset={0}
+        w="100%"
+        h="100%"
+        objectFit="cover"
+        objectPosition={photo.focus}
+      />
+      <Box
+        position="absolute"
+        inset={0}
+        bg={{
+          base: 'linear-gradient(0deg, rgba(20,16,12,0.86) 0%, rgba(20,16,12,0.55) 55%, rgba(20,16,12,0.25) 100%)',
+          md: 'linear-gradient(90deg, rgba(20,16,12,0.84) 0%, rgba(20,16,12,0.62) 38%, rgba(20,16,12,0.18) 72%, rgba(20,16,12,0.05) 100%)',
+        }}
+      />
+      <Flex position="relative" direction="column" justify="space-between" minH="inherit" p={{ base: 5, md: 8 }} gap={5}>
+        <Flex justify="space-between" align="flex-start" gap={3}>
+          <Box textShadow="0 1px 18px rgba(12,9,5,0.45)">
+            <Text as="h1" textStyle="adminTitle" color="admin.cream" m={0}>
+              {greeting}
+            </Text>
+            <Text fontSize="sm" color="admin.creamSoft" mt={1.5}>
+              {sub}
+            </Text>
+          </Box>
+          {action}
+        </Flex>
+        <SimpleGrid display={{ base: 'none', md: 'grid' }} columns={3} spacing={4} maxW="640px">
+          {figures}
+        </SimpleGrid>
+      </Flex>
+    </Box>
+  );
+};
+
+const Figure = ({ value, label, onClick, tone, dark = false }: { value: string; label: string; onClick: () => void; tone: Tone; dark?: boolean }) => dark ? (
+  <Box
+    as="button"
+    type="button"
+    onClick={onClick}
+    data-testid="today-figure"
+    role="group"
+    position="relative"
+    textAlign="left"
+    bg="rgba(20, 16, 12, 0.5)"
+    border="1px solid"
+    borderColor="rgba(244, 237, 225, 0.16)"
+    borderRadius="18px"
+    px={5}
+    py={4}
+    minW={0}
+    transition="border-color 0.15s, background 0.15s"
+    _hover={{ borderColor: 'rgba(230, 207, 159, 0.6)', bg: 'rgba(20, 16, 12, 0.62)' }}
+  >
+    <Text fontFamily="heading" fontSize="2.25rem" lineHeight="1" color="admin.cream" sx={{ fontVariantNumeric: 'lining-nums' }}>
+      {value}
+    </Text>
+    <Flex align="center" gap={2} mt={2}>
+      {/* The kind's own colour, as on the light tiles, on a dot rather than the figure. */}
+      <Box boxSize="7px" borderRadius="full" bg={tone.solid} flexShrink={0} />
+      <Text fontSize="sm" color="admin.creamSoft" lineHeight="1.3">{label}</Text>
+    </Flex>
+    <Icon as={LineArrow} position="absolute" right={4} top={4} boxSize="16px" color="admin.creamFaint" _groupHover={{ color: 'admin.gold' }} />
+  </Box>
+) : (
   <Box
     as="button"
     type="button"

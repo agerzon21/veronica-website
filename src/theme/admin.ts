@@ -29,7 +29,20 @@ const adminTheme = extendTheme(base, {
       700: '#3d3833',
       800: '#25211d',
     },
-    admin: { ground: '#f2f0ec', rail: '#fbfaf8', tint: '#f3ead6' },
+    // The menu is the darkroom (2026-12-17, "make it look cooler"): espresso
+    // with cream words and gold for where you are, the same dark as the lens
+    // dial on the public gallery. Pages stay light, so reading is unchanged.
+    admin: {
+      ground: '#f3f0ea',
+      rail: '#1d1a17',
+      tint: '#f3ead6',
+      ink: '#1d1a17',
+      inkRaised: '#2a2621',
+      cream: '#f4ede1',
+      creamSoft: 'rgba(244, 237, 225, 0.66)',
+      creamFaint: 'rgba(244, 237, 225, 0.42)',
+      gold: '#e6cf9f',
+    },
   },
 
   fontSizes: {
@@ -60,7 +73,7 @@ const adminTheme = extendTheme(base, {
   textStyles: {
     adminTitle: {
       fontFamily: 'heading',
-      fontSize: { base: '2rem', md: '2.625rem' },
+      fontSize: { base: '2.125rem', md: '2.875rem' },
       fontWeight: '400',
       lineHeight: 1.1,
       color: 'gray.800',

@@ -146,6 +146,8 @@ function getResend(): Resend {
 }
 
 interface EmailMessage {
+  /** A different sender on the same domain, e.g. the admin sign-in codes. Defaults to Vero. */
+  from?: string;
   to: string | string[];                     // Resend accepts an array for multi-recipient
   cc?: string | string[];
   subject: string;
@@ -180,7 +182,7 @@ interface EmailMessage {
  */
 export async function sendEmail(message: EmailMessage): Promise<{ id: string }> {
   const { data, error } = await getResend().emails.send({
-    from: `${FROM_DISPLAY} <${FROM_ADDRESS}>`,
+    from: message.from ?? `${FROM_DISPLAY} <${FROM_ADDRESS}>`,
     to: message.to,
     cc: message.cc,
     // Default reply-to is Vero herself (FROM_ADDRESS). Any caller that

@@ -59,6 +59,7 @@ import messagesMarkPersonalHandler from './admin/_messages-mark-personal.js';
 import messagesCloseLeadHandler from './admin/_messages-close-lead.js';
 import messagesStarHandler from './admin/_messages-star.js';
 import logoutHandler from './admin/_logout.js';
+import { requestHandler as loginCodeRequestHandler, verifyHandler as loginCodeVerifyHandler } from './admin/_login-code.js';
 import usersHandler from './admin/_users.js';
 import messagesDeleteHandler from './admin/_messages-delete.js';
 import messagesDeliveryHandler from './admin/_messages-delivery.js';
@@ -150,6 +151,8 @@ const HANDLERS: Record<
   'messages-close-lead': messagesCloseLeadHandler,
   'messages-star': messagesStarHandler,
   logout: logoutHandler,
+  'login-code-request': loginCodeRequestHandler,
+  'login-code-verify': loginCodeVerifyHandler,
   users: usersHandler,
   'context-list': contextListHandler,
   'context-create': contextCreateHandler,

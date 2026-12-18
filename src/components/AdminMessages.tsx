@@ -987,7 +987,9 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
   const showThreadOnMobile = Boolean(selected);
 
   return (
-    <Box maxW="admin" mx="auto">
+    // The inbox is a working surface, not a page to read: on a computer it
+    // takes far more width than a page of reading (112rem against 80rem).
+    <Box maxW={{ base: 'admin', lg: '112rem' }} mx="auto">
       {/* Tab header, hidden on mobile when a conversation is open so
           the drill-down feels like a real screen switch, not a
           scrolling chase. Desktop always shows it.
@@ -1048,10 +1050,16 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
         <EmptyState />
       ) : (
         <Flex
-          gap={{ base: 0, lg: 4 }}
+          gap={0}
           direction={{ base: 'column', lg: 'row' }}
           // The whole window under the title: both panes end where the screen does.
           h={{ lg: 'max(540px, calc(100dvh - 172px))' }}
+          // One surface with hairlines between the panes, rather than three
+          // floating boxes: the list, the thread and the AI read as one tool.
+          bg={{ lg: 'white' }}
+          borderRadius={{ lg: '22px' }}
+          overflow={{ lg: 'hidden' }}
+          boxShadow={{ lg: '0 1px 2px rgba(37, 33, 29, 0.05), 0 18px 48px -24px rgba(37, 33, 29, 0.28)' }}
         >
           {/* Left rail, conversation list. Hidden on mobile when a
               thread is open so it doesn't stack awkwardly under the
@@ -1060,9 +1068,10 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
             flex={{ base: '1', lg: listCollapsed ? '0 0 76px' : '0 0 360px' }}
             transition="flex-basis 0.2s ease"
             bg="white"
-            border="1px solid"
-            borderColor="gray.200"
-            borderRadius="sm"
+            border={{ base: '1px solid', lg: 'none' }}
+            borderRight={{ lg: '1px solid' }}
+            borderColor={{ base: 'gray.200', lg: 'gray.100' }}
+            borderRadius={{ base: 'sm', lg: 0 }}
             overflow={{ base: 'visible', lg: 'auto' }}
             maxH={{ base: 'auto', lg: '100%' }}
             display={{ base: showListOnMobile ? 'block' : 'none', lg: 'block' }}
@@ -1174,13 +1183,9 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
               whole page. */}
           <Box
             flex="1"
-            bg="white"
-            // Longhand: a responsive `border` shorthand lands after borderColor
-            // and puts the colour back to the text's own, which drew it black.
-            borderStyle="solid"
-            borderWidth={{ base: 0, lg: '1px' }}
-            borderColor="gray.200"
-            borderRadius={{ base: 0, lg: 'lg' }}
+            // Warm paper behind the thread, so the messages sit on it as cards.
+            bg={{ base: 'white', lg: '#faf7f2' }}
+            borderRadius={0}
             display={{
               base: showThreadOnMobile ? 'flex' : 'none',
               lg: 'flex',
@@ -1243,9 +1248,9 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
             <Box
               flex={{ lg: '0 0 420px' }}
               bg="white"
-              border={{ base: 'none', lg: '1px solid' }}
-              borderColor="gray.200"
-              borderRadius={{ base: 0, lg: 'sm' }}
+              borderLeft={{ base: 'none', lg: '1px solid' }}
+              borderColor="gray.100"
+              borderRadius={0}
               display="flex"
               flexDirection="column"
               overflow="hidden"
@@ -4458,8 +4463,10 @@ function MessageBubble({
   const isInbound = msg.direction === 'inbound';
   const isAi = msg.sender === 'ai';
 
-  const bg = isInbound ? 'white' : isAi ? '#fdf9f0' : '#c9a96e';
-  const color = isInbound || isAi ? 'gray.800' : 'white';
+  // Hers in espresso with cream words (white on the old gold failed contrast),
+  // theirs on white, an AI draft on cream.
+  const bg = isInbound ? 'white' : isAi ? '#fdf9f0' : '#2a2520';
+  const color = isInbound || isAi ? 'gray.800' : '#f6efe3';
   // The inbound eyebrow names the channel rather than always saying
   // "They said", that phrasing suits a DM but reads wrong on a formal
   // email, and a contact-form submission was never "said" at all.
@@ -4501,7 +4508,8 @@ function MessageBubble({
 
   return (
     <Flex justify={isInbound ? 'flex-start' : 'flex-end'}>
-      <Box maxW={{ base: '85%', md: '70%' }}>
+      {/* A line of about 75 characters at most, however wide the pane. */}
+      <Box maxW={{ base: '85%', md: 'min(70%, 640px)' }}>
         <Flex
           align="center"
           gap={1.5}
@@ -4517,9 +4525,12 @@ function MessageBubble({
         <Box
           bg={bg}
           color={color}
-          border={isInbound ? '1px solid' : 'none'}
-          borderColor={suspicion ? 'red.300' : 'gray.200'}
-          borderRadius="sm"
+          border={isInbound || isAi ? '1px solid' : 'none'}
+          borderColor={suspicion ? 'red.300' : isAi ? 'brand.accentBorder' : 'gray.100'}
+          borderRadius="18px"
+          borderBottomLeftRadius={isInbound ? '6px' : '18px'}
+          borderBottomRightRadius={isInbound ? '18px' : '6px'}
+          boxShadow={isInbound ? '0 1px 2px rgba(37, 33, 29, 0.05), 0 6px 18px -12px rgba(37, 33, 29, 0.25)' : 'none'}
           px={{ base: 3.5, md: 4 }}
           py={{ base: 2.5, md: 3 }}
           fontSize="sm"

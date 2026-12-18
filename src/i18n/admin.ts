@@ -138,6 +138,17 @@ const dict = {
     signInCta: { en: 'Sign In', ru: 'Войти' },
     signingIn: { en: 'Signing in...', ru: 'Вход...' },
     signInFailed: { en: 'Sign in failed.', ru: 'Не удалось войти.' },
+    // Sign-in by emailed code (2026-12-17): no passwords.
+    codeIntro: { en: 'Type your email and we will send you a 6-digit code.', ru: 'Введи свой email, и мы пришлём 6-значный код.' },
+    sendCode: { en: 'Send me a code', ru: 'Прислать код' },
+    sendingCode: { en: 'Sending...', ru: 'Отправляем...' },
+    codeSent: { en: (email: string) => `If ${email} can sign in, a code is on its way. Check your email.`, ru: (email: string) => `Если у ${email} есть доступ, код уже в пути. Проверь почту.` },
+    codeLabel: { en: '6-digit code', ru: 'Код из 6 цифр' },
+    verifyCta: { en: 'Sign in', ru: 'Войти' },
+    verifying: { en: 'Checking...', ru: 'Проверяем...' },
+    resendCode: { en: 'Send a new code', ru: 'Прислать новый код' },
+    codeResent: { en: 'A new code is on its way.', ru: 'Новый код уже в пути.' },
+    otherEmail: { en: 'Use a different email', ru: 'Другой email' },
   },
 
   nav: {

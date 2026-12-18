@@ -38,6 +38,12 @@ export const THROTTLE_LIMITS = {
   /** Reset emails asked for, per address and per network. */
   resetEmail: 3,
   resetIp: 10,
+  /** Admin sign-in codes sent, per address and per network (every request counts). */
+  adminCodeEmail: 5,
+  adminCodeIp: 15,
+  /** Wrong admin sign-in codes typed, per address and per network. */
+  adminVerifyEmail: 10,
+  adminVerifyIp: 30,
 } as const;
 
 export interface ThrottleKey {
@@ -73,6 +79,22 @@ export function resetKeys(req: VercelRequest, email: string): ThrottleKey[] {
   return [
     { key: hashKey('reset-email', email), limit: THROTTLE_LIMITS.resetEmail },
     { key: hashKey('reset-ip', clientIp(req)), limit: THROTTLE_LIMITS.resetIp },
+  ];
+}
+
+/** Admin sign-in codes asked for: every request counts, found or not. */
+export function adminCodeKeys(req: VercelRequest, email: string): ThrottleKey[] {
+  return [
+    { key: hashKey('admin-code-email', email), limit: THROTTLE_LIMITS.adminCodeEmail },
+    { key: hashKey('admin-code-ip', clientIp(req)), limit: THROTTLE_LIMITS.adminCodeIp },
+  ];
+}
+
+/** Admin sign-in codes typed: only wrong ones count. */
+export function adminVerifyKeys(req: VercelRequest, email: string): ThrottleKey[] {
+  return [
+    { key: hashKey('admin-verify-email', email), limit: THROTTLE_LIMITS.adminVerifyEmail },
+    { key: hashKey('admin-verify-ip', clientIp(req)), limit: THROTTLE_LIMITS.adminVerifyIp },
   ];
 }
 

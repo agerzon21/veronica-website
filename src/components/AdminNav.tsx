@@ -113,10 +113,9 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind
       w={RAIL_W}
       zIndex={20}
       bg="admin.rail"
-      borderRight="1px solid"
-      borderColor="gray.200"
+      color="admin.creamSoft"
       px={{ md: '12px', xl: '16px' }}
-      pt={5}
+      pt={6}
       pb={4}
       overflowY="auto"
       sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}
@@ -132,8 +131,8 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind
         alignSelf={{ md: 'center', xl: 'flex-start' }}
         flexShrink={0}
       >
-        <Image src="/assets/images/logo.svg" alt="Vero Photography" display={{ base: 'none', xl: 'block' }} h="33px" w="auto" htmlWidth={460} htmlHeight={70} />
-        <Image src="/assets/images/logo-mark.svg" alt="Vero Photography" display={{ base: 'block', xl: 'none' }} boxSize="46px" />
+        <Image src="/assets/images/logo-light.svg" alt="Vero Photography" display={{ base: 'none', xl: 'block' }} h="34px" w="auto" htmlWidth={460} htmlHeight={70} />
+        <Image src="/assets/images/logo-mark-light.svg" alt="Vero Photography" display={{ base: 'block', xl: 'none' }} boxSize="46px" />
       </Box>
 
       <Flex
@@ -149,12 +148,13 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind
         mb={2.5}
         flexShrink={0}
         borderRadius="full"
-        bg="brand.chosen"
-        color="white"
+        bg="brand.accent"
+        color="admin.ink"
         fontSize="0.9375rem"
         fontWeight="500"
+        boxShadow="0 8px 22px -12px rgba(201, 169, 110, 0.9)"
         transition="background 0.15s"
-        _hover={{ bg: 'brand.chosenHover' }}
+        _hover={{ bg: '#d6ba84' }}
       >
         <Icon as={LinePlus} boxSize="18px" />
         <Box as="span" display={{ base: 'none', xl: 'inline' }}>{t.nav.newClient}</Box>
@@ -177,34 +177,34 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind
           flexShrink={0}
           borderRadius="full"
           border="1px solid"
-          borderColor="gray.200"
-          bg="white"
-          color="gray.500"
+          borderColor="rgba(244, 237, 225, 0.12)"
+          bg="rgba(244, 237, 225, 0.05)"
+          color="admin.creamFaint"
           fontSize="0.875rem"
           transition="border-color 0.15s, color 0.15s"
-          _hover={{ borderColor: 'brand.accentBorder', color: 'gray.700' }}
+          _hover={{ borderColor: 'rgba(230, 207, 159, 0.45)', color: 'admin.cream' }}
         >
-          <Icon as={LineSearch} boxSize="17px" color="brand.accentText" />
+          <Icon as={LineSearch} boxSize="17px" color="admin.gold" />
           <Box as="span" display={{ base: 'none', xl: 'inline' }} flex="1" textAlign="left">{t.nav.find}</Box>
-          <Box as="kbd" display={{ base: 'none', xl: 'inline' }} fontFamily="body" fontSize="0.75rem" color="gray.400">{'⌘K'}</Box>
+          <Box as="kbd" display={{ base: 'none', xl: 'inline' }} fontFamily="body" fontSize="0.75rem" color="admin.creamFaint">{'⌘K'}</Box>
         </Flex>
       )}
 
       {groups.map(({ title, tabs }) => (
         <Box key={title ?? 'main'} mb={title ? 4 : 5} flexShrink={0}>
           {title && (
-            <Text display={{ base: 'none', xl: 'block' }} fontSize="0.8125rem" color="gray.500" px={3} mb={1.5}>
+            <Text display={{ base: 'none', xl: 'block' }} fontSize="0.75rem" fontWeight="500" letterSpacing="0.08em" textTransform="uppercase" color="admin.creamFaint" px={3} mb={2}>
               {title}
             </Text>
           )}
-          {title && <Box display={{ base: 'block', xl: 'none' }} h="1px" bg="gray.200" mx={2} mb={3} />}
+          {title && <Box display={{ base: 'block', xl: 'none' }} h="1px" bg="rgba(244, 237, 225, 0.12)" mx={2} mb={3} />}
           {tabs.map((tab) => (
             <RailItem key={tab.id} icon={tab.icon} label={nameOf(tab.id)} count={countOf(tab.id, counts)} active={tab.id === active} onClick={() => onGo(tab.id)} />
           ))}
         </Box>
       ))}
 
-      <Box mt="auto" pt={2} flexShrink={0}>
+      <Box mt="auto" pt={3} flexShrink={0} borderTop="1px solid" borderColor="rgba(244, 237, 225, 0.1)">
         <RailItem icon={LineMore} label={t.nav.more} count={0} active={setupOpen} onClick={onMore} testId="admin-more" />
       </Box>
     </Flex>
@@ -236,16 +236,18 @@ function RailItem({ icon, label, count, active, onClick, testId }: {
       px={{ md: 0, xl: 3 }}
       mb="2px"
       borderRadius="12px"
-      bg={active ? 'admin.tint' : 'transparent'}
-      color={active ? 'gray.800' : 'gray.600'}
+      bg={active ? 'rgba(201, 169, 110, 0.16)' : 'transparent'}
+      color={active ? 'admin.cream' : 'admin.creamSoft'}
       fontSize="0.9375rem"
       fontWeight={active ? '500' : '400'}
       textAlign="left"
       transition="background 0.15s, color 0.15s"
-      _hover={active ? undefined : { bg: 'gray.100', color: 'gray.800' }}
+      _hover={active ? undefined : { bg: 'rgba(244, 237, 225, 0.06)', color: 'admin.cream' }}
+      // A gold mark at the menu's edge beside the page she is on.
+      _before={active ? { content: '""', position: 'absolute', left: { md: '-12px', xl: '-16px' }, top: '10px', bottom: '10px', w: '3px', borderRightRadius: '3px', bg: 'brand.accent' } : undefined}
       sx={{ WebkitTapHighlightColor: 'transparent' }}
     >
-      <Icon as={icon} boxSize="20px" color={active ? 'brand.accentText' : 'gray.500'} flexShrink={0} />
+      <Icon as={icon} boxSize="20px" color={active ? 'admin.gold' : 'admin.creamFaint'} flexShrink={0} />
       <Box as="span" display={{ base: 'none', xl: 'block' }} flex="1" minW={0} overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">{label}</Box>
       {count > 0 && (
         <Box position={{ md: 'absolute', xl: 'static' }} top="2px" right="4px">
@@ -299,9 +301,7 @@ export function AdminPhoneBar({ active, counts, onGo, onMore }: Omit<NavProps, '
       left={0}
       right={0}
       zIndex={30}
-      bg="white"
-      borderTop="1px solid"
-      borderColor="gray.200"
+      bg="admin.ink"
       pb="env(safe-area-inset-bottom)"
     >
       <Flex px={1}>
@@ -326,11 +326,11 @@ export function AdminPhoneBar({ active, counts, onGo, onMore }: Omit<NavProps, '
             justify="center"
             gap="5px"
             h="64px"
-            color={it.on ? 'gray.800' : 'gray.500'}
+            color={it.on ? 'admin.cream' : 'admin.creamFaint'}
             sx={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            <Flex position="relative" align="center" justify="center" w="52px" h="28px" borderRadius="full" bg={it.on ? 'admin.tint' : 'transparent'} transition="background 0.15s">
-              <Icon as={it.icon} boxSize="21px" color={it.on ? 'brand.accentText' : 'gray.500'} />
+            <Flex position="relative" align="center" justify="center" w="52px" h="28px" borderRadius="full" bg={it.on ? 'rgba(201, 169, 110, 0.2)' : 'transparent'} transition="background 0.15s">
+              <Icon as={it.icon} boxSize="21px" color={it.on ? 'admin.gold' : 'admin.creamSoft'} />
               {it.count > 0 && (
                 <Box position="absolute" top="-5px" right="2px">
                   <Count n={it.count} small />

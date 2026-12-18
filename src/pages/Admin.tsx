@@ -4,10 +4,7 @@ import {
   VStack,
   Text,
   Input,
-  Icon,
-  InputGroup,
-  InputRightElement,
-  IconButton,
+  Flex,
   Spinner,
   ThemeProvider,
   useDisclosure,
@@ -15,8 +12,6 @@ import {
 } from '@chakra-ui/react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import FaEye from '../icons/fa/FaEye';
-import FaEyeSlash from '../icons/fa/FaEyeSlash';
 import CTAButton from '../components/ui/CTAButton';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -40,6 +35,7 @@ import AdminToday from '../components/AdminToday';
 import AdminCalendarView from '../components/AdminCalendarView';
 import { AdminMore, AdminPhoneBar, AdminRail, RAIL_W } from '../components/AdminNav';
 import AdminQuickFind from '../components/AdminQuickFind';
+import { useAdminAppHead } from '../components/useAdminAppHead';
 import type { DashTab } from '../components/adminTabs';
 import type { ClientFilter } from '../components/adminClients';
 import { todoItems } from '../components/adminFollowUps';
@@ -87,11 +83,31 @@ type View =
 // than retyping a password.
 const ADMIN_SESSION_KEY = 'vg:adminSession';
 
+/**
+ * Where the session lives. A browser tab keeps it in sessionStorage, so it
+ * dies with the tab, as above. The home-screen app (Add to Home Screen on
+ * Vero's iPhone) keeps it in localStorage: iOS throws an installed app's
+ * sessionStorage away every time the app is closed, which would mean signing
+ * in on every open. It is her own phone, and the server ends a session after
+ * 30 days whatever the device holds.
+ */
+const isInstalledApp = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  } catch {
+    return false;
+  }
+};
+const sessionStore = (): Storage => (isInstalledApp() ? localStorage : sessionStorage);
+
 /** Session tokens are 64 hex chars; a typed password is not. */
 const looksLikeSessionToken = (v: string) => /^[a-f0-9]{64}$/.test(v);
 
 const Admin = () => {
   const toast = useToast();
+  // Add to Home Screen opens the admin as its own app.
+  useAdminAppHead();
   // Email is lazy-initialized from localStorage so a returning
   // admin sees their address already filled in, a real quality-of-
   // life win for Vero, who signs in daily. hasSavedEmail gates the
@@ -109,24 +125,26 @@ const Admin = () => {
   // nobody recognised.
   const [password, setPassword] = useState(() => {
     try {
-      return sessionStorage.getItem(ADMIN_SESSION_KEY) ?? '';
+      return sessionStore().getItem(ADMIN_SESSION_KEY) ?? '';
     } catch {
       return '';
     }
   });
   // What the user types on the login screen. Separate state, deliberately.
-  const [loginPassword, setLoginPassword] = useState('');
+  // The two steps of signing in: the email, then the code that was sent to it.
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeNote, setCodeNote] = useState<'' | 'resent'>('');
   // True while we are trying a stored token, so the login form does not flash
   // before we know whether the session is still good.
   const [restoring, setRestoring] = useState(() => {
     try {
-      return looksLikeSessionToken(sessionStorage.getItem(ADMIN_SESSION_KEY) ?? '');
+      return looksLikeSessionToken(sessionStore().getItem(ADMIN_SESSION_KEY) ?? '');
     } catch {
       return false;
     }
   });
   const restoreAttempted = useRef(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [portals, setPortals] = useState<AdminPortalSummary[] | null>(null);
@@ -210,7 +228,7 @@ const Admin = () => {
         if (data.session_token) {
           setPassword(data.session_token);
           try {
-            sessionStorage.setItem(ADMIN_SESSION_KEY, data.session_token);
+            sessionStore().setItem(ADMIN_SESSION_KEY, data.session_token);
           } catch {
             // Private-mode Safari can throw. The session still works for this
             // tab; it just will not survive a reload.
@@ -230,30 +248,81 @@ const Admin = () => {
     }
   };
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!email.trim() || !loginPassword.trim()) return;
+  /**
+   * Sign-in by emailed code (2026-12-17): the email box sends a code
+   * (api/admin/_login-code.ts), the code box exchanges it for a session.
+   * There is no password anywhere on this screen.
+   */
+  const rememberEmail = () => {
+    try {
+      localStorage.setItem(SAVED_EMAIL_KEY, email.trim());
+      setHasSavedEmail(true);
+    } catch {
+      /* localStorage blocked, no-op */
+    }
+  };
+  const requestCode = async (again = false) => {
+    if (!email.trim()) return;
     setSubmitting(true);
     setError('');
-    const r = await loadPortals({ email: email.trim(), password: loginPassword.trim() });
-    setSubmitting(false);
-    if (r.ok) {
-      // Drop the typed password as soon as it has been exchanged. Nothing
-      // downstream reads it, and leaving it in state keeps it in the DOM.
-      setLoginPassword('');
-      setShowPassword(false);
-      // Remember this email for next time. Safe to swallow errors
-      // localStorage can throw in Safari private mode, and losing
-      // the autofill nicety is a strictly cosmetic regression.
-      try {
-        localStorage.setItem(SAVED_EMAIL_KEY, email.trim());
-        setHasSavedEmail(true);
-      } catch {
-        /* localStorage blocked, no-op */
+    setCodeNote('');
+    try {
+      const res = await fetch('/api/admin/login-code-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        rememberEmail();
+        setCodeStep(true);
+        setCode('');
+        if (again) setCodeNote('resent');
+      } else {
+        setError(data.error || adminDict.auth.signInFailed[readAdminLang('en')]);
       }
-    } else {
-      setError(r.error || 'Sign in failed.');
+    } catch {
+      setError('Could not reach the server.');
     }
+    setSubmitting(false);
+  };
+  const verifyCode = async () => {
+    const digits = code.replace(/\D/g, '');
+    if (digits.length !== 6) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/login-code-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), code: digits }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && typeof data.session_token === 'string') {
+        setPassword(data.session_token);
+        try {
+          sessionStore().setItem(ADMIN_SESSION_KEY, data.session_token);
+        } catch {
+          // Private-mode Safari can throw; this tab still works.
+        }
+        const r = await loadPortals({ password: data.session_token });
+        if (!r.ok) setError(r.error || 'Sign in failed.');
+        else {
+          setCodeStep(false);
+          setCode('');
+        }
+      } else {
+        setError(data.error || 'Sign in failed.');
+      }
+    } catch {
+      setError('Could not reach the server.');
+    }
+    setSubmitting(false);
+  };
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (codeStep) await verifyCode();
+    else await requestCode();
   };
 
   // "Sign in as different user", forgets the saved email and blanks
@@ -328,7 +397,7 @@ const Admin = () => {
       }).catch(() => {});
     }
     try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      sessionStore().removeItem(ADMIN_SESSION_KEY);
     } catch {
       // Private-mode Safari; the state reset below still signs them out here.
     }
@@ -345,8 +414,8 @@ const Admin = () => {
     setPortals(null);
     setEmail('');
     setPassword('');
-    setLoginPassword('');
-    setShowPassword(false);
+    setCodeStep(false);
+    setCode('');
     setError('');
     setView({ kind: 'dashboard' });
     setDashTab('today');
@@ -381,7 +450,7 @@ const Admin = () => {
         // Expired, revoked, or the account was disabled. Drop it rather than
         // leaving a dead token in storage to be retried on every load.
         try {
-          sessionStorage.removeItem(ADMIN_SESSION_KEY);
+          sessionStore().removeItem(ADMIN_SESSION_KEY);
         } catch {
           /* private-mode Safari, the state reset below is what matters */
         }
@@ -913,10 +982,16 @@ const Admin = () => {
     signInTitle: adminDict.auth.signInTitle[loginLang],
     emailLabel: adminDict.auth.emailLabel[loginLang],
     emailPlaceholder: adminDict.auth.emailPlaceholder[loginLang],
-    passwordLabel: adminDict.auth.passwordLabel[loginLang],
-    showPassword: adminDict.auth.showPassword[loginLang],
-    hidePassword: adminDict.auth.hidePassword[loginLang],
-    passwordPlaceholder: adminDict.auth.passwordPlaceholder[loginLang],
+    codeIntro: adminDict.auth.codeIntro[loginLang],
+    sendCode: adminDict.auth.sendCode[loginLang],
+    sendingCode: adminDict.auth.sendingCode[loginLang],
+    codeSent: adminDict.auth.codeSent[loginLang],
+    codeLabel: adminDict.auth.codeLabel[loginLang],
+    verifyCta: adminDict.auth.verifyCta[loginLang],
+    verifying: adminDict.auth.verifying[loginLang],
+    resendCode: adminDict.auth.resendCode[loginLang],
+    codeResent: adminDict.auth.codeResent[loginLang],
+    otherEmail: adminDict.auth.otherEmail[loginLang],
     signInCta: adminDict.auth.signInCta[loginLang],
     signingIn: adminDict.auth.signingIn[loginLang],
     adminKicker: adminDict.common.adminKicker[loginLang],
@@ -942,7 +1017,8 @@ const Admin = () => {
   };
   return (
     <>
-      <Navbar />
+      {/* Inside the home-screen app the site's own menu would lead out of the app. */}
+      {!isInstalledApp() && <Navbar />}
       <Helmet>
         <title>Admin | Vero Photography</title>
         <meta name="robots" content="noindex, nofollow" />
@@ -985,60 +1061,62 @@ const Admin = () => {
             </Box>
           )}
 
-          <Box as="form" onSubmit={handleLogin} w="100%">
+          <Box as="form" onSubmit={handleLogin} w="100%" data-testid="admin-login-form">
             <VStack spacing={5} w="100%" align="stretch">
-              <Box>
-                <Text textStyle="fieldLabel" as="label" htmlFor="admin-email" display="block" mb={2}>
-                  {loginT.emailLabel}
-                </Text>
-                <Input
-                  id="admin-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={loginT.emailPlaceholder}
-                  autoFocus
-                  autoComplete="email"
-                  {...loginField}
-                />
-              </Box>
-              <Box>
-                <Text textStyle="fieldLabel" as="label" htmlFor="admin-password" display="block" mb={2}>
-                  {loginT.passwordLabel}
-                </Text>
-                <InputGroup>
-                  <Input
-                    id="admin-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder={loginT.passwordPlaceholder}
-                    autoComplete="current-password"
-                    {...loginField}
-                    // Room for the reveal button, so a long password does
-                    // not run underneath it.
-                    pr="52px"
-                  />
-                  <InputRightElement h="52px" w="52px">
-                    <IconButton
-                      aria-label={showPassword ? loginT.hidePassword : loginT.showPassword}
-                      icon={<Icon as={showPassword ? FaEyeSlash : FaEye} boxSize={4} />}
-                      onClick={() => setShowPassword((v) => !v)}
-                      // Not a submit button: without this, Enter in the
-                      // password field would toggle visibility instead of
-                      // signing in.
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      minW="44px"
-                      h="44px"
-                      color="gray.600"
-                      _hover={{ color: 'brand.accentText', bg: 'transparent' }}
-                      sx={{ WebkitTapHighlightColor: 'transparent' }}
+              {!codeStep ? (
+                <>
+                  <Text fontSize="sm" color="gray.600" mt={-2}>
+                    {loginT.codeIntro}
+                  </Text>
+                  <Box>
+                    <Text textStyle="fieldLabel" as="label" htmlFor="admin-email" display="block" mb={2}>
+                      {loginT.emailLabel}
+                    </Text>
+                    <Input
+                      id="admin-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={loginT.emailPlaceholder}
+                      autoFocus
+                      autoComplete="email"
+                      inputMode="email"
+                      {...loginField}
                     />
-                  </InputRightElement>
-                </InputGroup>
-              </Box>
+                  </Box>
+                </>
+              ) : (
+                <>
+                  <Text fontSize="sm" color="gray.700" mt={-2} wordBreak="break-word" data-testid="admin-code-sent">
+                    {codeNote === 'resent' ? loginT.codeResent : loginT.codeSent(email.trim())}
+                  </Text>
+                  <Box>
+                    <Text textStyle="fieldLabel" as="label" htmlFor="admin-code" display="block" mb={2}>
+                      {loginT.codeLabel}
+                    </Text>
+                    <Input
+                      id="admin-code"
+                      value={code}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setCode(v);
+                      }}
+                      placeholder="000000"
+                      autoFocus
+                      // iOS offers the code from Mail or Messages right above the keyboard.
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      {...loginField}
+                      fontSize="24px"
+                      letterSpacing="0.4em"
+                      textAlign="center"
+                      sx={{ fontVariantNumeric: 'tabular-nums' }}
+                    />
+                  </Box>
+                </>
+              )}
               {error && (
                 <Text role="alert" fontSize="sm" color="red.600">
                   {error}
@@ -1050,15 +1128,47 @@ const Admin = () => {
                 size="lg"
                 fullWidth
                 isLoading={submitting}
-                loadingText={loginT.signingIn}
+                isDisabled={codeStep ? code.length !== 6 : !email.trim()}
+                loadingText={codeStep ? loginT.verifying : loginT.sendingCode}
               >
-                {loginT.signInCta}
+                {codeStep ? loginT.verifyCta : loginT.sendCode}
               </CTAButton>
+              {codeStep && (
+                <Flex justify="space-between" gap={3} flexWrap="wrap">
+                  {[
+                    { label: loginT.resendCode, onClick: () => void requestCode(true), id: 'admin-resend-code' },
+                    {
+                      label: loginT.otherEmail,
+                      onClick: () => {
+                        setCodeStep(false);
+                        setCode('');
+                        setError('');
+                      },
+                      id: 'admin-other-email',
+                    },
+                  ].map((b) => (
+                    <Box
+                      key={b.id}
+                      as="button"
+                      type="button"
+                      data-testid={b.id}
+                      onClick={b.onClick}
+                      fontSize="sm"
+                      color="brand.accentText"
+                      py={2}
+                      _hover={{ textDecoration: 'underline' }}
+                      sx={{ WebkitTapHighlightColor: 'transparent' }}
+                    >
+                      {b.label}
+                    </Box>
+                  ))}
+                </Flex>
+              )}
             </VStack>
           </Box>
         </Box>
       </SignInStage>
-      <Footer />
+      {!isInstalledApp() && <Footer />}
     </>
   );
 };
