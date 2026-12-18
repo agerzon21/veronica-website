@@ -3,6 +3,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { getDb } from '../_db.js';
 import { recordFailure, resetKeys, throttled, tooManyAttempts } from './_throttle.js';
 import { sendEmail } from '../_auto-reply.js';
+import { emailButton, emailFallbackLink, emailKicker, emailLayout, emailP, esc } from '../_email-layout.js';
 import { greetingName } from '../../src/data/client-greeting.js';
 
 /**
@@ -120,12 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         `Set a new password here (the link works for one hour):\n${resetUrl}\n\n` +
         `If this wasn't you, you can ignore this email, your password has not changed.\n\n` +
         `Vero Photography`,
-      html:
-        `<p>Hi ${name},</p>` +
-        `<p>Someone asked to reset the password for your Vero Photography client portal.</p>` +
-        `<p><a href="${resetUrl}">Set a new password</a>. The link works for one hour.</p>` +
-        `<p>If this wasn't you, you can ignore this email; your password has not changed.</p>` +
-        `<p>Vero Photography</p>`,
+      html: buildResetHtml(name, resetUrl),
     });
 
     console.log(`[portal/request-reset] reset link sent to ${email}`);
@@ -136,4 +132,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.error('[portal/request-reset] failed:', err);
     return uniform();
   }
+}
+
+/** The reset link email. Same words as before, in the branded frame. */
+export function buildResetHtml(name: string, resetUrl: string): string {
+  return emailLayout({
+    title: 'Reset your portal password',
+    preheader: 'Set a new password. The link works for one hour.',
+    footnote: "If this wasn't you, you can ignore this email; your password has not changed.",
+    body:
+      emailKicker('Client portal') +
+      emailP(`Hi ${esc(name)},`) +
+      emailP('Someone asked to reset the password for your Vero Photography client portal.') +
+      emailButton(resetUrl, 'Set a new password') +
+      emailFallbackLink("The link works for one hour. If the button doesn't work, paste this into your browser:", resetUrl),
+  });
 }

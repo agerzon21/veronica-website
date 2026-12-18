@@ -16,6 +16,7 @@
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sendEmail } from '../_auto-reply.js';
+import { emailButton, emailHeading, emailKicker, emailLayout, emailP, esc } from '../_email-layout.js';
 import { runGuarded, type CronTrigger } from './_guard.js';
 import { getDb } from '../_db.js';
 import { readTaxState } from '../admin/_tax-deadlines.js';
@@ -72,9 +73,7 @@ export async function sendTaxReminders(now: Date = new Date()): Promise<{ sent: 
       to: ALEX_EMAIL,
       subject: `[Vero Admin] Tax ${left < 0 ? 'overdue' : `due ${left === 0 ? 'today' : `in ${left} day${left === 1 ? '' : 's'}`}`}: ${d.title.en}`,
       text: lines.join('\n\n') + '\n',
-      html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#333;max-width:560px">${lines
-        .map((l) => `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`)
-        .join('')}</div>`,
+      html: buildTaxReminderHtml(d.title.en, lines, d.link?.href ?? null, d.link?.label.en ?? null),
     });
     // Recorded after each send, so a failure part way through never repeats
     // the ones already sent.
@@ -87,6 +86,23 @@ export async function sendTaxReminders(now: Date = new Date()): Promise<{ sent: 
     sent++;
   }
   return { sent, due };
+}
+
+/**
+ * The reminder email: every line of the text version, in order, plus a button
+ * for the form's own page when the deadline has one.
+ */
+export function buildTaxReminderHtml(title: string, lines: string[], linkHref: string | null, linkLabel: string | null): string {
+  return emailLayout({
+    audience: 'admin',
+    title,
+    preheader: lines[0],
+    body:
+      emailKicker('Tax reminder') +
+      emailHeading(title) +
+      lines.map((l, i) => emailP(esc(l), { small: i > 0, muted: i === lines.length - 1 })).join('') +
+      (linkHref && linkLabel ? emailButton(linkHref, linkLabel) : ''),
+  });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

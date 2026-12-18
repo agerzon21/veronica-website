@@ -23,7 +23,8 @@
 
 import { randomUUID } from 'node:crypto';
 import { getDb } from './_db.js';
-import { sendEmail, escapeHtml } from './_auto-reply.js';
+import { sendEmail } from './_auto-reply.js';
+import { emailHeading, emailKicker, emailLayout, emailP, esc } from './_email-layout.js';
 import { notifyNeedsAttention } from './_push.js';
 
 const ALERT_TO = process.env.ALEX_EMAIL ?? 'agerzon21@gmail.com';
@@ -151,9 +152,7 @@ export async function reportPaymentIssue(issue: PaymentIssue): Promise<boolean> 
       to: ALERT_TO,
       subject: `[Vero Admin] ${issue.source === 'contract' ? 'Contract' : 'Payment'} needs attention: ${issue.summary.slice(0, 90)}`,
       text: lines.join('\n\n') + '\n',
-      html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#333;max-width:560px">${lines
-        .map((l) => `<p style="margin:0 0 12px">${escapeHtml(l)}</p>`)
-        .join('')}</div>`,
+      html: buildAlertHtml(issue.source === 'contract' ? 'Contract needs attention' : 'Payment needs attention', issue.summary, lines.slice(1)),
     });
   } catch (err) {
     console.error('[payment-alerts] could not email the issue:', err, issue);
@@ -195,4 +194,21 @@ export async function clearPaymentIssues(keys: string[]): Promise<void> {
   } catch (err) {
     console.error('[payment-alerts] could not resolve issues:', err);
   }
+}
+
+/**
+ * The alert email: the summary as the lead line, then what to do, who found
+ * it and the reference, each as its own line, exactly as the text version.
+ */
+export function buildAlertHtml(heading: string, summary: string, rest: string[]): string {
+  return emailLayout({
+    audience: 'admin',
+    title: heading,
+    preheader: summary.slice(0, 140),
+    body:
+      emailKicker('Needs attention') +
+      emailHeading(heading) +
+      emailP(esc(summary)) +
+      rest.map((l) => emailP(esc(l), { small: true, muted: l.startsWith('Found by') || l.startsWith('Reference:') })).join(''),
+  });
 }

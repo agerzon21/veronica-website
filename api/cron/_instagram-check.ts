@@ -21,6 +21,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { refreshIgAvatars } from './_ig-avatar-refresh.js';
 import { sendEmail } from '../_auto-reply.js';
+import { emailCommand, emailHeading, emailKicker, emailLayout, emailLink, emailP, emailPanel, emailSteps, esc } from '../_email-layout.js';
 import { getDb } from '../_db.js';
 import { detectAndMarkRotation } from '../_ig-detect.js';
 import { runGuarded, type CronTrigger } from './_guard.js';
@@ -203,47 +204,42 @@ Steps (takes ~2 minutes):
 The site keeps working while you rotate, this email is a reminder, not an emergency. But if the token expires (past day 60) auto-refresh no longer works and you'd need a full re-mint via developers.facebook.com.
 `;
 
-  const html = `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background:#fafafa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#333;">
-  <div style="max-width:560px;margin:32px auto;background:#fff;padding:32px;border:1px solid #eaeaea;">
-    <div style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#c9a96e;font-weight:500;margin-bottom:8px;">
-      Vero Photography · Reminder
-    </div>
-    <h1 style="font-size:22px;font-weight:300;margin:0 0 16px;color:#222;">Rotate the Instagram token</h1>
-    <p style="font-size:14px;line-height:1.6;color:#444;margin:0 0 20px;">
-      ${runwayLine}
-    </p>
-
-    <div style="border-left:3px solid #c9a96e;padding:12px 16px;background:#fdf9f0;margin:0 0 20px;">
-      <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8a6e35;font-weight:500;margin-bottom:8px;">
-        Steps (~2 minutes)
-      </div>
-      <ol style="font-size:13px;line-height:1.7;color:#444;margin:0;padding-left:20px;">
-        <li>Open VS Code in the VeronicaWebsite repo</li>
-        <li>In the terminal, run:
-          <div style="margin:6px 0 4px;background:#1e1e1e;color:#d4d4d4;padding:8px 10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:11px;border-radius:2px;word-break:break-all;">vercel env pull .vercel/.env.preview.local --environment=preview --yes &amp;&amp; node --env-file=.vercel/.env.preview.local scripts/refresh-instagram-token.mjs</div>
-        </li>
-        <li>Copy the new token from the output</li>
-        <li>
-          <a href="${VERCEL_ENV_LINK}" style="color:#c9a96e;">Open Vercel env vars</a>, edit <code style="background:#f4f4f4;padding:2px 6px;border-radius:2px;font-size:11px;">IG_ACCESS_TOKEN</code>, paste, save
-        </li>
-        <li>Vercel Deployments → ⋯ on latest → Redeploy</li>
-        <li><a href="${ADMIN_LINK}" style="color:#c9a96e;">Open /admin</a> → Integrations → click <strong>Mark as Refreshed</strong></li>
-      </ol>
-    </div>
-
-    <p style="font-size:12px;color:#999;line-height:1.5;margin:24px 0 0;border-top:1px solid #eee;padding-top:16px;">
-      This is an automated reminder from the daily cron in api/cron/_instagram-check.ts. If you've already rotated but not marked it, click "Mark as Refreshed" in /admin to reset this reminder for another ~50 days.
-    </p>
-  </div>
-</body>
-</html>`;
+  const html = buildTokenReminderHtml(runwayLine);
 
   await sendEmail({
     to: ALEX_EMAIL,
     subject: '[Vero Admin] Time to rotate the Instagram token',
     text,
     html,
+  });
+}
+
+/** The rotation reminder: the same steps as the text version, in the admin frame. */
+export function buildTokenReminderHtml(runwayLine: string): string {
+  return emailLayout({
+    audience: 'admin',
+    title: 'Rotate the Instagram token',
+    preheader: runwayLine,
+    footnote:
+      'This is an automated reminder from the daily cron in api/cron/_instagram-check.ts. If you\'ve already rotated but not marked it, click "Mark as Refreshed" in /admin to reset this reminder for another ~50 days.',
+    body:
+      emailKicker('Reminder') +
+      emailHeading('Rotate the Instagram token') +
+      emailP(esc(runwayLine), { small: true }) +
+      emailPanel(
+        `<p style="margin:0 0 8px;font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#8a6a2f;">Steps (~2 minutes)</p>` +
+          emailSteps([
+            'Open VS Code in the VeronicaWebsite repo',
+            'In the terminal, run:' +
+              emailCommand(
+                'vercel env pull .vercel/.env.preview.local --environment=preview --yes && node --env-file=.vercel/.env.preview.local scripts/refresh-instagram-token.mjs',
+              ),
+            'Copy the new token from the output',
+            `${emailLink(VERCEL_ENV_LINK, 'Open Vercel env vars')}, edit <code style="background:#ffffff;padding:2px 6px;border-radius:4px;font-size:12px;">IG_ACCESS_TOKEN</code>, paste, save`,
+            'Vercel Deployments &rarr; &#8943; on latest &rarr; Redeploy',
+            `${emailLink(ADMIN_LINK, 'Open /admin')} &rarr; Integrations &rarr; click <strong>Mark as Refreshed</strong>`,
+          ]),
+      ) +
+      emailP("The site keeps working while you rotate, this email is a reminder, not an emergency.", { small: true, muted: true }),
   });
 }

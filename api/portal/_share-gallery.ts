@@ -26,6 +26,17 @@ import { checkPortalPassword } from './_password.js';
 import { galleryKeys, portalKeys, recordFailure, throttled, tooManyAttempts } from './_throttle.js';
 import { getDb } from '../_db.js';
 import { sendEmail } from '../_auto-reply.js';
+import {
+  emailButton,
+  emailFallbackLink,
+  emailKicker,
+  emailLayout,
+  emailLink,
+  emailP,
+  emailPanel,
+  emailPassword,
+  esc,
+} from '../_email-layout.js';
 import { welcomeNames } from '../../src/data/client-greeting.js';
 import { requestedSession } from './_account.js';
 
@@ -206,26 +217,30 @@ Vero Photography
 ${siteOrigin}`;
 }
 
-function buildInviteHtml(
+export function buildInviteHtml(
   fromLabel: string | null,
   siteOrigin: string,
   galleryPassword: string,
   expiresAt: string | null,
 ): string {
-  const from = fromLabel ?? 'A friend';
+  const from = esc(fromLabel ?? 'A friend');
   const directUrl = `${siteOrigin}/portal/pass?password=${encodeURIComponent(galleryPassword)}`;
   const exp = expiresAt
     ? new Date(expiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
     : null;
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi there,</p>
-<p><strong>${from}</strong> has shared their photo gallery from Vero Photography with you.</p>
-<p style="margin:24px 0;"><a href="${directUrl}" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Open the gallery</a></p>
-<p style="font-size:13px;color:#888;margin-top:-8px;">If the button doesn't work, paste this into your browser:<br><span style="word-break:break-all;color:#c9a96e;font-family:monospace;font-size:12px;">${directUrl}</span></p>
-<p style="font-size:13px;color:#888;">Or, go to <a href="${siteOrigin}/portal/pass" style="color:#c9a96e">${siteOrigin}/portal/pass</a> and enter:<br>Password: <strong style="color:#2d2d2d;font-family:monospace;">${galleryPassword}</strong></p>
-${exp ? `<p style="font-size:14px;color:#666;">The gallery will stay online until <strong>${exp}</strong>.</p>` : ''}
-<p style="font-size:12px;color:#999;margin-top:32px;">Sent on behalf of ${from} via Vero Photography.</p>
-</body></html>`;
+  return emailLayout({
+    title: 'A photo gallery for you',
+    preheader: `${fromLabel ?? 'A friend'} has shared their photo gallery from Vero Photography with you.`,
+    footnote: `Sent on behalf of ${from} via Vero Photography.`,
+    body:
+      emailKicker('A gallery for you') +
+      emailP('Hi there,') +
+      emailP(`<strong>${from}</strong> has shared their photo gallery from Vero Photography with you.`) +
+      emailButton(directUrl, 'Open the gallery') +
+      emailFallbackLink("If the button doesn't work, paste this into your browser:", directUrl) +
+      emailPanel(
+        `Or, go to ${emailLink(`${siteOrigin}/portal/pass`, `${siteOrigin}/portal/pass`)} and enter:<br>Password: ${emailPassword(galleryPassword)}`,
+      ) +
+      (exp ? emailP(`The gallery will stay online until <strong>${esc(exp)}</strong>.`, { small: true, muted: true }) : ''),
+  });
 }

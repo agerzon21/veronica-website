@@ -41,6 +41,8 @@ import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
 import { parseLocations, primaryAddress } from '../../src/data/sessionLocations.js';
 import { sendEmail } from '../_auto-reply.js';
+import { buildInviteHtml, buildInviteText, photosReadyHtml } from '../_portal-emails.js';
+import { emailButton, emailKicker, emailLayout, emailP, emailSignOff } from '../_email-layout.js';
 import { greetingName } from '../../src/data/client-greeting.js';
 import { accountPasswordHash } from '../portal/_account.js';
 import {
@@ -639,40 +641,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-function buildInviteText(firstName: string, inviteUrl: string): string {
-  const greeting = firstName ? `Hi ${firstName},` : 'Hi there,';
-  const portalUrl = `${new URL(inviteUrl).origin}/portal`;
-  return `${greeting}
-
-Your client portal with Vero Photography is ready. Click the link below to confirm your booking details and pick a password:
-
-${inviteUrl}
-
-This link is valid for 14 days and works once, to set your password. After that, sign in any time at ${portalUrl} with this email and your password.
-
-Inside, you'll be able to review and sign your contract, track your balance, and (once it's ready) view your photo gallery.
-
-Looking forward to working with you,
-Veronika`;
-}
-
-function buildInviteHtml(firstName: string, inviteUrl: string): string {
-  // The setup link works once. Saying where to go AFTER it is what was missing
-  // when a client came back to this email to pay and found it dead (2026-10-15).
-  const portalUrl = `${new URL(inviteUrl).origin}/portal`;
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${firstName || 'there'},</p>
-<p>Your client portal is ready. Click below to confirm your booking details and pick a password:</p>
-<p style="margin:24px 0;"><a href="${inviteUrl}" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Set up your portal</a></p>
-<p style="font-size:14px;color:#666;">This link is valid for 14 days. If the button doesn't work, paste this URL into your browser:<br><span style="word-break:break-all;color:#c9a96e;">${inviteUrl}</span></p>
-<p style="font-size:14px;color:#666;">The link works once, to set your password. After that, sign in any time at <a href="${portalUrl}" style="color:#c9a96e;">${portalUrl.replace(/^https?:\/\//, '')}</a> with this email and your password.</p>
-<p>Inside you'll be able to review and sign your contract, track your balance, and (once it's ready) view your photo gallery.</p>
-<p>Looking forward to working with you,<br><em>Veronika</em></p>
-</body></html>`;
-}
-
 function buildGalleryReadyText(
   firstName: string | null,
   siteOrigin: string,
@@ -701,13 +669,12 @@ Warmly,
 Veronika`;
 }
 
-function buildGalleryReadyHtml(
+export function buildGalleryReadyHtml(
   firstName: string | null,
   siteOrigin: string,
   galleryPassword: string,
   expiresAt: string,
 ): string {
-  const name = firstName || 'there';
   const exp = new Date(expiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   // Direct link with password encoded into the URL, /portal/pass auto-
   // submits when it sees ?password=, so this is a true one-click open.
@@ -715,20 +682,8 @@ function buildGalleryReadyHtml(
   // gets stripped by an email client), and the plain password as a third
   // fallback (in case the URL itself gets mangled).
   const directUrl = `${siteOrigin}/portal/pass?password=${encodeURIComponent(galleryPassword)}`;
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${name},</p>
-<p>Your photos are ready ✨</p>
-<p style="margin:24px 0;"><a href="${directUrl}" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Open my gallery</a></p>
-<p style="font-size:13px;color:#888;margin-top:-8px;">If the button doesn't work, paste this into your browser:<br><span style="word-break:break-all;color:#c9a96e;font-family:monospace;font-size:12px;">${directUrl}</span></p>
-<p style="font-size:13px;color:#888;">Or, go to <a href="${siteOrigin}/portal/pass" style="color:#c9a96e">${siteOrigin}/portal/pass</a> and enter:<br>Password: <strong style="color:#2d2d2d;font-family:monospace;">${galleryPassword}</strong></p>
-<p style="font-size:14px;color:#666;">The gallery will stay online until <strong>${exp}</strong>. Please download and back up your favourites before then.</p>
-<p>If you have any questions or want to order prints, just reply to this email.</p>
-<p>Warmly,<br><em>Veronika</em></p>
-</body></html>`;
+  return photosReadyHtml(firstName, directUrl, siteOrigin, galleryPassword, exp);
 }
-
 
 /**
  * For a client who already has a portal: their new session is in it, signed
@@ -749,17 +704,19 @@ Looking forward to it,
 Veronika`;
 }
 
-function buildAddedSessionHtml(firstName: string, eventTitle: string, portalUrl: string): string {
+export function buildAddedSessionHtml(firstName: string, eventTitle: string, portalUrl: string): string {
   const what = eventTitle ? `${escapeAttr(eventTitle)} ${/ and /.test(eventTitle) ? 'are' : 'is'}` : 'Your new session is';
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${escapeAttr(firstName) || 'there'},</p>
-<p>${what} now in your client portal, alongside your other sessions. Sign in with your usual email and password to review and sign the contract.</p>
-<p style="margin:24px 0;"><a href="${portalUrl}" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Open my portal</a></p>
-<p style="font-size:14px;color:#666;">Forgot your password? There's a reset link on the sign-in page.</p>
-<p>Looking forward to it,<br><em>Veronika</em></p>
-</body></html>`;
+  return emailLayout({
+    title: 'A new session is in your portal',
+    preheader: 'Sign in with your usual email and password to review and sign the contract.',
+    body:
+      emailKicker('Client portal') +
+      emailP(`Hi ${escapeAttr(firstName) || 'there'},`) +
+      emailP(`${what} now in your client portal, alongside your other sessions. Sign in with your usual email and password to review and sign the contract.`) +
+      emailButton(portalUrl, 'Open my portal') +
+      emailP("Forgot your password? There's a reset link on the sign-in page.", { small: true, muted: true }) +
+      emailSignOff('Looking forward to it,', 'Veronika'),
+  });
 }
 
 function escapeAttr(s: string): string {

@@ -3,6 +3,7 @@ import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { getDb } from '../_db.js';
 import { createAdminSession } from '../_admin-auth.js';
 import { sendEmail } from '../_auto-reply.js';
+import { emailCode, emailHeading, emailKicker, emailLayout, emailP } from '../_email-layout.js';
 import { adminCodeKeys, adminVerifyKeys, clearFailures, recordFailure, throttled, tooManyAttempts } from '../portal/_throttle.js';
 
 /**
@@ -107,14 +108,7 @@ export async function requestHandler(req: VercelRequest, res: VercelResponse) {
         `Your code to sign in to the Vero Photography admin. It works once, for 10 minutes.\n` +
         `Код для входа в админку Vero Photography. Действует один раз, 10 минут.\n\n` +
         `If you did not ask for it, ignore this email: nobody can sign in without the code.\n`,
-      html:
-        `<div style="font-family:-apple-system,Helvetica,Arial,sans-serif;color:#25211d;max-width:420px">` +
-        `<p style="font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#8a6e35;margin:0 0 12px">Vero Photography</p>` +
-        `<p style="font-size:36px;letter-spacing:.18em;font-weight:600;margin:0 0 16px">${code}</p>` +
-        `<p style="font-size:15px;line-height:1.5;margin:0 0 6px">Your code to sign in to the admin. It works once, for 10 minutes.</p>` +
-        `<p style="font-size:15px;line-height:1.5;margin:0 0 18px">Код для входа в админку. Действует один раз, 10 минут.</p>` +
-        `<p style="font-size:13px;line-height:1.5;color:#716a5f;margin:0">If you did not ask for it, ignore this email: nobody can sign in without the code.</p>` +
-        `</div>`,
+      html: buildLoginCodeHtml(code),
     });
     console.log(`[admin/login-code] code sent to admin ${user.id}`);
     return uniform();
@@ -122,6 +116,22 @@ export async function requestHandler(req: VercelRequest, res: VercelResponse) {
     console.error('[admin/login-code] request failed:', err);
     return uniform();
   }
+}
+
+/** The sign-in code email: the code first, then the same line in English and Russian. */
+export function buildLoginCodeHtml(code: string): string {
+  return emailLayout({
+    audience: 'admin',
+    title: 'Your sign-in code',
+    preheader: 'Your code to sign in to the admin. It works once, for 10 minutes.',
+    footnote: 'If you did not ask for it, ignore this email: nobody can sign in without the code.',
+    body:
+      emailKicker('Admin sign-in') +
+      emailHeading('Your sign-in code') +
+      emailCode(code) +
+      emailP('Your code to sign in to the admin. It works once, for 10 minutes.', { tight: true }) +
+      emailP('Код для входа в админку. Действует один раз, 10 минут.', { muted: true }),
+  });
 }
 
 export async function verifyHandler(req: VercelRequest, res: VercelResponse) {

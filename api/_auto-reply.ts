@@ -11,6 +11,15 @@
  */
 
 import { Resend } from 'resend';
+import {
+  emailDetails,
+  emailKicker,
+  emailLayout,
+  emailLink,
+  emailP,
+  emailQuote,
+  emailSignOff,
+} from './_email-layout.js';
 
 export interface ContactPayload {
   name: string;
@@ -63,39 +72,35 @@ export function buildAutoReplyHtml(data: ContactPayload): string {
   const trimmedPackage = (data.package || '').trim();
   const trimmedDate = (data.date || '').trim();
   const trimmedLocation = (data.location || '').trim();
-  const detailsBlock =
-    trimmedPackage || trimmedDate || trimmedLocation
-      ? `<p style="margin:8px 0 0;font-size:13px;color:#888;">Your inquiry:</p>
-<p style="margin:6px 0 16px;padding:8px 14px;background:#f7f5f1;border-radius:4px;color:#5a5a5a;font-size:14px;line-height:1.7;">${
-          trimmedPackage ? `<strong style="color:#2d2d2d;">Wedding package:</strong> ${escapeHtml(trimmedPackage)}<br>` : ''
-        }${
-          trimmedDate ? `<strong style="color:#2d2d2d;">Preferred date:</strong> ${escapeHtml(trimmedDate)}<br>` : ''
-        }${
-          trimmedLocation ? `<strong style="color:#2d2d2d;">Location:</strong> ${escapeHtml(trimmedLocation)}` : ''
-        }</p>`
-      : '';
-
-  const trimmedMessage = (data.message || '').trim();
-  const messageBlock = trimmedMessage
-    ? `<p style="margin:8px 0 0;font-size:13px;color:#888;">Your message:</p>
-<p style="border-left:3px solid #d8d8d8;margin:6px 0 20px;padding:6px 0 6px 14px;color:#5a5a5a;font-style:italic;font-size:14px;">${escapeHtml(trimmedMessage).replace(/\n/g, '<br>')}</p>`
+  const details: Array<[string, string]> = [];
+  if (trimmedPackage) details.push(['Wedding package', escapeHtml(trimmedPackage)]);
+  if (trimmedDate) details.push(['Preferred date', escapeHtml(trimmedDate)]);
+  if (trimmedLocation) details.push(['Location', escapeHtml(trimmedLocation)]);
+  const detailsBlock = details.length
+    ? emailP('Your inquiry:', { small: true, muted: true, tight: true }) + emailDetails(details)
     : '';
 
-  // Slim layout: no nested tables, minimal inline styles, few links. Keeps the
-  // body lightweight and avoids the link-heavy, spam-trigger patterns that hurt
-  // inbox placement from a young sending domain.
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${safeFirst},</p>
-<p>Thank you for reaching out${shootBlurb}. I just received your message and I'll personally get back to you within 24 hours.</p>
-${detailsBlock}${messageBlock}
-<p>Need a faster reply? You can also reach me on:</p>
-<p>Instagram: <a href="${INSTAGRAM_URL}" style="color:#c9a96e">@vero.art.photo</a><br>WhatsApp: <a href="${WHATSAPP_URL}" style="color:#c9a96e">${escapeHtml(WHATSAPP_PHONE)}</a></p>
-<p>Warmly,<br><em>Veronika</em></p>
-<hr style="border:none;border-top:1px solid #ececec;margin:28px 0 12px;">
-<p style="font-size:12px;color:#888;">You're receiving this because you submitted the contact form at vero.photography. If this wasn't you, just ignore this message.</p>
-</body></html>`;
+  const trimmedMessage = (data.message || '').trim();
+  const messageBlock = trimmedMessage ? emailQuote(trimmedMessage, 'Your message') : '';
+
+  // Kept light for inbox placement (this is the first mail a new lead gets):
+  // no images in the body, and the same two contact links as before. The
+  // branded frame is api/_email-layout.ts.
+  return emailLayout({
+    title: 'Thank you for reaching out',
+    preheader: `I just received your message and I'll personally get back to you within 24 hours.`,
+    footnote: "You're receiving this because you submitted the contact form at vero.photography. If this wasn't you, just ignore this message.",
+    body:
+      emailP(`Hi ${safeFirst},`) +
+      emailP(`Thank you for reaching out${shootBlurb}. I just received your message and I'll personally get back to you within 24 hours.`) +
+      detailsBlock +
+      messageBlock +
+      emailP('Need a faster reply? You can also reach me on:', { tight: true }) +
+      emailP(
+        `Instagram: ${emailLink(INSTAGRAM_URL, '@vero.art.photo')}<br>WhatsApp: ${emailLink(WHATSAPP_URL, WHATSAPP_PHONE)}`,
+      ) +
+      emailSignOff('Warmly,', 'Veronika'),
+  });
 }
 
 export function buildAutoReplyText(data: ContactPayload): string {
@@ -288,9 +293,9 @@ export async function sendAutoReply(
  * whole thread and threads with the auto-reply the customer
  * already received.
  */
-function buildLeadNotificationHtml(data: ContactPayload): string {
+export function buildLeadNotificationHtml(data: ContactPayload): string {
   const safeName = escapeHtml(data.name || 'Someone');
-  const safeEmail = escapeHtml(data.email || '');
+  const email = data.email || '';
   const trimmedPackage = (data.package || '').trim();
   const trimmedDate = (data.date || '').trim();
   const trimmedLocation = (data.location || '').trim();
@@ -298,42 +303,18 @@ function buildLeadNotificationHtml(data: ContactPayload): string {
 
   // Customer-facing preamble: reads naturally as the first quoted
   // line when Sarah receives Vero's reply. Kept generic, the shoot
-  // type shows up in the table below, so we don't need to grammar-
+  // type shows up in the rows below, so we don't need to grammar-
   // wrangle it here ("Sarah reached out about a Portrait Session
   // session" is a dup we can't have).
-  const preamble = `<p style="margin:0 0 16px;color:#2d2d2d;font-size:15px;">${safeName} reached out via vero.photography:</p>`;
-
-  const rows: string[] = [];
-  rows.push(
-    `<tr><td style="padding:4px 12px 4px 0;color:#888;font-size:13px;white-space:nowrap;">From</td><td style="padding:4px 0;color:#2d2d2d;font-size:14px;"><a href="mailto:${safeEmail}" style="color:#2d2d2d;text-decoration:none;">${safeName} &lt;${safeEmail}&gt;</a></td></tr>`,
-  );
-  if (data.shoot_type) {
-    rows.push(
-      `<tr><td style="padding:4px 12px 4px 0;color:#888;font-size:13px;white-space:nowrap;">Type</td><td style="padding:4px 0;color:#2d2d2d;font-size:14px;">${escapeHtml(data.shoot_type)}</td></tr>`,
-    );
-  }
-  // Sits between Type and Preferred date, so the row reads in the same order
+  const rows: Array<[string, string]> = [
+    ['From', `<a href="mailto:${escapeHtml(email)}" style="color:#1c1916;text-decoration:none;">${safeName} &lt;${escapeHtml(email)}&gt;</a>`],
+  ];
+  if (data.shoot_type) rows.push(['Type', escapeHtml(data.shoot_type)]);
+  // Sits between Type and Preferred date, so the rows read in the same order
   // as the inbox body Vero sees in the Messages panel.
-  if (trimmedPackage) {
-    rows.push(
-      `<tr><td style="padding:4px 12px 4px 0;color:#888;font-size:13px;white-space:nowrap;">Wedding package</td><td style="padding:4px 0;color:#2d2d2d;font-size:14px;">${escapeHtml(trimmedPackage)}</td></tr>`,
-    );
-  }
-  if (trimmedDate) {
-    rows.push(
-      `<tr><td style="padding:4px 12px 4px 0;color:#888;font-size:13px;white-space:nowrap;">Preferred date</td><td style="padding:4px 0;color:#2d2d2d;font-size:14px;">${escapeHtml(trimmedDate)}</td></tr>`,
-    );
-  }
-  if (trimmedLocation) {
-    rows.push(
-      `<tr><td style="padding:4px 12px 4px 0;color:#888;font-size:13px;white-space:nowrap;">Location</td><td style="padding:4px 0;color:#2d2d2d;font-size:14px;">${escapeHtml(trimmedLocation)}</td></tr>`,
-    );
-  }
-
-  const messageBlock = trimmedMessage
-    ? `<p style="margin:20px 0 8px;font-size:13px;color:#888;">Their message:</p>
-<p style="border-left:3px solid #d8d8d8;margin:0 0 20px;padding:6px 0 6px 14px;color:#2d2d2d;font-size:15px;white-space:pre-wrap;">${escapeHtml(trimmedMessage)}</p>`
-    : '';
+  if (trimmedPackage) rows.push(['Wedding package', escapeHtml(trimmedPackage)]);
+  if (trimmedDate) rows.push(['Preferred date', escapeHtml(trimmedDate)]);
+  if (trimmedLocation) rows.push(['Location', escapeHtml(trimmedLocation)]);
 
   // The "-- " (dash-dash-space) on its own line is the RFC 3676
   // signature delimiter. Gmail / Apple Mail / Outlook collapse
@@ -341,19 +322,20 @@ function buildLeadNotificationHtml(data: ContactPayload): string {
   // only note lives there so Sarah's view of Vero's reply doesn't
   // include "submitted via contact form, reply-to is set to their
   // address, not ours" which would be confusing to her.
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-${preamble}
-<table style="border-collapse:collapse;margin:0 0 4px;">
-${rows.join('\n')}
-</table>
-${messageBlock}
-<p style="margin:20px 0 0;color:#888;font-size:13px;">-- </p>
-<p style="margin:0;color:#aaa;font-size:12px;">Submitted via the contact form at vero.photography. Reply-To is set to ${safeName}'s address, so hitting Reply threads directly to them.</p>
-</body></html>`;
+  return emailLayout({
+    title: `${data.name || 'Someone'} reached out`,
+    preheader: trimmedMessage ? trimmedMessage.slice(0, 120) : `${data.name || 'Someone'} reached out via vero.photography`,
+    body:
+      emailKicker('New inquiry') +
+      emailP(`${safeName} reached out via vero.photography:`) +
+      emailDetails(rows) +
+      (trimmedMessage ? emailQuote(trimmedMessage, 'Their message') : '') +
+      emailP('-- ', { small: true, muted: true, tight: true }) +
+      emailP(`Submitted via the contact form at vero.photography. Reply-To is set to ${safeName}'s address, so hitting Reply threads directly to them.`, { small: true, muted: true }),
+  });
 }
 
-function buildLeadNotificationText(data: ContactPayload): string {
+export function buildLeadNotificationText(data: ContactPayload): string {
   const name = data.name || 'Someone';
 
   const lines: string[] = [

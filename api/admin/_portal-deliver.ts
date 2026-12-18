@@ -41,6 +41,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
 import { sendEmail } from '../_auto-reply.js';
+import { emailButton, emailKicker, emailLayout, emailLink, emailP, emailPanel, emailRule, emailSignOff, esc } from '../_email-layout.js';
+import { photosReadyHtml } from '../_portal-emails.js';
 import { bookingOwedTotal, salesTaxModeOf, type SalesTaxMode } from '../../src/data/sales-tax.js';
 import { deliveryMessageText } from '../../src/data/delivery-message.js';
 import { greetingName } from '../../src/data/client-greeting.js';
@@ -414,7 +416,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 }
 
 
-function buildFullDeliveryHtml(
+export function buildFullDeliveryHtml(
   firstName: string,
   expiresAt: string | Date,
   siteOrigin: string,
@@ -422,23 +424,26 @@ function buildFullDeliveryHtml(
 ): string {
   const exp = new Date(expiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const shareUrl = `${siteOrigin}/portal/pass?password=${encodeURIComponent(galleryPassword)}`;
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${firstName || 'there'},</p>
-<p>Your photos are ready ✨ View them anytime in your portal:</p>
-<p style="margin:24px 0;"><a href="${siteOrigin}/portal" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Open My Gallery</a></p>
-<p style="font-size:14px;color:#666;">Want to share these with family or friends? Anyone with the link below can view the gallery, no account needed.</p>
-<p style="font-size:13px;"><a href="${shareUrl}" style="word-break:break-all;color:#c9a96e;font-family:monospace;font-size:12px;">${shareUrl}</a></p>
-<p style="font-size:13px;color:#888;">You can change that gallery password any time from your portal, so the link stays yours to control.</p>
-<p style="font-size:14px;color:#666;">The gallery will stay online until <strong>${exp}</strong>. Please download and back up your favourites before then.</p>
-<p>If you have any questions or want to order prints, just reply to this email.</p>
-<p>Warmly,<br><em>Veronika</em></p>
-</body></html>`;
+  return emailLayout({
+    title: 'Your photos are ready',
+    preheader: 'View them anytime in your portal.',
+    body:
+      emailKicker('Your photos') +
+      emailP(`Hi ${esc(firstName) || 'there'},`) +
+      emailP('Your photos are ready ✨ View them anytime in your portal:') +
+      emailButton(`${siteOrigin}/portal`, 'Open My Gallery') +
+      emailRule() +
+      emailP('Want to share these with family or friends? Anyone with the link below can view the gallery, no account needed.', { small: true }) +
+      emailPanel(emailLink(shareUrl, shareUrl, { long: true })) +
+      emailP('You can change that gallery password any time from your portal, so the link stays yours to control.', { small: true, muted: true }) +
+      emailP(`The gallery will stay online until <strong>${esc(exp)}</strong>. Please download and back up your favourites before then.`, { small: true, muted: true }) +
+      emailP('If you have any questions or want to order prints, just reply to this email.') +
+      emailSignOff('Warmly,', 'Veronika'),
+  });
 }
 
 
-function buildSimpleDeliveryHtml(
+export function buildSimpleDeliveryHtml(
   firstName: string,
   expiresAt: string | Date,
   siteOrigin: string,
@@ -446,16 +451,5 @@ function buildSimpleDeliveryHtml(
 ): string {
   const exp = new Date(expiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const directUrl = `${siteOrigin}/portal/pass?password=${encodeURIComponent(galleryPassword)}`;
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${firstName || 'there'},</p>
-<p>Your photos are ready ✨</p>
-<p style="margin:24px 0;"><a href="${directUrl}" style="display:inline-block;padding:14px 28px;background:#c9a96e;color:#fff;text-decoration:none;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;font-size:13px;">Open my gallery</a></p>
-<p style="font-size:13px;color:#888;margin-top:-8px;">If the button doesn't work, paste this into your browser:<br><span style="word-break:break-all;color:#c9a96e;font-family:monospace;font-size:12px;">${directUrl}</span></p>
-<p style="font-size:13px;color:#888;">Or, go to <a href="${siteOrigin}/portal/pass" style="color:#c9a96e">${siteOrigin}/portal/pass</a> and enter:<br>Password: <strong style="color:#2d2d2d;font-family:monospace;">${galleryPassword}</strong></p>
-<p style="font-size:14px;color:#666;">The gallery will stay online until <strong>${exp}</strong>. Please download and back up your favourites before then.</p>
-<p>If you have any questions or want to order prints, just reply to this email.</p>
-<p>Warmly,<br><em>Veronika</em></p>
-</body></html>`;
+  return photosReadyHtml(firstName, directUrl, siteOrigin, galleryPassword, exp);
 }

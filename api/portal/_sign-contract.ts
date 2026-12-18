@@ -32,6 +32,7 @@ import { createHmac } from 'node:crypto';
 import { put } from '@vercel/blob';
 import { getDb } from '../_db.js';
 import { sendEmail, FROM_ADDRESS } from '../_auto-reply.js';
+import { emailKicker, emailLayout, emailLink, emailP, emailSignOff, esc } from '../_email-layout.js';
 import { notifyContractSigned } from '../_push.js';
 import { renderContractPdf, type AuditRecord } from '../_contract-pdf.js';
 import { contractFingerprint } from '../_contract-fingerprint.js';
@@ -364,16 +365,20 @@ Veronika
 Signed electronically by ${signerName}`;
 }
 
-function buildSignedEmailHtml(firstName: string, signerName: string): string {
-  return `<!DOCTYPE html>
-<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2d2d2d;max-width:560px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:16px;">
-<p style="font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;margin:0 0 20px;">Vero Photography</p>
-<p>Hi ${firstName || 'there'},</p>
-<p>Thank you for signing your contract, you're officially on the books.</p>
-<p>Your signed copy is attached to this email for your records. You can also access it any time from your <a href="https://vero.photography/portal" style="color:#c9a96e">Client Portal</a>.</p>
-<p>If anything looks off or you have questions, just reply to this email.</p>
-<p>Warmly,<br><em>Veronika</em></p>
-<hr style="border:none;border-top:1px solid #ececec;margin:28px 0 12px;">
-<p style="font-size:12px;color:#888;">Signed electronically by ${signerName}.</p>
-</body></html>`;
+export function buildSignedEmailHtml(firstName: string, signerName: string): string {
+  // The signer typed their own name, so it is escaped like any other input.
+  return emailLayout({
+    title: 'Your signed contract',
+    preheader: "Thank you for signing your contract, you're officially on the books.",
+    footnote: `Signed electronically by ${esc(signerName)}.`,
+    body:
+      emailKicker('Contract signed') +
+      emailP(`Hi ${esc(firstName) || 'there'},`) +
+      emailP("Thank you for signing your contract, you're officially on the books.") +
+      emailP(
+        `Your signed copy is attached to this email for your records. You can also access it any time from your ${emailLink('https://vero.photography/portal', 'Client Portal')}.`,
+      ) +
+      emailP('If anything looks off or you have questions, just reply to this email.') +
+      emailSignOff('Warmly,', 'Veronika'),
+  });
 }
