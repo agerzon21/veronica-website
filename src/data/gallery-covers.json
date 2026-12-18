@@ -1,0 +1,42 @@
+[
+  {
+    "category": "weddings",
+    "src": "/assets/photos/weddings/winged-couple-fantasy-portrait.webp",
+    "ratio": 0.637,
+    "width": 2000,
+    "focus": "50% 24%",
+    "tint": "rgb(107, 105, 83)"
+  },
+  {
+    "category": "portraits",
+    "src": "/assets/photos/portraits/blue-gown-majesty-glacier.webp",
+    "ratio": 0.636,
+    "width": 2000,
+    "focus": "50% 22%",
+    "tint": "rgb(107, 120, 129)"
+  },
+  {
+    "category": "maternity",
+    "src": "/assets/photos/maternity/maternity-lace-dress-ocean.webp",
+    "ratio": 0.64,
+    "width": 1920,
+    "focus": "50% 34%",
+    "tint": "rgb(189, 199, 205)"
+  },
+  {
+    "category": "family",
+    "src": "/assets/photos/family/jungle-family-adventure.webp",
+    "ratio": 0.667,
+    "width": 2000,
+    "focus": "50% 0%",
+    "tint": "rgb(126, 110, 75)"
+  },
+  {
+    "category": "proposals",
+    "src": "/assets/photos/proposals/lantern-festival-kiss.webp",
+    "ratio": 1.5,
+    "width": 2400,
+    "focus": "45% 50%",
+    "tint": "rgb(34, 13, 7)"
+  }
+]

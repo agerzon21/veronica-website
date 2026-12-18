@@ -9,7 +9,7 @@
  * against this same list (migration 053).
  *
  * ADDING ONE: a migration widening that CHECK, this list, its name on
- * the front page (a tile in TILES, src/components/GalleryMosaic.tsx), its hero (src/pages/Gallery.tsx), its SEO
+ * the front page (a cover in GALLERIES, src/components/GalleryCovers.tsx), its hero (src/pages/Gallery.tsx), its SEO
  * entry (src/components/SEO.tsx), its page copy (CATEGORY_META in
  * scripts/prerender-photos.mjs) and its admin label (gallery.categoryNames
  * in src/i18n/admin.ts). The build scripts read this file directly
@@ -28,13 +28,13 @@ export function isGalleryCategory(v: unknown): v is GalleryCategory {
 }
 
 /**
- * Categories with a tile but no public gallery yet. The tile says "Coming
+ * Categories with a cover but no public gallery yet. The cover says "Coming
  * soon", the page 404s, and their photos stay off every public list, the
  * sitemap and related photos, even once published in the admin, so photos
  * can be synced, reviewed and published ahead of the opening.
  *
- * OPENING ONE is a single change: take it off this list, put its photographs on
- * its tile (RING_PHOTOS, scripts/build-wall-photos.mjs), give it a cover in
+ * OPENING ONE is a single change: take it off this list, give it a magazine
+ * cover on /gallery (COVER_PHOTOS, scripts/build-wall-photos.mjs), give it a cover in
  * Gallery.tsx (and build that photo's hero variants, scripts/build-hero-variants.mjs), add its SEO entry, and add it to
  * the /gallery/:category rewrite in vercel.json.
  */

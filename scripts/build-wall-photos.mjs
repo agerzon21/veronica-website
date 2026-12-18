@@ -12,9 +12,9 @@
  * opens a page or plays on the home camera, shown the same way while the real
  * one is still on its way.
  *
- * And src/data/gallery-ring.json: the photographs the tiles on /gallery turn
- * through (src/components/GalleryMosaic.tsx), each with its gallery, its shape, its width and the
- * one colour that stands in for it until it lands.
+ * And src/data/gallery-covers.json: the cover of each gallery on /gallery
+ * (src/components/GalleryCovers.tsx), with its gallery, its shape, its width,
+ * where its subject is and the one colour that stands in for it until it lands.
  *
  * Run `npm run wall-photos` after changing the list and commit the result.
  * `--check` fails the build when the two disagree.
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(root, 'src/data/wall-photos.json');
 const SOFT = join(root, 'src/data/soft-photos.json');
-const RING = join(root, 'src/data/gallery-ring.json');
+const COVERS = join(root, 'src/data/gallery-covers.json');
 const CELL = 16;
 const COLS = 6;
 
@@ -72,34 +72,14 @@ const PHOTOS = [
   'weddings/newlyweds-panoramic-ocean-mountains',
 ];
 
-// The tiles on /gallery: each gallery's tile turns slowly through its own
-// photographs, in this order, starting with the first.
-const RING_PHOTOS = [
-  'weddings/newlyweds-running-sea',
-  'weddings/elegant-bride-flowing-veil',
+// The covers on /gallery, one per open gallery. Upright photographs suit a
+// cover best: on a phone it fills the whole screen. Each has to be in git
+// (public/assets/photos), since this runs before the build fetches the rest.
+const COVER_PHOTOS = [
   'weddings/winged-couple-fantasy-portrait',
-  'weddings/loving-wedding-embrace-bw',
-  'weddings/sparkler-tunnel-exit',
-  'weddings/lotus-pond-reflection-newlyweds',
-  'weddings/passionate-kiss-by-sea',
-  'portraits/elegant-black-woman-red-flower',
-  'portraits/shadow-play-portrait',
   'portraits/blue-gown-majesty-glacier',
-  'portraits/red-gown-poppy-field',
-  'portraits/ocean-swimming-joy',
-  'portraits/eye-connection-girl-horse',
-  'portraits/magnolia-pink-sweater',
-  'maternity/couples-beach-baby-bump-moment',
-  'maternity/pregnant-silhouette-bw',
-  'maternity/pregnant-friends-colorful-dresses',
-  'maternity/husband-hugging-pregnant-red-dress',
   'maternity/maternity-lace-dress-ocean',
-  'family/elegant-family-studio-portrait-black',
-  'family/mother-brushing-daughters-hair',
-  'family/daughters-kissing-mom-autumn',
-  'family/newborn-peace-basket',
   'family/jungle-family-adventure',
-  'family/father-son-hot-dog-fun',
   'proposals/lantern-festival-kiss',
 ];
 
@@ -112,7 +92,7 @@ const softPaths = [
 ].sort();
 
 const fileOf = (id) => join(root, 'public/assets/photos', `${id}.webp`);
-const missing = [...PHOTOS, ...RING_PHOTOS].filter((id) => !existsSync(fileOf(id)));
+const missing = [...PHOTOS, ...COVER_PHOTOS].filter((id) => !existsSync(fileOf(id)));
 if (missing.length) {
   console.error(`[wall-photos] not in public/assets/photos: ${missing.join(', ')}`);
   process.exit(1);
@@ -130,13 +110,10 @@ for (const id of PHOTOS) photos.push(await measure(id));
 // the middle slice is often the wrong one (the bride in the veil photograph
 // stands at the far left). sharp's attention crop finds the part a person
 // looks at first: cut a tall slice to get the x, a wide one to get the y.
-// Where the attention crop guessed wrong, checked by eye on a contact sheet of
-// every photograph cut tall (a phone card) and wide (a computer tile).
+// Where the attention crop guessed wrong, checked by eye on each cover cut to a
+// phone's whole screen and to a cover on a computer.
 const FOCUS = {
-  'weddings/loving-wedding-embrace-bw': '62% 50%',
   'portraits/blue-gown-majesty-glacier': '50% 22%',
-  'portraits/ocean-swimming-joy': '50% 60%',
-  'portraits/magnolia-pink-sweater': '50% 88%',
 };
 const focusOf = async (id, ratio) => {
   if (FOCUS[id]) return FOCUS[id];
@@ -153,12 +130,12 @@ const focusOf = async (id, ratio) => {
   const y = pct((await at(640, 400)).cropOffsetTop, wide - 400, wide);
   return `${x}% ${y}%`;
 };
-const ring = [];
-for (const id of RING_PHOTOS) {
+const covers = [];
+for (const id of COVER_PHOTOS) {
   const [r, g, b] = await sharp(fileOf(id)).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer();
   const { width, height, orientation } = await sharp(fileOf(id)).metadata();
   const shape = await measure(id);
-  ring.push({
+  covers.push({
     category: id.split('/')[0],
     ...shape,
     width: (orientation ?? 1) >= 5 ? height : width,
@@ -175,8 +152,8 @@ if (process.argv.includes('--check')) {
   }
   // Not the tint: a different sharp may round it differently, and it only has to be close.
   const shapes = (list) => JSON.stringify(list.map(({ src, ratio, width }) => [src, ratio, width]));
-  if (shapes(JSON.parse(readFileSync(RING, 'utf8'))) !== shapes(ring)) {
-    console.error('[wall-photos] src/data/gallery-ring.json is out of date. Run: npm run wall-photos');
+  if (shapes(JSON.parse(readFileSync(COVERS, 'utf8'))) !== shapes(covers)) {
+    console.error('[wall-photos] src/data/gallery-covers.json is out of date. Run: npm run wall-photos');
     process.exit(1);
   }
   if (JSON.stringify(Object.keys(read('src/data/soft-photos.json'))) !== JSON.stringify(softPaths)) {
@@ -202,8 +179,8 @@ const sheet = await sharp({ create: { width: COLS * CELL, height: rows * CELL, c
 writeFileSync(OUT, `${JSON.stringify({ cols: COLS, rows, photos, sheet: `data:image/webp;base64,${sheet.toString('base64')}` }, null, 2)}\n`);
 console.log(`[wall-photos] ${photos.length} photographs, sheet ${sheet.length} bytes.`);
 
-writeFileSync(RING, `${JSON.stringify(ring, null, 2)}\n`);
-console.log(`[wall-photos] ${ring.length} photographs on the gallery tiles.`);
+writeFileSync(COVERS, `${JSON.stringify(covers, null, 2)}\n`);
+console.log(`[wall-photos] ${covers.length} gallery covers.`);
 
 const soft = {};
 for (const path of softPaths) {

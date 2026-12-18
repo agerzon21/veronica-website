@@ -11,6 +11,10 @@
  *     → { success, photo: PublicPhoto }
  *     Returns a single photo, powers /photo/<category>/<slug>.
  *
+ *   GET /api/gallery/summary
+ *     → { success, galleries: { weddings: { count, first: [...] }, ... } }
+ *     Each open gallery's count and first two photos, for the covers on /gallery.
+ *
  * Both endpoints return null for width/height when Drive didn't
  * report dimensions; the client falls back to 3:2 in that case
  * (same as photos.ts's FALLBACK_DIMS did in the file-based era).
@@ -67,6 +71,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (action === 'list') return handleList(req, res);
   if (action === 'post') return handlePost(req, res);
   if (action === 'related') return handleRelated(req, res);
+  if (action === 'summary') return handleSummary(res);
   // Everything dynamic on /wedding-photography in one payload. Lives
   // here because the 12-function budget is spent; see _weddings-page.ts.
   if (action === 'wedding-page') return weddingPageHandler(req, res);
@@ -116,6 +121,39 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, photos });
   } catch (err) {
     console.error('[gallery/list] failed:', err);
+    return res.status(500).json({ success: false, error: 'Server error' });
+  }
+}
+
+/**
+ * GET /api/gallery/summary
+ *
+ * What the covers on /gallery need and nothing more: how many photographs each
+ * open gallery has, and its first two in gallery order. Pressing a cover peels
+ * its corner back onto the first of those that is not the cover itself.
+ * A few hundred bytes, where the whole list is 250KB.
+ */
+async function handleSummary(res: VercelResponse) {
+  try {
+    const sql = getDb();
+    const rows = (await sql`
+      SELECT slug, category, drive_file_id, title, alt, description, keywords, width, height
+      FROM gallery_photos
+      WHERE status = 'published'
+        AND deleted_at IS NULL
+      ORDER BY sort_order DESC, published_at DESC NULLS LAST
+    `) as Row[];
+    const galleries: Record<string, { count: number; first: { slug: string; url: string; width: number | null; height: number | null }[] }> = {};
+    for (const r of rows) {
+      if (!hasStatic(r) || !isPublicGalleryCategory(r.category)) continue;
+      const g = (galleries[r.category] ??= { count: 0, first: [] });
+      g.count += 1;
+      if (g.first.length < 2) g.first.push({ slug: r.slug, url: rowToPublic(r).url, width: r.width, height: r.height });
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({ success: true, galleries });
+  } catch (err) {
+    console.error('[gallery/summary] failed:', err);
     return res.status(500).json({ success: false, error: 'Server error' });
   }
 }

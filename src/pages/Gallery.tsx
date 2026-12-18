@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Helmet } from 'react-helmet-async';
 import PhotoHero from '../components/ui/PhotoHero';
-import GalleryMosaic from '../components/GalleryMosaic';
+import GalleryCovers from '../components/GalleryCovers';
 import GalleryGrid from '../components/GalleryGrid';
 import NotFound from './NotFound';
 import { useSmartBack } from '../components/ui/useSmartBack';
@@ -147,11 +147,11 @@ const Gallery = () => {
 
   if (!category) {
     return (
-      <Box minH="100vh" bg="white">
+      <Box minH="100vh" bg="#f4f0e9">
         <Helmet>
           <meta property="og:image" content={`https://vero.photography${GALLERY_SHARE}`} />
         </Helmet>
-        <GalleryMosaic />
+        <GalleryCovers />
       </Box>
     );
   }
