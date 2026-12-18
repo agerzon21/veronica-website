@@ -39,6 +39,7 @@ import AdminMessages, { REFINE_SESSION_KEY, type ConversationSummary } from '../
 import AdminToday from '../components/AdminToday';
 import AdminCalendarView from '../components/AdminCalendarView';
 import { AdminMore, AdminPhoneBar, AdminRail, RAIL_W } from '../components/AdminNav';
+import AdminQuickFind from '../components/AdminQuickFind';
 import type { DashTab } from '../components/adminTabs';
 import type { ClientFilter } from '../components/adminClients';
 import { todoItems } from '../components/adminFollowUps';
@@ -180,6 +181,7 @@ const Admin = () => {
   // desktop tab strip. Contents: sign out, jump to public site,
   // integrations for super-admin.
   const menuDisclosure = useDisclosure();
+  const findDisclosure = useDisclosure();
 
   // Two-form fetcher. On INITIAL login (`credentials` includes email),
   // the endpoint validates the email+password pair, this is what makes
@@ -508,6 +510,19 @@ const Admin = () => {
    */
   const [threads, setThreads] = useState<ConversationSummary[] | null>(null);
   const signedIn = portals !== null;
+  // Quick find: Cmd+K on a Mac, Ctrl+K elsewhere, from anywhere in the admin.
+  const openFind = findDisclosure.onOpen;
+  useEffect(() => {
+    if (!signedIn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openFind();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [signedIn, openFind]);
   useEffect(() => {
     if (!signedIn || !password || dashTab === 'messages') return;
     let gone = false;
@@ -814,6 +829,7 @@ const Admin = () => {
           onGo={navigateToTab}
           onMore={menuDisclosure.onOpen}
           onNew={() => requestNav(() => setView({ kind: 'mode-chooser' }))}
+          onFind={findDisclosure.onOpen}
         />
         {/* Out of the way of the new-client forms, which have their own way back
             and their own button at the foot of the screen. */}
@@ -845,6 +861,25 @@ const Admin = () => {
           isSuper={adminLevel === 'super'}
           onGo={navigateToTab}
           onSignOut={handleSignOut}
+          onFind={findDisclosure.onOpen}
+        />
+
+        <AdminQuickFind
+          isOpen={findDisclosure.isOpen}
+          onClose={findDisclosure.onClose}
+          isSuper={adminLevel === 'super'}
+          password={password}
+          portals={portals}
+          onTab={navigateToTab}
+          onNew={() => requestNav(() => setView({ kind: 'mode-chooser' }))}
+          onClient={(id) => requestNav(() => setView({ kind: 'detail', id }))}
+          onConversation={(id) =>
+            requestNav(() => {
+              setOpenConversation(id);
+              setDashTab('messages');
+              setView({ kind: 'dashboard' });
+            })
+          }
         />
       </AdminI18nProvider>
       </ThemeProvider>

@@ -2,7 +2,7 @@ import {
   Box, Drawer, DrawerBody, DrawerCloseButton, DrawerContent, DrawerOverlay, Flex, Icon, Image, SimpleGrid, Text, useBreakpointValue,
 } from '@chakra-ui/react';
 import { useEffect, useRef } from 'react';
-import { LineGlobe, LineMore, LinePlus, LineSignOut } from '../icons/adminLine';
+import { LineGlobe, LineMore, LinePlus, LineSearch, LineSignOut } from '../icons/adminLine';
 import { TONES } from './adminTones';
 import { useAdminLang } from '../i18n/admin';
 import Segmented from './ui/Segmented';
@@ -18,7 +18,7 @@ import { allowed, BUSINESS_TABS, MAIN_TABS, PHONE_BAR, SETUP_TABS, WEBSITE_TABS,
  */
 
 /** The side menu's width: icons alone on a small computer, words beside them on a larger one. */
-export const RAIL_W = { base: '0px', md: '76px', xl: '236px' };
+export const RAIL_W = { base: '0px', md: '76px', xl: '264px' };
 
 export interface NavCounts {
   today: number;
@@ -27,6 +27,8 @@ export interface NavCounts {
 
 interface NavProps {
   active: DashTab;
+  /** Opens quick find (AdminQuickFind). */
+  onFind?: () => void;
   isSuper: boolean;
   counts: NavCounts;
   onGo: (t: DashTab) => void;
@@ -88,7 +90,7 @@ const Count = ({ n, small = false }: { n: number; small?: boolean }) => (
   </Flex>
 );
 
-export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew }: NavProps & { onNew: () => void }) {
+export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind }: NavProps & { onNew: () => void }) {
   const { t } = useAdminLang();
   const nameOf = useTabName(isSuper);
   const setupOpen = SETUP_TABS.some((s) => s.id === active);
@@ -124,13 +126,14 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew }: NavP
         type="button"
         onClick={() => onGo('today')}
         aria-label={t.nav.today}
-        mb={5}
-        px={{ md: 0, xl: 2 }}
+        mt={1}
+        mb={6}
+        px={{ md: 0, xl: 1.5 }}
         alignSelf={{ md: 'center', xl: 'flex-start' }}
         flexShrink={0}
       >
-        <Image src="/assets/images/logo.svg" alt="Vero Photography" display={{ base: 'none', xl: 'block' }} h="27px" w="auto" htmlWidth={460} htmlHeight={70} />
-        <Image src="/assets/images/logo-mark.svg" alt="Vero Photography" display={{ base: 'block', xl: 'none' }} boxSize="36px" />
+        <Image src="/assets/images/logo.svg" alt="Vero Photography" display={{ base: 'none', xl: 'block' }} h="33px" w="auto" htmlWidth={460} htmlHeight={70} />
+        <Image src="/assets/images/logo-mark.svg" alt="Vero Photography" display={{ base: 'block', xl: 'none' }} boxSize="46px" />
       </Box>
 
       <Flex
@@ -143,7 +146,7 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew }: NavP
         justify="center"
         gap={2}
         h="44px"
-        mb={5}
+        mb={2.5}
         flexShrink={0}
         borderRadius="full"
         bg="brand.chosen"
@@ -156,6 +159,36 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew }: NavP
         <Icon as={LinePlus} boxSize="18px" />
         <Box as="span" display={{ base: 'none', xl: 'inline' }}>{t.nav.newClient}</Box>
       </Flex>
+
+      {onFind && (
+        <Flex
+          as="button"
+          type="button"
+          onClick={onFind}
+          aria-label={t.nav.find}
+          title={`${t.nav.find} (⌘K)`}
+          data-testid="admin-find"
+          align="center"
+          justify={{ md: 'center', xl: 'flex-start' }}
+          gap={2.5}
+          h="40px"
+          px={{ md: 0, xl: 3.5 }}
+          mb={5}
+          flexShrink={0}
+          borderRadius="full"
+          border="1px solid"
+          borderColor="gray.200"
+          bg="white"
+          color="gray.500"
+          fontSize="0.875rem"
+          transition="border-color 0.15s, color 0.15s"
+          _hover={{ borderColor: 'brand.accentBorder', color: 'gray.700' }}
+        >
+          <Icon as={LineSearch} boxSize="17px" color="brand.accentText" />
+          <Box as="span" display={{ base: 'none', xl: 'inline' }} flex="1" textAlign="left">{t.nav.find}</Box>
+          <Box as="kbd" display={{ base: 'none', xl: 'inline' }} fontFamily="body" fontSize="0.75rem" color="gray.400">{'⌘K'}</Box>
+        </Flex>
+      )}
 
       {groups.map(({ title, tabs }) => (
         <Box key={title ?? 'main'} mb={title ? 4 : 5} flexShrink={0}>
@@ -315,13 +348,14 @@ export function AdminPhoneBar({ active, counts, onGo, onMore }: Omit<NavProps, '
 }
 
 /** Everything that is not daily. From the bottom on a phone, from the right on a computer. */
-export function AdminMore({ isOpen, onClose, active, isSuper, onGo, onSignOut }: {
+export function AdminMore({ isOpen, onClose, active, isSuper, onGo, onSignOut, onFind }: {
   isOpen: boolean;
   onClose: () => void;
   active: DashTab;
   isSuper: boolean;
   onGo: (t: DashTab) => void;
   onSignOut: () => void;
+  onFind?: () => void;
 }) {
   const { t, lang, setLang } = useAdminLang();
   const nameOf = useTabName(isSuper);
@@ -360,6 +394,33 @@ export function AdminMore({ isOpen, onClose, active, isSuper, onGo, onSignOut }:
           <Text as="h2" fontFamily="heading" fontSize="1.875rem" lineHeight="1.1" color="gray.800" mb={5}>
             {t.nav.more}
           </Text>
+
+          {onFind && (
+            <Flex
+              as="button"
+              type="button"
+              data-testid="more-find"
+              onClick={() => {
+                onClose();
+                onFind();
+              }}
+              display={{ base: 'flex', md: 'none' }}
+              w="100%"
+              h="52px"
+              mb={4}
+              px={4}
+              gap={3}
+              align="center"
+              borderRadius="full"
+              bg="white"
+              color="gray.500"
+              fontSize="1rem"
+              sx={{ WebkitTapHighlightColor: 'transparent' }}
+            >
+              <Icon as={LineSearch} boxSize="20px" color="brand.accentText" />
+              {t.nav.findPlaceholder}
+            </Flex>
+          )}
 
           {/* On a computer these are already in the side menu. */}
           <SimpleGrid columns={3} spacing={2.5} display={{ base: 'grid', md: 'none' }} mb={4}>

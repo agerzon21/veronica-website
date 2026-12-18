@@ -177,6 +177,15 @@ const dict = {
     drone: { en: 'Drone licence', ru: 'Лицензия на дрон' },
     tax: { en: 'Taxes', ru: 'Налоги' },
     analytics: { en: 'Analytics', ru: 'Аналитика' },
+    // Quick find: one box that reaches any page, client or conversation.
+    find: { en: 'Find', ru: 'Найти' },
+    findPlaceholder: { en: 'A client, a conversation or a page', ru: 'Клиент, переписка или раздел' },
+    findPages: { en: 'Pages', ru: 'Разделы' },
+    findClients: { en: 'Clients', ru: 'Клиенты' },
+    findConversations: { en: 'Conversations', ru: 'Переписки' },
+    findNone: { en: (q: string) => `Nothing called "${q}"`, ru: (q: string) => `Ничего не найдено по «${q}»` },
+    findHint: { en: 'Arrows to move, Enter to open, Esc to close', ru: 'Стрелки: выбрать, Enter: открыть, Esc: закрыть' },
+    findNew: { en: 'New client', ru: 'Новый клиент' },
   },
 
   /** The page the admin opens on (2026-12-17). */
@@ -912,6 +921,12 @@ const dict = {
       en: 'Select a conversation from the left to view messages.',
       ru: 'Выбери диалог слева, чтобы увидеть сообщения.',
     },
+    // The right-hand pane on a computer before a thread is open: who is waiting.
+    paneWaiting: { en: (n: number) => (n === 1 ? 'One person is waiting for a reply' : `${n} people are waiting for a reply`), ru: (n: number) => (n === 1 ? 'Один человек ждёт ответа' : `Ждут ответа: ${n}`) },
+    paneFollowUp: { en: 'Worth a follow-up', ru: 'Стоит напомнить о себе' },
+    paneCaughtUp: { en: 'All caught up', ru: 'Всё отвечено' },
+    paneCaughtUpBody: { en: 'Nobody is waiting for a reply. Pick any conversation on the left.', ru: 'Никто не ждёт ответа. Можно открыть любую переписку слева.' },
+    paneFindHint: { en: 'Press ⌘K anywhere in the admin to find a client or conversation.', ru: 'Нажми ⌘K в любом месте админки, чтобы найти клиента или переписку.' },
     noConversationsYetTitle: { en: 'No conversations yet', ru: 'Пока нет диалогов' },
     emptyStateBody: {
       en: 'As soon as someone DMs @vero.art.photo or emails you, the conversation will appear here. Instagram DMs get a first response from the AI assistant unless you pause it; email conversations are always manual for now.',

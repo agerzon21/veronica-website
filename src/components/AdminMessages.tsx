@@ -1228,7 +1228,7 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
                 refreshToken={threadRefresh}
               />
             ) : (
-              <SelectPrompt />
+              <SelectPrompt conversations={conversations ?? []} onSelect={setSelectedId} />
             )}
           </Box>
 
@@ -4611,14 +4611,61 @@ function MessageBubble({
   );
 }
 
-function SelectPrompt() {
+/**
+ * The right-hand pane on a computer before a thread is open. It used to say
+ * only "select a conversation", which left the biggest part of the screen
+ * empty; now it lists who is waiting for a reply (the same rule as the number
+ * on Messages and the list on Today) and the leads worth a follow-up, each one
+ * click from open.
+ */
+function SelectPrompt({ conversations, onSelect }: { conversations: ConversationSummary[]; onSelect: (id: string) => void }) {
   const { t } = useAdminLang();
+  const waiting = conversations.filter((c) => c.unread_count > 0 && !c.is_promotional);
+  const followUp = conversations.filter((c) => c.needs_follow_up && !waiting.includes(c)).slice(0, 4);
+  const section = (title: string, list: ConversationSummary[]) => (
+    <Box w="100%">
+      {title && (
+        <Text fontSize="0.8125rem" color="gray.500" mb={2} px={1}>
+          {title}
+        </Text>
+      )}
+      <Box borderRadius="16px" border="1px solid" borderColor="gray.200" overflow="hidden" bg="white">
+        <VStack spacing={0} align="stretch" divider={<Box h="1px" bg="gray.100" />}>
+          {list.map((c) => (
+            <ConversationListRow key={c.id} conv={c} isSelected={false} onClick={() => onSelect(c.id)} />
+          ))}
+        </VStack>
+      </Box>
+    </Box>
+  );
   return (
-    <Flex flex={1} justify="center" align="center" p={8} direction="column" gap={3} color="gray.500">
-      <Icon as={LineMessages} boxSize="36px" color="brand.accent" />
-      <Text textAlign="center">
-        {t.messages.selectPrompt}
-      </Text>
+    <Flex flex={1} justify="center" align="flex-start" px={{ base: 6, xl: 10 }} py={{ base: 8, xl: 12 }} overflowY="auto" data-testid="messages-pane-overview">
+      <VStack w="100%" maxW="560px" spacing={7} align="stretch">
+        {waiting.length === 0 ? (
+          <Flex direction="column" align="center" textAlign="center" gap={3} pt={10}>
+            <Flex boxSize="64px" borderRadius="full" bg="admin.tint" align="center" justify="center">
+              <Icon as={LineMessages} boxSize="28px" color="brand.accentText" />
+            </Flex>
+            <Text fontFamily="heading" fontSize="1.75rem" lineHeight="1.1" color="gray.800">
+              {t.messages.paneCaughtUp}
+            </Text>
+            <Text color="gray.500" maxW="340px">
+              {t.messages.paneCaughtUpBody}
+            </Text>
+          </Flex>
+        ) : (
+          <Box>
+            <Text fontFamily="heading" fontSize="1.75rem" lineHeight="1.15" color="gray.800" mb={4}>
+              {t.messages.paneWaiting(waiting.length)}
+            </Text>
+            {section('', waiting)}
+          </Box>
+        )}
+        {followUp.length > 0 && section(t.messages.paneFollowUp, followUp)}
+        <Text fontSize="0.8125rem" color="gray.400" textAlign="center">
+          {t.messages.paneFindHint}
+        </Text>
+      </VStack>
     </Flex>
   );
 }
