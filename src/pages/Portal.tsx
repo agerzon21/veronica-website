@@ -14,7 +14,7 @@ import { Helmet } from 'react-helmet-async';
 import FaChevronRight from '../icons/fa/FaChevronRight';
 import FaEye from '../icons/fa/FaEye';
 import FaEyeSlash from '../icons/fa/FaEyeSlash';
-import CTAButton from '../components/ui/CTAButton';
+import CTAButton, { PillButtons } from '../components/ui/CTAButton';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { HEADER_CLEARANCE } from '../components/portalLayout';
@@ -938,6 +938,8 @@ const Portal = () => {
           <title>{clientData.client_name ? `${clientData.client_name}, Portal` : 'Client Portal'} | Vero Photography</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
+        {/* The signed-in portal's buttons are the new rounded pills (2026-12-17); the form above keeps the site's. */}
+        <PillButtons>
         <ClientAccountHome
           data={clientData}
           credentials={portalCredentials}
@@ -950,6 +952,7 @@ const Portal = () => {
           }}
         />
         {bookSessionModal}
+        </PillButtons>
         <Footer />
       </Suspense>
     );
@@ -975,6 +978,7 @@ const Portal = () => {
           <title>{clientData.client_name ? `${clientData.client_name}, Portal` : 'Client Portal'} | Vero Photography</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
+        <PillButtons>
         <PaymentReturnBanner
           credentials={portalCredentials}
           data={clientData}
@@ -999,6 +1003,7 @@ const Portal = () => {
           onLogout={handleLogout}
         />
         {bookSessionModal}
+        </PillButtons>
         {/* Only the NAVBAR was the problem here: it offered a signed-in client
             a link to the Client Portal they were already standing in. The
             footer carries contact and privacy, which a client has more reason
@@ -1016,11 +1021,13 @@ const Portal = () => {
   if (galleryData) {
     return (
       <Suspense fallback={<PortalOpening />}>
-        <PortalGalleryView
-          data={galleryData}
-          galleryPassword={galleryPassword}
-          onSignOut={handleGalleryLogout}
-        />
+        <PillButtons>
+          <PortalGalleryView
+            data={galleryData}
+            galleryPassword={galleryPassword}
+            onSignOut={handleGalleryLogout}
+          />
+        </PillButtons>
       </Suspense>
     );
   }
@@ -1045,7 +1052,9 @@ const Portal = () => {
         <title>Portal | Vero Photography</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
-      <SignInStage eyebrow="Client portal" title="A home for every story">
+      {/* Pills like the signed-in portal (2026-12-17); the Navbar above keeps the site's buttons. */}
+      <PillButtons>
+      <SignInStage eyebrow="Client portal" title="A home for every story" titleOnCard>
         {/* Two doors, one open: they are two different people, not two views of
             one thing, and each keeps its name and description visible when
             closed. `tab` already drives the URL (/portal versus /portal/pass)
@@ -1206,6 +1215,7 @@ const Portal = () => {
           </Text>
         </VStack>
       </SignInStage>
+      </PillButtons>
     <Footer />
     </>
   );

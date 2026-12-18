@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Box, Icon, Spinner, useTheme } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import type { IconType } from 'react-icons';
@@ -428,6 +428,86 @@ const softStyles = (variant: Variant, size: Size): Record<string, any> => ({
     : {}),
 });
 
+/**
+ * The client portal's version of a button (Alex, 2026-12-17: the square gold
+ * plates looked "bricky", the old style beside the new magazine pages). A
+ * rounded pill like the lightbox's "Photo details" and the gallery covers'
+ * "Open": small tracked capitals a weight up, espresso for the one primary
+ * action, a warm hairline for the rest, and a quiet Sign out that only turns
+ * red under the pointer. No jump on hover, and hover only where a pointer is,
+ * so a tap on a phone does not leave a pill stuck in its hover fill.
+ *
+ * Switched on for a whole subtree by <PillButtons>, which the portal views are
+ * wrapped in (Portal.tsx), so no call site changes. The public site and the
+ * admin never mount it.
+ */
+const ESPRESSO = '#1c1916';
+const ESPRESSO_RAISED = '#2e2924';
+const CREAM = '#f4ede1';
+const GOLD_PALE = '#e6cf9f';
+const PILL_INK = '#2a2520';
+const PILL_LINE = '#dccfb6';
+
+const pillStyles = (variant: Variant, size: Size, tone: Tone): { sx: Record<string, any>; rest: Record<string, any> } => {
+  const dark = tone === 'dark';
+  const look: Record<string, { rest: Record<string, any>; hover: Record<string, any>; active: Record<string, any>; icon: string }> = {
+    solid: dark
+      ? { rest: { bg: GOLD_PALE, color: ESPRESSO, borderColor: GOLD_PALE }, hover: { bg: '#efdcb3', borderColor: '#efdcb3' }, active: { bg: '#d9bf8a' }, icon: ESPRESSO }
+      : { rest: { bg: ESPRESSO, color: CREAM, borderColor: ESPRESSO }, hover: { bg: ESPRESSO_RAISED, borderColor: ESPRESSO_RAISED }, active: { bg: '#000' }, icon: GOLD_PALE },
+    solidMuted: {
+      rest: { bg: '#efe8da', color: GOLD_TEXT_DEEP, borderColor: '#e3d6bd' },
+      hover: { borderColor: GOLD },
+      active: { bg: '#e8dfcd' },
+      icon: GOLD_TEXT_DEEP,
+    },
+    ghost: dark
+      ? { rest: { bg: 'transparent', color: 'rgba(244, 237, 225, 0.82)', borderColor: 'transparent' }, hover: { bg: 'rgba(244, 237, 225, 0.08)', color: CREAM }, active: { bg: 'rgba(244, 237, 225, 0.14)' }, icon: GOLD_PALE }
+      : { rest: { bg: 'transparent', color: '#57514a', borderColor: 'transparent' }, hover: { bg: 'rgba(201, 169, 110, 0.12)', color: ESPRESSO }, active: { bg: 'rgba(201, 169, 110, 0.2)' }, icon: GOLD_TEXT },
+    danger: {
+      rest: { bg: 'transparent', color: '#6b625a', borderColor: '#ddd3c4' },
+      hover: { bg: '#fdf4f2', color: DANGER_ACTIVE, borderColor: '#d9a59c' },
+      active: { bg: '#fbe3df' },
+      icon: '#b0483a',
+    },
+    outline: dark
+      ? { rest: { bg: 'rgba(244, 237, 225, 0.04)', color: CREAM, borderColor: 'rgba(230, 207, 159, 0.4)' }, hover: { bg: 'rgba(230, 207, 159, 0.12)', borderColor: GOLD_PALE }, active: { bg: 'rgba(230, 207, 159, 0.2)' }, icon: GOLD_PALE }
+      : { rest: { bg: 'white', color: PILL_INK, borderColor: PILL_LINE }, hover: { bg: '#fffaf1', borderColor: GOLD, color: ESPRESSO }, active: { bg: '#f6efe2' }, icon: GOLD_TEXT },
+  };
+  const v = look[variant] ?? look.outline;
+  const sizing =
+    size === 'lg'
+      ? { px: { base: 8, md: 9 }, py: 0, h: { base: '56px', md: '52px' }, minH: 0, fontSize: '0.8125rem', letterSpacing: '0.2em', gap: 3 }
+      : size === 'sm'
+        ? { px: 5, py: 0, minH: { base: '44px', md: '40px' }, fontSize: { base: '0.6875rem', md: '0.65625rem' }, letterSpacing: '0.17em', gap: 2 }
+        : { px: { base: 6, md: 7 }, py: 0, minH: { base: '48px', md: '46px' }, fontSize: '0.75rem', letterSpacing: '0.18em', gap: 2.5 };
+  return {
+    rest: {
+      ...sizing,
+      borderRadius: 'full',
+      border: '1px solid',
+      fontWeight: 500,
+      textTransform: 'uppercase',
+      transition: 'background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease',
+      ...v.rest,
+      // Cleared here; the pill's own hover lives in sx, behind (hover: hover).
+      _hover: { textDecoration: 'none' },
+      _active: v.active,
+      _focusVisible: { outline: `2px solid ${GOLD}`, outlineOffset: '3px' },
+    },
+    sx: {
+      '& svg': { color: v.icon, transition: 'color 0.25s ease' },
+      '@media (hover: hover)': { '&:hover': { ...v.hover, textDecoration: 'none' } },
+    },
+  };
+};
+
+const PillLook = createContext(false);
+
+/** Every CTAButton inside renders as the portal's pill (see pillStyles). */
+export const PillButtons = ({ children }: { children: React.ReactNode }) => (
+  <PillLook.Provider value>{children}</PillLook.Provider>
+);
+
 const PhotoFan = ({ thumbs }: { thumbs: string[] }) => (
   // pl offsets the first photo's negative margin, so the fan starts flush.
   // The prints are taller than the pill on purpose; the negative margin keeps
@@ -531,6 +611,8 @@ const CTAButton = ({
   // the effect bails out unless this is a photoTab on a device without hover.
   const isPhotoTab = variant === 'photoTab';
   const soft = (useTheme() as { buttonLook?: string }).buttonLook === 'soft' && !isPhotoTab;
+  const pill = useContext(PillLook) && !soft && variant !== 'photoTab' && variant !== 'tab' && variant !== 'tabMuted';
+  const pillLook = pill ? pillStyles(variant, size, tone) : null;
   const rootRef = useRef<HTMLElement | null>(null);
   const [play, setPlay] = useState(false);
   useEffect(() => {
@@ -593,6 +675,7 @@ const CTAButton = ({
     ...sizeStyles[size],
     ...variantStyle,
     ...(soft ? softStyles(variant, size) : {}),
+    ...(pillLook ? pillLook.rest : {}),
     ...(h !== undefined ? { h } : {}),
     ...(flex !== undefined ? { flex } : {}),
     ...(fullWidth
@@ -605,7 +688,7 @@ const CTAButton = ({
             ),
           }
       : {}),
-    sx: { WebkitTapHighlightColor: 'transparent', ...variantSx },
+    sx: { WebkitTapHighlightColor: 'transparent', ...variantSx, ...(pillLook ? pillLook.sx : {}) },
   };
 
   const content = isPhotoTab ? (

@@ -1071,7 +1071,7 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
    * set, which is exactly the moment they are most likely to want Download All.
    *
    * It parks 20px above the footer. The two sections that can end the page
-   * (the gallery pass on /portal, Sign Out on /portal/pass) carry 88px of
+   * (the gallery pass on /portal, Sign Out on /portal/pass) carry 112px of
    * bottom padding so their last buttons stay clear of it.
    *
    * Neither number is written down here. The footer's box gives the overlap,
@@ -1114,31 +1114,42 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
   // Espresso with a gold hairline, the dark band of the magazine covers, so
   // the one thing floating over the photographs reads as part of the same
   // printed page rather than a white chip on top of it. Solid: no blur
-  // behind its words. The buttons are CTAButton's ghost on its dark tone.
+  // behind its words. Inside, the portal's pills on their dark tone
+  // (2026-12-17): Download All is the one filled pale gold pill, Share and
+  // Favorites are quiet beside it, and the favourites count is a gold badge.
+  // On a phone the bar spans the screen above the home indicator; on a
+  // computer it hugs its buttons in the middle.
   return (
-    <Box
+    <Flex
       position="fixed"
-      bottom={{ base: 3, md: 5 }}
-      left="50%"
-      transform={`translateX(-50%) translateY(-${lift}px)`}
+      left={0}
+      right={0}
+      bottom={0}
+      justify="center"
+      px={{ base: 2, md: 0 }}
+      pb={{ base: 'calc(8px + env(safe-area-inset-bottom, 0px))', md: '22px' }}
+      transform={`translateY(-${lift}px)`}
       willChange="transform"
       zIndex={40}
-      bg={ESPRESSO}
-      border="1px solid"
-      borderColor="rgba(201, 169, 110, 0.5)"
-      borderRadius="full"
-      boxShadow="0 14px 34px -10px rgba(20, 16, 12, 0.55)"
-      px={{ base: 1.5, md: 2 }}
-      py={{ base: 0.5, md: 1 }}
-      overflow="hidden"
-      maxW="calc(100vw - 16px)"
-      data-testid="gallery-action-bar"
+      pointerEvents="none"
     >
-      <Flex align="center">
-        <CTAButton href={driveUrl} newTab icon={FaDownload} variant="ghost" tone="dark" size="sm">
+      <Flex
+        align="center"
+        gap={{ base: 0, md: 1 }}
+        pointerEvents="auto"
+        w={{ base: '100%', md: 'auto' }}
+        maxW={{ base: '30rem', md: 'none' }}
+        bg={ESPRESSO}
+        border="1px solid"
+        borderColor="rgba(230, 207, 159, 0.38)"
+        borderRadius="full"
+        boxShadow="0 18px 40px -14px rgba(20, 16, 12, 0.6), inset 0 1px 0 rgba(244, 237, 225, 0.06)"
+        p="5px"
+        data-testid="gallery-action-bar"
+      >
+        <CTAButton href={driveUrl} newTab icon={FaDownload} variant="solid" tone="dark" size="sm" flex={{ base: '1 1 auto', md: '0 0 auto' }}>
           Download All
         </CTAButton>
-        <ActionBarDivider />
         <CTAButton onClick={handleShareClick} icon={FaShareAlt} variant="ghost" tone="dark" size="sm">
           Share
         </CTAButton>
@@ -1147,9 +1158,7 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
             <ActionBarDivider />
             {/* Favorites are how a client picks photos out of the set, so the
                 bar carries the one thing to do with them: look at just those.
-                While that is on it says how to get back to everything. Ghost
-                in both states: an outlined box filled gold on a tap (touch
-                keeps :hover) and sat square against the round end. */}
+                While that is on it says how to get back to everything. */}
             <CTAButton
               onClick={onToggleFavorites}
               icon={filterActive ? undefined : FaHeart}
@@ -1159,8 +1168,7 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
               aria-label={filterActive ? 'Show all photos' : `Show only favorites (${favoritesCount})`}
             >
               {filterActive ? (
-                // "All" on a phone: the bar has to fit 375px, and this is the
-                // same width as the heart and count it replaces.
+                // "All" on a phone: the bar has to fit 375px.
                 <>
                   <Box as="span" display={{ base: 'none', md: 'inline' }}>
                     Show{' '}
@@ -1168,23 +1176,39 @@ function GalleryActionBar({ driveUrl, favoritesCount = 0, filterActive = false, 
                   All
                 </>
               ) : (
-                <>
+                <Flex as="span" align="center" gap={2}>
                   <Box as="span" display={{ base: 'none', md: 'inline' }}>
-                    Favorites{' '}
+                    Favorites
                   </Box>
-                  {favoritesCount}
-                </>
+                  <Box
+                    as="span"
+                    display="inline-grid"
+                    placeItems="center"
+                    minW="20px"
+                    h="20px"
+                    px="6px"
+                    borderRadius="full"
+                    bg="#e6cf9f"
+                    color={ESPRESSO}
+                    fontSize="0.6875rem"
+                    fontWeight={600}
+                    letterSpacing={0}
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {favoritesCount}
+                  </Box>
+                </Flex>
               )}
             </CTAButton>
           </>
         )}
       </Flex>
-    </Box>
+    </Flex>
   );
 }
 
 function ActionBarDivider() {
-  return <Box w="1px" h="18px" bg="rgba(201, 169, 110, 0.4)" flexShrink={0} />;
+  return <Box w="1px" h="18px" bg="rgba(230, 207, 159, 0.28)" flexShrink={0} />;
 }
 
 

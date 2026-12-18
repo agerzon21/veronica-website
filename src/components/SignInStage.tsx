@@ -33,6 +33,12 @@ interface SignInStageProps {
   pauseLabel?: string;
   playLabel?: string;
   holdWhileTyping?: boolean;
+  /**
+   * Set the greeting on a white card like the form's instead of in white on
+   * the photographs (the client portal, 2026-12-17: Alex found the white words
+   * hard to read over the mosaic). The admin's sign-in keeps the white words.
+   */
+  titleOnCard?: boolean;
   children: ReactNode;
 }
 
@@ -42,6 +48,7 @@ const SignInStage = ({
   pauseLabel = 'Hold the photographs still',
   playLabel = 'Let the photographs drift',
   holdWhileTyping = true,
+  titleOnCard = false,
   children,
 }: SignInStageProps) => {
   const [still, setStill] = useState(readHold);
@@ -82,20 +89,42 @@ const SignInStage = ({
         justify={{ base: 'flex-start', lg: 'space-between' }}
         gap={{ base: 10, lg: 10 }}
         px={{ base: 4, md: 8, lg: 'clamp(40px, 7vw, 150px)' }}
-        pt={{ base: 14, lg: 12 }}
+        // A card title starts lower on a phone, clear of the round pause button.
+        pt={{ base: titleOnCard ? 20 : 14, lg: 12 }}
         pb={{ base: 12, lg: 12 }}
       >
-        <Flex flex={{ lg: '1 1 0' }} justify="center" minW={0} px={2}>
+        <Flex flex={{ lg: '1 1 0' }} justify="center" minW={0} px={titleOnCard ? 0 : 2} w={titleOnCard ? { base: '100%', lg: 'auto' } : undefined} direction={titleOnCard ? 'column' : undefined}>
           <Reveal immediate from={{ opacity: 0 }} duration={0.8}>
-            <FocusShade>
-              <Box textAlign="center" color="white" maxW={{ base: '330px', lg: '620px' }}>
-                <Text textStyle="eyebrow" color="white">{eyebrow}</Text>
+            {titleOnCard ? (
+              // The same ground, corner and shadow as the form's card beside it.
+              <Box
+                bg="white"
+                borderRadius="sm"
+                boxShadow="0 30px 80px -20px rgba(20,15,8,0.6)"
+                textAlign="center"
+                px={{ base: 7, md: 12 }}
+                py={{ base: 7, md: 10 }}
+                w={{ base: '100%', lg: 'auto' }}
+                maxW={{ base: '480px', lg: '520px' }}
+                mx="auto"
+              >
+                <Text textStyle="eyebrow" color="brand.accentText">{eyebrow}</Text>
                 <Box w="40px" h="1px" bg="brand.accent" mx="auto" my={{ base: 4, md: 5 }} />
-                <Text as="h1" textStyle="pageTitle" color="white" m={0} sx={{ textWrap: 'balance' }}>
+                <Text as="h1" textStyle="pageTitle" color="gray.800" m={0} sx={{ textWrap: 'balance' }}>
                   {title}
                 </Text>
               </Box>
-            </FocusShade>
+            ) : (
+              <FocusShade>
+                <Box textAlign="center" color="white" maxW={{ base: '330px', lg: '620px' }}>
+                  <Text textStyle="eyebrow" color="white">{eyebrow}</Text>
+                  <Box w="40px" h="1px" bg="brand.accent" mx="auto" my={{ base: 4, md: 5 }} />
+                  <Text as="h1" textStyle="pageTitle" color="white" m={0} sx={{ textWrap: 'balance' }}>
+                    {title}
+                  </Text>
+                </Box>
+              </FocusShade>
+            )}
           </Reveal>
         </Flex>
 

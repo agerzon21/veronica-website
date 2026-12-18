@@ -1805,7 +1805,7 @@ const ClientPortalView = ({
         borderColor="gray.100"
         pt={{ base: 12, md: 14 }}
         // Room for the floating Download All bar, which stops just above the footer.
-        pb="88px"
+        pb="112px"
         px={6}
         mt={6}
         sx={{ scrollMarginTop: chrome.scrollMargin }}
@@ -2605,11 +2605,11 @@ function TipPanel({
             minH="44px"
             minW="76px"
             px={4}
-            borderRadius="md"
+            borderRadius="full"
             border="1px solid"
-            borderColor={!customOpen && chosen === v ? 'brand.accent' : 'brand.accentBorder'}
-            bg={!customOpen && chosen === v ? 'brand.accent' : 'white'}
-            color={!customOpen && chosen === v ? 'white' : 'gray.700'}
+            borderColor={!customOpen && chosen === v ? '#1c1916' : '#dccfb6'}
+            bg={!customOpen && chosen === v ? '#1c1916' : 'white'}
+            color={!customOpen && chosen === v ? '#f4ede1' : '#2a2520'}
             fontSize="sm"
             fontWeight="500"
             cursor="pointer"
@@ -2631,11 +2631,11 @@ function TipPanel({
           minH="44px"
           minW="76px"
           px={4}
-          borderRadius="md"
+          borderRadius="full"
           border="1px solid"
-          borderColor={customOpen ? 'brand.accent' : 'brand.accentBorder'}
-          bg={customOpen ? 'brand.accent' : 'white'}
-          color={customOpen ? 'white' : 'gray.700'}
+          borderColor={customOpen ? '#1c1916' : '#dccfb6'}
+          bg={customOpen ? '#1c1916' : 'white'}
+          color={customOpen ? '#f4ede1' : '#2a2520'}
           fontSize="sm"
           fontWeight="500"
           cursor="pointer"
