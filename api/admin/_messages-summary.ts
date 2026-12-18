@@ -465,135 +465,151 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const force = Boolean(req.body?.force);
 
   try {
-    const sql = getDb();
-
-    // Cache check: fetch the cached summary + the id of the currently
-    // latest message in the conversation in ONE roundtrip. If the
-    // cached summary's message id matches, we can skip the OpenAI
-    // call entirely.
-    const cacheRows = (await sql`
-      SELECT
-        c.summary_json,
-        c.summary_message_id,
-        c.platform,
-        c.external_user_id,
-        c.contact_name,
-        (
-          SELECT id FROM messages
-          WHERE conversation_id = c.id
-          ORDER BY sent_at DESC
-          LIMIT 1
-        ) AS latest_message_id
-      FROM conversations c
-      WHERE c.id = ${conversationId}
-      LIMIT 1
-    `) as Array<{
-      summary_json: Summary | null;
-      summary_message_id: string | null;
-      platform: string | null;
-      external_user_id: string | null;
-      contact_name: string | null;
-      latest_message_id: string | null;
-    }>;
-
-    if (cacheRows.length === 0) {
+    const out = await ensureSummary(getDb(), conversationId, force);
+    if (out.status === 'not_found') {
       return res.status(404).json({ success: false, error: 'Conversation not found' });
     }
-    const cacheRow = cacheRows[0];
-    if (!cacheRow.latest_message_id) {
-      return res.status(404).json({
-        success: false,
-        error: 'Conversation has no messages',
-      });
+    if (out.status === 'empty') {
+      return res.status(404).json({ success: false, error: 'Conversation has no messages' });
     }
-
-    // Cache hit, nothing new since the last summary, no force flag, and the
-    // cached row was written by this version of the summariser.
-    //
-    // That last condition matters. Summaries cached before `booking` existed
-    // carry a "Still needed" list the MODEL wrote as free text, which is
-    // exactly the thing that used to contradict the facts listed right above
-    // it, one row named the client and her partner as gathered facts and then
-    // asked for both again. Those rows are otherwise immortal: a summary is
-    // only rebuilt when a new message arrives, so a settled thread would show
-    // the old contradictory list indefinitely. Treating a row with no
-    // `booking` as a miss retires them the first time anyone opens the thread.
-    const cachedSchemaIsCurrent =
-      (cacheRow.summary_json as Summary | null)?.summaryVersion === SUMMARY_VERSION;
-    if (
-      !force &&
-      cachedSchemaIsCurrent &&
-      cacheRow.summary_json &&
-      cacheRow.summary_message_id === cacheRow.latest_message_id
-    ) {
-      return res
-        .status(200)
-        .json({ success: true, summary: cacheRow.summary_json, cached: true });
-    }
-
-    // Cache miss (or force). Pull the transcript, generate, save.
-    const rows = (await sql`
-      SELECT direction, sender, body, sent_at
-      FROM messages
-      -- Unsent drafts excluded. Without this the summariser treats an AI draft
-      -- Vero never sent as something that was actually said, and states it back
-      -- as fact. Live example found in the data: a conversation whose cached
-      -- summary carries a price of 300 taken from an unsent draft, sitting next
-      -- to the 200 that was really quoted. _assistant-chat.ts already filters
-      -- this way, which is part of why the two disagree.
-      WHERE conversation_id = ${conversationId} AND status <> 'draft'
-      ORDER BY sent_at ASC
-      LIMIT 100
-    `) as MessageRow[];
-
-    // For platform='email', conversations.external_user_id is the lowercased
-    // From address and the exact string every reply is delivered to. On
-    // Instagram it is an IGSID, so it stays null there and the email genuinely
-    // does still need asking for.
-    const rawAddress = cacheRow.platform === 'email' ? cacheRow.external_user_id : null;
-    const contact: ThreadContact = {
-      address:
-        rawAddress && rawAddress.includes('@') && rawAddress.toLowerCase() !== FROM_ADDRESS
-          ? rawAddress
-          : null,
-      name: cacheRow.contact_name,
-      platform: cacheRow.platform,
-    };
-    const summary = await generateSummary(rows, contact);
-
-    // Persist so the next request hits cache. If the latest message
-    // id changed BETWEEN the SELECT above and this UPDATE (very
-    // narrow race), we just cache with the older id, the next
-    // request notices and regenerates. Not worth locking.
-    await sql`
-      UPDATE conversations
-      SET
-        summary_json = ${JSON.stringify(summary)}::jsonb,
-        summary_message_id = ${cacheRow.latest_message_id},
-        summary_generated_at = NOW(),
-        -- A thread the classifier calls spam-or-unrelated should not get
-        -- AI replies. Without this the assistant was drafting warm
-        -- replies to marketing blasts, and those drafts surfaced as the
-        -- inbox preview, making a thread Vero had never opened look
-        -- like she had answered it.
-        --
-        -- Deliberately one-way: promotional switches AI OFF, but a
-        -- non-promotional classification does NOT switch it back on.
-        -- Vero turns AI off on real client threads when she wants to
-        -- handle someone personally, and a summary refresh silently
-        -- undoing that would start auto-replying to her client.
-        ai_enabled = CASE
-          WHEN ${summary.classification} = 'spam-or-unrelated' THEN FALSE
-          ELSE ai_enabled
-        END
-      WHERE id = ${conversationId}
-    `;
-
-    return res.status(200).json({ success: true, summary, cached: false });
+    return res.status(200).json({ success: true, summary: out.summary, cached: out.cached });
   } catch (err) {
     console.error('[admin/messages-summary] handler failed:', err);
     return res.status(502).json({ success: false, error: 'Summary generation failed' });
   }
+}
+
+export type SummaryOutcome =
+  | { status: 'ok'; summary: Summary; cached: boolean }
+  | { status: 'not_found' }
+  | { status: 'empty' };
+
+/**
+ * The cached summary of a thread, or a fresh one when a message has arrived
+ * since. The handler below serves it to the Messages panel; api/_push.ts calls
+ * it when a new person writes in, so the thread is classified (client or not)
+ * before anyone is notified, and the summary is already there when Vero opens
+ * it. Throws when generation fails; callers decide what that means.
+ */
+export async function ensureSummary(
+  sql: ReturnType<typeof getDb>,
+  conversationId: string,
+  force = false,
+): Promise<SummaryOutcome> {
+  // Cache check: fetch the cached summary + the id of the currently
+  // latest message in the conversation in ONE roundtrip. If the
+  // cached summary's message id matches, we can skip the OpenAI
+  // call entirely.
+  const cacheRows = (await sql`
+    SELECT
+      c.summary_json,
+      c.summary_message_id,
+      c.platform,
+      c.external_user_id,
+      c.contact_name,
+      (
+        SELECT id FROM messages
+        WHERE conversation_id = c.id
+        ORDER BY sent_at DESC
+        LIMIT 1
+      ) AS latest_message_id
+    FROM conversations c
+    WHERE c.id = ${conversationId}
+    LIMIT 1
+  `) as Array<{
+    summary_json: Summary | null;
+    summary_message_id: string | null;
+    platform: string | null;
+    external_user_id: string | null;
+    contact_name: string | null;
+    latest_message_id: string | null;
+  }>;
+
+  if (cacheRows.length === 0) return { status: 'not_found' };
+  const cacheRow = cacheRows[0];
+  if (!cacheRow.latest_message_id) return { status: 'empty' };
+
+  // Cache hit, nothing new since the last summary, no force flag, and the
+  // cached row was written by this version of the summariser.
+  //
+  // That last condition matters. Summaries cached before `booking` existed
+  // carry a "Still needed" list the MODEL wrote as free text, which is
+  // exactly the thing that used to contradict the facts listed right above
+  // it, one row named the client and her partner as gathered facts and then
+  // asked for both again. Those rows are otherwise immortal: a summary is
+  // only rebuilt when a new message arrives, so a settled thread would show
+  // the old contradictory list indefinitely. Treating a row with no
+  // `booking` as a miss retires them the first time anyone opens the thread.
+  const cachedSchemaIsCurrent =
+    (cacheRow.summary_json as Summary | null)?.summaryVersion === SUMMARY_VERSION;
+  if (
+    !force &&
+    cachedSchemaIsCurrent &&
+    cacheRow.summary_json &&
+    cacheRow.summary_message_id === cacheRow.latest_message_id
+  ) {
+    return { status: 'ok', summary: cacheRow.summary_json, cached: true };
+  }
+
+  // Cache miss (or force). Pull the transcript, generate, save.
+  const rows = (await sql`
+    SELECT direction, sender, body, sent_at
+    FROM messages
+    -- Unsent drafts excluded. Without this the summariser treats an AI draft
+    -- Vero never sent as something that was actually said, and states it back
+    -- as fact. Live example found in the data: a conversation whose cached
+    -- summary carries a price of 300 taken from an unsent draft, sitting next
+    -- to the 200 that was really quoted. _assistant-chat.ts already filters
+    -- this way, which is part of why the two disagree.
+    WHERE conversation_id = ${conversationId} AND status <> 'draft'
+    ORDER BY sent_at ASC
+    LIMIT 100
+  `) as MessageRow[];
+
+  // For platform='email', conversations.external_user_id is the lowercased
+  // From address and the exact string every reply is delivered to. On
+  // Instagram it is an IGSID, so it stays null there and the email genuinely
+  // does still need asking for.
+  const rawAddress = cacheRow.platform === 'email' ? cacheRow.external_user_id : null;
+  const contact: ThreadContact = {
+    address:
+      rawAddress && rawAddress.includes('@') && rawAddress.toLowerCase() !== FROM_ADDRESS
+        ? rawAddress
+        : null,
+    name: cacheRow.contact_name,
+    platform: cacheRow.platform,
+  };
+  const summary = await generateSummary(rows, contact);
+
+  // Persist so the next request hits cache. If the latest message
+  // id changed BETWEEN the SELECT above and this UPDATE (very
+  // narrow race), we just cache with the older id, the next
+  // request notices and regenerates. Not worth locking.
+  await sql`
+    UPDATE conversations
+    SET
+      summary_json = ${JSON.stringify(summary)}::jsonb,
+      summary_message_id = ${cacheRow.latest_message_id},
+      summary_generated_at = NOW(),
+      -- A thread the classifier calls spam-or-unrelated should not get
+      -- AI replies. Without this the assistant was drafting warm
+      -- replies to marketing blasts, and those drafts surfaced as the
+      -- inbox preview, making a thread Vero had never opened look
+      -- like she had answered it.
+      --
+      -- Deliberately one-way: promotional switches AI OFF, but a
+      -- non-promotional classification does NOT switch it back on.
+      -- Vero turns AI off on real client threads when she wants to
+      -- handle someone personally, and a summary refresh silently
+      -- undoing that would start auto-replying to her client.
+      ai_enabled = CASE
+        WHEN ${summary.classification} = 'spam-or-unrelated' THEN FALSE
+        ELSE ai_enabled
+      END
+    WHERE id = ${conversationId}
+  `;
+
+  return { status: 'ok', summary, cached: false };
 }
 
 async function generateSummary(

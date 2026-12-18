@@ -74,6 +74,10 @@ try {
   // Admin-app notifications. Inert here: without the VAPID_* variables it
   // never touches the database, so the statement matchers below are unchanged.
   port('api/_push.ts');
+  // Which threads count as from a client; _push.ts imports it.
+  port('api/_client-thread.ts');
+  // The shared email layout; _auto-reply.ts imports it.
+  port('api/_email-layout.ts');
   // The delivery module and everything it imports, so the 422/502 decision is
   // exercised in the file that actually makes it.
   for (const f of ['_reply-delivery', '_subject-strip', '_house-style', '_ig-send',

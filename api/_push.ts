@@ -31,6 +31,7 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import { waitUntil } from '@vercel/functions';
 import { getDb } from './_db.js';
+import { countsAsNew, needsClassification, threadFacts, unreadClientThreads } from './_client-thread.js';
 
 export const PUSH_CATEGORIES = ['messages', 'leads', 'bookings', 'contracts', 'payments', 'attention'] as const;
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
@@ -288,10 +289,63 @@ const CHANNEL: Record<string, Localized> = {
 };
 
 /**
+ * How long a new message from an unknown sender may wait for its thread to be
+ * classified (client or not) before the notification goes out anyway. The
+ * summary that does the classifying keeps running past this and is cached for
+ * when Vero opens the thread; only the decision stops waiting. api/inbox.ts
+ * runs for up to 60 s, so this sits well inside it.
+ */
+export const CLASSIFY_WAIT_MS = 20_000;
+
+type Classifier = (sql: ReturnType<typeof getDb>, conversationId: string) => Promise<string | null>;
+
+/** Builds (or reuses) the thread summary and returns its classification. */
+const summaryClassifier: Classifier = async (sql, conversationId) => {
+  const { ensureSummary } = await import('./admin/_messages-summary.js');
+  const out = await ensureSummary(sql, conversationId);
+  return out.status === 'ok' ? out.summary.classification : null;
+};
+
+let classifier: Classifier = summaryClassifier;
+let classifyWaitMs = CLASSIFY_WAIT_MS;
+
+/** Tests swap the model call out (and shorten the wait); pass nothing to restore both. */
+export function setClassifierForTests(fn?: Classifier, waitMs?: number): void {
+  classifier = fn ?? summaryClassifier;
+  classifyWaitMs = waitMs ?? CLASSIFY_WAIT_MS;
+}
+
+/** The classification, or null when it failed or took too long (fail open). */
+async function classifyWithin(sql: ReturnType<typeof getDb>, conversationId: string): Promise<string | null> {
+  const running = classifier(sql, conversationId).catch((err) => {
+    console.warn('[push] classification failed, notifying anyway:', err);
+    return null;
+  });
+  try {
+    waitUntil(running);
+  } catch {
+    /* off Vercel: nothing to extend */
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => {
+    timer = setTimeout(() => r(null), classifyWaitMs);
+  });
+  try {
+    return await Promise.race([running, late]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
  * A new message from a person. Reads the stored row back so every channel
  * goes through the same checks: inbound only (an echo of Vero's own reply is
- * not news), and never a thread the inbox already folds away as promotional
- * or flags as a likely scam.
+ * not news), and only a thread that counts as from a client
+ * (api/_client-thread.ts): never one Vero marked Personal or Promotional,
+ * never a likely scam, never one the summary calls personal, spam or a
+ * collaboration pitch. A known client always gets through. An unknown sender
+ * with no verdict yet is classified first; if that fails or is slow, it
+ * notifies anyway.
  */
 export async function notifyInboundMessage(messageId: string): Promise<void> {
   try {
@@ -299,8 +353,7 @@ export async function notifyInboundMessage(messageId: string): Promise<void> {
     const sql = getDb();
     const rows = (await sql`
       SELECT m.direction, m.channel, m.body, m.conversation_id,
-             c.contact_name, c.contact_handle, c.external_user_id,
-             COALESCE(c.is_promotional, COALESCE(c.summary_json->>'classification', '') = 'spam-or-unrelated') AS promotional
+             c.contact_name, c.contact_handle, c.external_user_id
       FROM messages m
       JOIN conversations c ON c.id = m.conversation_id
       WHERE m.id = ${messageId}
@@ -313,12 +366,16 @@ export async function notifyInboundMessage(messageId: string): Promise<void> {
       contact_name: string | null;
       contact_handle: string | null;
       external_user_id: string | null;
-      promotional: boolean;
     }>;
     const m = rows[0];
-    if (!m || m.direction !== 'inbound' || m.promotional) return;
-    const { conversationSuspicion } = await import('./_suspicious.js');
-    if (await conversationSuspicion(sql, m.conversation_id).catch(() => null)) return;
+    if (!m || m.direction !== 'inbound') return;
+    const facts = await threadFacts(sql, m.conversation_id);
+    if (!facts) return;
+    if (needsClassification(facts)) {
+      const verdict = await classifyWithin(sql, m.conversation_id);
+      if (verdict) facts.classification = verdict;
+    }
+    if (!countsAsNew(facts)) return;
 
     const who = m.contact_name?.trim() || m.contact_handle?.trim() || m.external_user_id?.trim() || '';
     const channel = CHANNEL[m.channel ?? ''] ?? { en: 'Message', ru: 'Сообщение' };
@@ -337,15 +394,10 @@ export async function notifyInboundMessage(messageId: string): Promise<void> {
   }
 }
 
-/** The same count the admin's Messages tab shows: threads with unread mail, promotional ones aside. */
+/** The same count the admin's Messages tab shows: unread threads that count as from a client. */
 async function unreadThreads(sql: ReturnType<typeof getDb>): Promise<number | null> {
   try {
-    const rows = (await sql`
-      SELECT COUNT(*)::int AS n FROM conversations c
-      WHERE c.unread_count > 0
-        AND NOT COALESCE(c.is_promotional, COALESCE(c.summary_json->>'classification', '') = 'spam-or-unrelated')
-    `) as Array<{ n: number }>;
-    return rows[0]?.n ?? null;
+    return await unreadClientThreads(sql);
   } catch {
     return null;
   }

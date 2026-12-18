@@ -30,7 +30,7 @@ import AdminGallery from '../components/AdminGallery';
 import AdminReviews from '../components/AdminReviews';
 import AdminWeddings from '../components/AdminWeddings';
 import AdminLeads from '../components/AdminLeads';
-import AdminMessages, { REFINE_SESSION_KEY, type ConversationSummary } from '../components/AdminMessages';
+import AdminMessages, { REFINE_SESSION_KEY, waitingForReply, type ConversationSummary } from '../components/AdminMessages';
 import AdminToday from '../components/AdminToday';
 import AdminCalendarView from '../components/AdminCalendarView';
 import { AdminMore, AdminPhoneBar, AdminRail, RAIL_W } from '../components/AdminNav';
@@ -619,7 +619,7 @@ const Admin = () => {
       clearInterval(every);
     };
   }, [signedIn, password, dashTab]);
-  const unread = threads?.filter((c) => c.unread_count > 0 && !c.is_promotional) ?? null;
+  const unread = threads?.filter(waitingForReply) ?? null;
 
   /**
    * Notifications on the admin app (2026-12-18). A tap on one lands here with

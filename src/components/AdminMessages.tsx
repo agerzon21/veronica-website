@@ -327,7 +327,23 @@ export interface ConversationSummary {
   starred?: boolean;
   /** Why a message in here looks like a scam, or null (src/data/suspicious-message.ts). */
   suspicious?: SuspicionReason | null;
+  /**
+   * Whether this thread counts as new when it has unread messages: from a
+   * client or a possible client, not personal mail, spam, a collaboration
+   * pitch or a likely scam. Decided on the server (api/_client-thread.ts).
+   * Missing when that check failed; see waitingForReply.
+   */
+  counts_as_new?: boolean;
   last_message_preview: string | null;
+}
+
+/**
+ * Threads with unread messages that count: the number on Messages, the list on
+ * Today, the app badge and the overview pane all use this one rule. Without the
+ * server's verdict it falls back to the old one (everything not promotional).
+ */
+export function waitingForReply(c: ConversationSummary): boolean {
+  return c.unread_count > 0 && (c.counts_as_new ?? !c.is_promotional);
 }
 
 export interface ConversationDetail extends ConversationSummary {
@@ -4635,7 +4651,7 @@ function MessageBubble({
  */
 function SelectPrompt({ conversations, onSelect }: { conversations: ConversationSummary[]; onSelect: (id: string) => void }) {
   const { t } = useAdminLang();
-  const waiting = conversations.filter((c) => c.unread_count > 0 && !c.is_promotional);
+  const waiting = conversations.filter(waitingForReply);
   const followUp = conversations.filter((c) => c.needs_follow_up && !waiting.includes(c)).slice(0, 4);
   const section = (title: string, list: ConversationSummary[]) => (
     <Box w="100%">

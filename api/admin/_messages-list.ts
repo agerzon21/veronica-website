@@ -19,6 +19,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from '../_db.js';
 import { requireAdmin } from '../_admin-auth.js';
 import { suspiciousConversations } from '../_suspicious.js';
+import { countsAsNew, knownClientThreads } from '../_client-thread.js';
 
 /**
  * What the inbox should do with each LEAD: suggest a follow-up, fold it away
@@ -200,7 +201,7 @@ interface ConversationRow {
   // Cached AI triage verdict, if a summary has been generated. Used by
   // the inbox to fold promotional / unrelated mail out of the way.
   classification: string | null;
-  is_promotional: boolean;
+  is_promotional: boolean | null;
   is_personal: boolean;
   has_draft: boolean;
 }
@@ -270,6 +271,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     `) as ConversationRow[];
 
     const [leads, suspicious] = await Promise.all([leadStates(sql), suspiciousConversations(sql)]);
+
+    /**
+     * Which threads count as NEW (api/_client-thread.ts): the admin's number on
+     * Messages, Today's waiting list and the app badge only count these, so
+     * spam and personal mail stop announcing themselves. Allowed to fail: the
+     * field is then left off and the admin falls back to its old count.
+     */
+    let known: Set<string> | null = null;
+    try {
+      known = await knownClientThreads(sql, null);
+    } catch (err) {
+      console.warn('[messages-list] client lookup unavailable:', err);
+    }
     // Nobody should be reminded to write to a scammer.
     for (const [id, lead] of leads) {
       if (lead.state === 'follow_up' && suspicious.has(id)) leads.delete(id);
@@ -315,6 +329,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         has_draft: r.has_draft,
         starred: starred.has(r.id),
         suspicious: suspicious.get(r.id) ?? null,
+        ...(known
+          ? {
+              counts_as_new: countsAsNew({
+                known_client: known.has(r.id),
+                is_personal: r.is_personal,
+                is_promotional: r.is_promotional,
+                classification: r.classification,
+                suspicious: suspicious.has(r.id),
+              }),
+            }
+          : {}),
         ...leadFields(leads.get(r.id)),
         // Truncate the preview so the inbox rail stays tidy. Full
         // body is fetched via messages-detail when Vero opens the

@@ -246,7 +246,7 @@ const dict = {
     whatTitle: { en: 'Tell me about', ru: 'Сообщать о' },
     whatNote: { en: 'These apply to every device you have turned on.', ru: 'Эти настройки действуют на всех твоих устройствах.' },
     categories: {
-      messages: { en: 'New messages', ru: 'Новые сообщения' },
+      messages: { en: 'Messages from clients', ru: 'Сообщения от клиентов' },
       leads: { en: 'New enquiries', ru: 'Новые заявки' },
       bookings: { en: 'A client asks for another session', ru: 'Клиент просит ещё одну съёмку' },
       contracts: { en: 'Contracts signed', ru: 'Подписанные договоры' },
@@ -254,7 +254,7 @@ const dict = {
       attention: { en: 'Problems that need you', ru: 'Проблемы, которые требуют внимания' },
     },
     categoryHints: {
-      messages: { en: 'Email, Instagram and WhatsApp. Not promotions or likely scams.', ru: 'Почта, Instagram и WhatsApp. Без рекламы и подозрительных.' },
+      messages: { en: 'From clients and new enquiries, by email, Instagram or WhatsApp. Not personal mail, promotions or likely scams.', ru: 'От клиентов и новых заявок: почта, Instagram, WhatsApp. Без личной переписки, рекламы и подозрительных.' },
       leads: { en: 'Someone filled in the contact form.', ru: 'Кто-то заполнил форму на сайте.' },
       bookings: { en: 'From the client portal.', ru: 'Из портала клиента.' },
       contracts: { en: 'The moment a client signs.', ru: 'Как только клиент подписал.' },
