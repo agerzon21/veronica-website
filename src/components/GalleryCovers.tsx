@@ -207,11 +207,12 @@ const CoverCard = ({ index, summary, box, eager, phone, onClick, coverRef, point
         <div className="gc-issue" style={{ top: `calc(${phone ? '3.5%' : '4.5%'} + ${mast} * .9 + 12px)` }}>
           <span>No. {pad(index + 1)}</span>
           <span>Vero Photography</span>
-          <span>{open ? (count ? `${count} photographs` : '') : 'Coming soon'}</span>
+          <span>{open && count ? `${count} photographs` : ''}</span>
         </div>
+        {!open && <div className="gc-soonmark">Coming soon</div>}
         <div className="gc-line">
           {g.line}
-          <small>{open ? 'Open the gallery' : 'Coming soon'}</small>
+          {open && <small>Open the gallery</small>}
         </div>
         {phone && (
           <div className="gc-folio" aria-hidden="true">
@@ -219,7 +220,7 @@ const CoverCard = ({ index, summary, box, eager, phone, onClick, coverRef, point
             <span className="gc-ftx">
               {g.title}
               <br />
-              {open ? (count ? `${count} photographs` : '') : 'Coming soon'}
+              {open && count ? `${count} photographs` : ''}
             </span>
             {open && (
               <span className="gc-open">
@@ -702,6 +703,9 @@ const CSS = `
 .gc-line { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: calc(var(--fmax, 0px) + 12px); font-family: var(--chakra-fonts-heading);
   font-style: italic; font-size: clamp(1.05rem, 5.4cqw, 1.5rem); line-height: 1.2; text-shadow: 0 1px 14px rgba(0,0,0,.45); }
 .gc-line small { display: block; margin-top: 12px; font-family: var(--chakra-fonts-body); font-style: normal; font-size: 9.5px; letter-spacing: .26em; text-transform: uppercase; }
+.gc-soonmark { position: absolute; z-index: 2; left: 8%; right: 8%; top: 50%; transform: translateY(-50%); text-align: center; font-family: var(--chakra-fonts-heading);
+  font-style: italic; font-weight: 300; font-size: 13cqw; line-height: 1; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.35);
+  padding: 4cqw 0; border-top: 1px solid rgba(230,207,159,.75); border-bottom: 1px solid rgba(230,207,159,.75); }
 .gc-folio { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: 18px; display: flex; align-items: center; gap: 14px; padding-top: 12px;
   border-top: 1px solid rgba(230,207,159,.75); text-align: left; }
 .gc-pg { font-family: var(--chakra-fonts-heading); font-size: 2.6rem; line-height: .8; font-weight: 300; color: ${GOLD_PALE}; font-variant-numeric: lining-nums; }
@@ -724,7 +728,7 @@ const CSS = `
 .gc-shelf .gc-cover { flex: none; height: min(100%, 80vw); aspect-ratio: .77; cursor: pointer; transform-origin: 50% 60%;
   box-shadow: 0 2px 4px rgba(30,24,16,.1), 0 30px 60px -30px rgba(30,24,16,.55); }
 .gc-shelf .gc-cover.gc-soon { cursor: default; }
-@media (hover: hover) { .gc-shelf .gc-cover.gc-on:hover { --f: var(--fmax); } }
+@media (hover: hover) { .gc-shelf .gc-cover.gc-on:not(.gc-soon):hover { --f: var(--fmax); } }
 .gc-rail { position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); width: min(760px, 70vw); }
 .gc-track { position: relative; height: 1px; background: #d9cfbe; }
 .gc-fill { position: absolute; left: 0; top: 0; height: 1px; background: ${GOLD}; }

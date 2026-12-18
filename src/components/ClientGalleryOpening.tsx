@@ -4,6 +4,11 @@ import { formatGalleryExpiry } from './GalleryHeading';
 import { galleryLine, galleryMasthead } from '../data/client-greeting';
 import { driveThumbSrcSet, thumbAt } from '../utils/driveImage';
 import { PORTAL_HEADER_H } from './portalLayout';
+import { scrollBehavior } from '../utils/motion';
+
+/** The cover's Open: down to the photographs (the anchor above the grid clears the portal header). */
+const toPhotos = () =>
+  document.getElementById('gallery-filter-anchor')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 
 /**
  * The top of a delivered client gallery (2026-12-17), set like the top of a
@@ -161,22 +166,86 @@ function Cover({
       {/* The line and the cue, phone only: on a computer the line is set
           beside the print, as on the public gallery pages. */}
       {phone && (
-        <Box
-          position="absolute"
-          left="8%"
-          right="8%"
-          bottom="22px"
-          textAlign="center"
-          textShadow="0 1px 14px rgba(0,0,0,.45)"
-          aria-hidden="true"
-        >
-          <Text fontFamily="heading" fontStyle="italic" fontSize="1.35rem" lineHeight="1.25">
+        <>
+          <Text
+            aria-hidden="true"
+            position="absolute"
+            left="8%"
+            right="8%"
+            bottom="104px"
+            textAlign="center"
+            textShadow="0 1px 14px rgba(0,0,0,.45)"
+            fontFamily="heading"
+            fontStyle="italic"
+            fontSize="1.35rem"
+            lineHeight="1.25"
+          >
             {line}
           </Text>
-          <Text mt={3} fontSize="10px" letterSpacing="0.26em" textTransform="uppercase" color="rgba(255,255,255,.85)">
-            Scroll for the photographs
-          </Text>
-        </Box>
+          {/* The folio, as on the public gallery covers: the count, and Open. */}
+          <Flex
+            position="absolute"
+            left="6%"
+            right="6%"
+            bottom="20px"
+            align="center"
+            gap="14px"
+            pt="12px"
+            borderTop="1px solid rgba(230,207,159,.75)"
+          >
+            <Text
+              aria-hidden="true"
+              fontFamily="heading"
+              fontWeight="300"
+              fontSize="2.6rem"
+              lineHeight="0.8"
+              color="#e6cf9f"
+              sx={{ fontVariantNumeric: 'lining-nums' }}
+            >
+              {totalCount || ''}
+            </Text>
+            <Text
+              aria-hidden="true"
+              flex="1"
+              minW={0}
+              fontSize="9.5px"
+              lineHeight="1.5"
+              letterSpacing="0.24em"
+              textTransform="uppercase"
+              color="rgba(255,255,255,.82)"
+            >
+              {totalCount === 1 ? 'Photograph' : 'Photographs'}
+              <br />
+              Private gallery
+            </Text>
+            <Box
+              as="button"
+              type="button"
+              onClick={toPhotos}
+              display="inline-flex"
+              alignItems="center"
+              gap="8px"
+              px="16px"
+              py="10px"
+              border="1px solid rgba(230,207,159,.8)"
+              borderRadius="999px"
+              bg="rgba(28,25,22,.35)"
+              color="white"
+              fontSize="10px"
+              fontWeight="500"
+              lineHeight="1"
+              letterSpacing="0.22em"
+              textTransform="uppercase"
+              aria-label="Open the photographs"
+              sx={{ WebkitTapHighlightColor: 'transparent' }}
+            >
+              Open
+              <Box as="span" aria-hidden="true" fontSize="14px" letterSpacing="0" color="#e6cf9f">
+                &rarr;
+              </Box>
+            </Box>
+          </Flex>
+        </>
       )}
     </Box>
   );
