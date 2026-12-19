@@ -32,6 +32,7 @@ import igAvatarRefreshHandler, { CRON_META as IG_AVATAR_META } from './cron/_ig-
 import stripeFeeBackfillHandler, { CRON_META as STRIPE_FEE_META } from './cron/_stripe-fee-backfill.js';
 import stripeReconcileHandler, { CRON_META as STRIPE_RECONCILE_META } from './cron/_stripe-reconcile.js';
 import taxRemindersHandler, { CRON_META as TAX_REMINDERS_META } from './cron/_tax-reminders.js';
+import moneySyncHandler, { CRON_META as MONEY_SYNC_META } from './cron/_money-sync.js';
 
 // Exported so the admin "Run now" endpoint (api/admin/_crons-run-now.ts)
 // can look a handler up by name and invoke it in-process, instead of
@@ -56,6 +57,8 @@ export const HANDLERS: Record<
   'stripe-reconcile': stripeReconcileHandler,
   // Tax deadline emails. Chained from instagram-check, runnable from the panel.
   'tax-reminders': taxRemindersHandler,
+  // Provider prices for the Money page. Chained from instagram-check, runnable from the panel.
+  'money-sync': moneySyncHandler,
 };
 
 /**
@@ -71,7 +74,7 @@ export const HANDLERS: Record<
  * _crons-list.ts seeds from this so any such job shows up immediately, with its
  * real enable toggle, Run-now button and run history.
  */
-export const UNSCHEDULED_CRON_META = [IG_AVATAR_META, STRIPE_FEE_META, STRIPE_RECONCILE_META, TAX_REMINDERS_META] as const;
+export const UNSCHEDULED_CRON_META = [IG_AVATAR_META, STRIPE_FEE_META, STRIPE_RECONCILE_META, TAX_REMINDERS_META, MONEY_SYNC_META] as const;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const expected = process.env.CRON_SECRET;

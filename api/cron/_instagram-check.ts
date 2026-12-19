@@ -26,6 +26,7 @@ import { getDb } from '../_db.js';
 import { detectAndMarkRotation } from '../_ig-detect.js';
 import { runGuarded, type CronTrigger } from './_guard.js';
 import { sendTaxReminders, CRON_META as TAX_REMINDERS_META } from './_tax-reminders.js';
+import { runMoneySync, CRON_META as MONEY_SYNC_META } from './_money-sync.js';
 
 // Cron metadata registered into cron_jobs on the first run. Kept as a
 // const at the top so a grep for "instagram-check" lands on the truth
@@ -75,6 +76,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.log(`[cron/instagram-check] tax reminders: ${JSON.stringify(tax.ok ?? tax.error ?? 'skipped')}`);
   } catch (err) {
     console.error('[cron/instagram-check] tax reminders failed (continuing):', err instanceof Error ? err.message : String(err));
+  }
+
+  // Provider prices for the Money page (_money-sync.ts), chained the same
+  // way: its own guard and try/catch, so a billing API being down never
+  // stops the Instagram check.
+  try {
+    const money = await runGuarded({ ...MONEY_SYNC_META, trigger }, () => runMoneySync());
+    console.log(`[cron/instagram-check] money sync: ${JSON.stringify(money.ok ?? money.error ?? 'skipped')}`);
+  } catch (err) {
+    console.error('[cron/instagram-check] money sync failed (continuing):', err instanceof Error ? err.message : String(err));
   }
 
   const result = await runGuarded({ ...CRON_META, trigger }, doInstagramCheck);

@@ -12,6 +12,8 @@ import {
   type ActionReason, type AdminPortalSummary, type ClientFilter,
 } from './adminClients';
 import type { ConversationSummary } from './AdminMessages';
+import { useMoneyMonth } from './AdminMoney';
+import { usd } from './AdminTaxCards';
 
 /**
  * The page the admin opens on: what is waiting, with the one button that deals
@@ -30,13 +32,16 @@ interface Props {
   onNewClient: () => void;
   /** A card under the hero when there is something to offer once (the notifications prompt). */
   notice?: React.ReactNode;
+  /** With both, this month's made, spent and left sit under the hero (the Money page). */
+  adminPassword?: string;
+  onOpenMoney?: () => void;
 }
 
 const ICONS: Record<ActionReason, React.ElementType> = { deposit: LineMoney, balance: LineMoney, unsigned: LinePen, deliver: LinePhotos };
 /** Rows before "Show more": a long list is a wall, not a plan. */
 const FIRST_ROWS = 6;
 
-const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenMessages, onOpenCalendar, onOpenClients, onFollowUp, onNewClient, notice }: Props) => {
+const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenMessages, onOpenCalendar, onOpenClients, onFollowUp, onNewClient, notice, adminPassword, onOpenMoney }: Props) => {
   const { t, lang } = useAdminLang();
   const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
   const now = new Date();
@@ -71,6 +76,8 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
           </>
         }
       />
+
+      {adminPassword && onOpenMoney && <MoneyStrip adminPassword={adminPassword} onOpen={onOpenMoney} />}
 
       {notice}
 
@@ -158,6 +165,29 @@ const AdminToday = ({ portals, unread, onOpenPortal, onOpenConversation, onOpenM
           </Panel>
         </Flex>
       </Grid>
+    </Box>
+  );
+};
+
+/**
+ * This month: made, spent, left, front and centre (Alex: "that should always
+ * be front and center"). The same panel and figures as the rest of Today;
+ * each figure opens the Money page. Nothing shows until the numbers arrive,
+ * and a failed load shows nothing rather than a wrong zero.
+ */
+const MoneyStrip = ({ adminPassword, onOpen }: { adminPassword: string; onOpen: () => void }) => {
+  const { t } = useAdminLang();
+  const month = useMoneyMonth(adminPassword);
+  if (!month) return null;
+  return (
+    <Box mb={{ base: 4, md: 5 }} data-testid="today-money">
+      <Panel title={t.money.todayTitle} action={{ label: t.money.todayOpen, onClick: onOpen }}>
+        <SimpleGrid columns={3} spacing={{ base: 2.5, md: 5 }} pb={1}>
+          <Figure tone={TONES.money} value={usd(Math.round(month.made))} label={t.money.tiles.made} onClick={onOpen} />
+          <Figure tone={TONES.owed} value={usd(Math.round(month.spent))} label={month.estimated ? `${t.money.tiles.spent}, ${t.money.flags.estimated.toLowerCase()}` : t.money.tiles.spent} onClick={onOpen} />
+          <Figure tone={month.left < 0 ? TONES.owed : TONES.money} value={usd(Math.round(month.left))} label={t.money.tiles.left} onClick={onOpen} />
+        </SimpleGrid>
+      </Panel>
     </Box>
   );
 };

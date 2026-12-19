@@ -1,13 +1,13 @@
 import {
   LineAnalytics, LineAssistant, LineCalendar, LineClients, LineClock, LineDrone, LineGallery, LineJournal,
-  LineBell, LineKey, LineLeads, LineMessages, LinePlug, LineReviews, LineTax, LineToday, LineWeddings,
+  LineBell, LineKey, LineLeads, LineMessages, LineMoney, LinePlug, LineReviews, LineTax, LineToday, LineWeddings,
 } from '../icons/adminLine';
 
 /** Every page of the admin, and where each one sits in the menus. */
 export type DashTab =
   | 'today' | 'messages' | 'clients' | 'calendar' | 'assistant'
   | 'gallery' | 'journal' | 'reviews' | 'weddings'
-  | 'analytics' | 'leads' | 'tax'
+  | 'money' | 'analytics' | 'leads' | 'tax'
   | 'drone' | 'integrations' | 'crons' | 'users' | 'notifications';
 
 export interface TabDef {
@@ -38,6 +38,10 @@ export const WEBSITE_TABS: TabDef[] = [
 ];
 
 export const BUSINESS_TABS: TabDef[] = [
+  // Both levels, first in the group. Not in MAIN_TABS: those are the daily
+  // pages and the first four are the phone bar, which has no room; this
+  // month's made, spent and left are already on Today, one tap from here.
+  { id: 'money', icon: LineMoney },
   { id: 'analytics', icon: LineAnalytics },
   { id: 'leads', icon: LineLeads, superOnly: true },
   { id: 'tax', icon: LineTax, superOnly: true },

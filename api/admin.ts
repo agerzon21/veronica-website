@@ -92,6 +92,10 @@ import analyticsHandler from './admin/_analytics.js';
 import rebuildHandler from './admin/_rebuild.js';
 import rebuildStatusHandler from './admin/_rebuild-status.js';
 import travelLinkHandler from './admin/_travel-link.js';
+import moneySummaryHandler from './admin/_money-summary.js';
+import moneyCostsHandler from './admin/_money-costs.js';
+import moneySyncNowHandler from './admin/_money-sync-now.js';
+import adsReportHandler from './admin/_ads-report.js';
 import {
   publicKeyHandler as pushPublicKeyHandler,
   subscribeHandler as pushSubscribeHandler,
@@ -198,6 +202,15 @@ const HANDLERS: Record<
   'push-prefs-get': pushPrefsGetHandler,
   'push-prefs-set': pushPrefsSetHandler,
   'push-test': pushTestHandler,
+  // The Money page (api/_money.ts). Summary for both admins; costs and sync
+  // for the super admin.
+  'money-summary': moneySummaryHandler,
+  'money-costs': moneyCostsHandler,
+  'money-sync-now': moneySyncNowHandler,
+  // NOT an admin action: the Google Ads Script posts here with x-ads-token
+  // (ADS_TOKEN). Every other handler checks the admin password itself; this
+  // one checks the token instead, so the dispatcher needs no exception.
+  'ads-report': adsReportHandler,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

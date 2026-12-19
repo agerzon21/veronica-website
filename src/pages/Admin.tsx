@@ -46,6 +46,7 @@ import AdminCrons from '../components/AdminCrons';
 import AdminDroneLicense from '../components/AdminDroneLicense';
 import AdminTax from '../components/AdminTax';
 import AdminAnalytics from '../components/AdminAnalytics';
+import AdminMoney from '../components/AdminMoney';
 import AdminUsers from '../components/AdminUsers';
 import AdminNotifications, { AdminPushPrompt } from '../components/AdminNotifications';
 import { refreshWorker, setBadge } from '../utils/adminPush';
@@ -875,6 +876,8 @@ const Admin = () => {
                   onFollowUp={startFollowUp}
                   onNewClient={() => setView({ kind: 'mode-chooser' })}
                   notice={<AdminPushPrompt adminPassword={password} onOpenSettings={() => setDashTab('notifications')} />}
+                  adminPassword={password}
+                  onOpenMoney={() => setDashTab('money')}
                 />
               )}
               {dashTab === 'calendar' && (
@@ -955,6 +958,7 @@ const Admin = () => {
               {dashTab === 'drone' && <AdminDroneLicense adminPassword={password} />}
               {dashTab === 'tax' && adminLevel === 'super' && <AdminTax adminPassword={password} />}
               {/* Both levels: the numbers are Vero's as much as Alex's. */}
+              {dashTab === 'money' && <AdminMoney adminPassword={password} />}
               {dashTab === 'analytics' && <AdminAnalytics adminPassword={password} />}
             </>
           )}

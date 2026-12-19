@@ -88,7 +88,7 @@ interface TaxQuarter {
 }
 
 /** Cents only when there are some: "$3,855", "$165.30". */
-const usd = (n: number): string =>
+export const usd = (n: number): string =>
   `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', {
     minimumFractionDigits: Math.round(Math.abs(n) * 100) % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
