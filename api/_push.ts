@@ -342,8 +342,8 @@ async function classifyWithin(sql: ReturnType<typeof getDb>, conversationId: str
  * goes through the same checks: inbound only (an echo of Vero's own reply is
  * not news), and only a thread that counts as from a client
  * (api/_client-thread.ts): never one Vero marked Personal or Promotional,
- * never a likely scam, never one the summary calls personal, spam or a
- * collaboration pitch. A known client always gets through. An unknown sender
+ * never a likely scam, never one the summary calls personal or spam. A
+ * known client always gets through. An unknown sender
  * with no verdict yet is classified first; if that fails or is slow, it
  * notifies anyway.
  */

@@ -20,19 +20,27 @@
  *      A classifier calling a client "personal" or a pitch, or a scam rule
  *      tripping on "check", does not silence a client.
  *   3. Otherwise a likely scam does not count.
- *   4. Otherwise the AI summary's classification decides: personal,
- *      spam-or-unrelated and collaboration-offer do not count. Spam is
- *      overridden when Vero pressed "show in main inbox" (is_promotional =
- *      FALSE), which is her saying it is not spam.
+ *   4. Otherwise the AI summary's classification decides: personal and
+ *      spam-or-unrelated do not count. Spam is overridden when Vero pressed
+ *      "show in main inbox" (is_promotional = FALSE), which is her saying it
+ *      is not spam.
  *   5. Everything else counts: booking-inquiry, existing-client,
- *      general-question, unclear, and a thread nobody has classified.
+ *      general-question, collaboration-offer, unclear, and a thread nobody
+ *      has classified.
+ *
+ * Collaboration offers count on purpose (2026-12-18). Of the ten Vero had
+ * not marked Personal, half were pitches (editing, marketing, directories)
+ * but the rest were work: a last-minute wedding gig, a farm offered as a
+ * location, a photographer wanting to shoot together. About one a month;
+ * a missed paid gig costs more than that many pings. Vero's Promotional
+ * mark still silences any one of them.
  */
 import type { getDb } from './_db.js';
 
 type Sql = ReturnType<typeof getDb>;
 
 /** Classifications that are not a client writing (see _messages-summary.ts). */
-export const NOT_FROM_A_CLIENT: readonly string[] = ['personal', 'spam-or-unrelated', 'collaboration-offer'];
+export const NOT_FROM_A_CLIENT: readonly string[] = ['personal', 'spam-or-unrelated'];
 
 export interface ThreadFacts {
   /** Linked to a booking, a client's email address, or a contact form enquiry. */

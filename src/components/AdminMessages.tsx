@@ -329,8 +329,8 @@ export interface ConversationSummary {
   suspicious?: SuspicionReason | null;
   /**
    * Whether this thread counts as new when it has unread messages: from a
-   * client or a possible client, not personal mail, spam, a collaboration
-   * pitch or a likely scam. Decided on the server (api/_client-thread.ts).
+   * client, a possible client or someone offering work, not personal mail,
+   * spam or a likely scam. Decided on the server (api/_client-thread.ts).
    * Missing when that check failed; see waitingForReply.
    */
   counts_as_new?: boolean;
