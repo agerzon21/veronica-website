@@ -109,7 +109,9 @@ const mustHaveOwnTitle = [
   // /privacy and /terms joined this list when they were prerendered. They are
   // the two pages most likely to be fetched by something that does not run JS,
   // which is exactly the audience 'generated but not routed' fails silently for.
-  ...['/about', '/contact', '/wedding-photography', '/gallery', '/privacy', '/terms'].filter((p) =>
+  // /collaborate joined it when vercel.json finally routed it: it was built and
+  // in the sitemap for weeks while the server answered with the home page.
+  ...['/about', '/contact', '/wedding-photography', '/gallery', '/privacy', '/terms', '/collaborate'].filter((p) =>
     sitemapPaths.includes(p),
   ),
 ];
@@ -148,10 +150,37 @@ for (let i = 0; i < list.length; i += 10) {
   );
 }
 
+/**
+ * Dead slugs must be REAL 404s. vercel.json keeps /photo/*, /journal/* and
+ * /gallery/* out of the SPA fallback so a page that does not exist misses and
+ * gets public/404.html with status 404. When every unknown path answered 200
+ * with the home page, Search Console reported them as soft 404s. A made-up
+ * slug per section, plus the coming-soon category, which has no page yet.
+ */
+const mustBe404 = [
+  '/photo/weddings/smoke-test-no-such-photo',
+  '/photo/no-such-category/smoke-test',
+  '/journal/smoke-test-no-such-post',
+  '/gallery/smoke-test-no-such-category',
+  '/gallery/aerial',
+];
+for (const path of mustBe404) {
+  try {
+    const r = await fetch(base + path, { headers, redirect: 'manual' });
+    checked++;
+    const body = await r.text();
+    if (r.status !== 404) failures.push(`${path} -> ${r.status}, expected 404`);
+    else if (!/Page not found/.test(body)) failures.push(`${path} -> 404 but not the site's 404 page`);
+  } catch (err) {
+    failures.push(`${path} -> ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 console.log(`Swept ${checked} routes against ${base}`);
 console.log(`  from App.tsx: ${declaredRoutes.length} declared`);
 console.log(`  from sitemap: ${sitemapPaths.length}`);
 console.log(`  prerender-served assertions: ${mustHaveOwnTitle.length}`);
+console.log(`  must-404 assertions: ${mustBe404.length}`);
 
 if (failures.length) {
   console.error(`\n${failures.length} FAILURE(S):`);
@@ -159,4 +188,4 @@ if (failures.length) {
   if (failures.length > 40) console.error(`  ... and ${failures.length - 40} more`);
   process.exit(1);
 }
-console.log('\nAll routes returned 200 and every prerendered page served its own title.');
+console.log('\nAll routes returned 200, every prerendered page served its own title, and every dead slug returned 404.');

@@ -278,7 +278,11 @@
       "destination": "/terms.html"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/collaborate",
+      "destination": "/collaborate.html"
+    },
+    {
+      "source": "/((?!assets/|photo(?:/|$)|journal/|gallery/).*)",
       "destination": "/index.html"
     }
   ],

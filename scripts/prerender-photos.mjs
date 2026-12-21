@@ -1197,6 +1197,36 @@ ${LIVE_CATEGORIES.map((c) => `          <li><a href="/gallery/${c}">${esc(CATEGO
 console.log(`Pre-rendered ${staticPages} static marketing pages.`);
 if (staticPages === 0) failProd('prerendered 0 static pages.');
 
+// Every page written above must also be ROUTED, the same check the category
+// list gets near the top. A prerendered file nothing rewrites to is served
+// the SPA shell instead: home title, canonical /. /collaborate shipped that
+// way, in the sitemap with its own page built, while Google was handed a
+// duplicate of the home page. The journal and photo rules are checked here
+// too, because vercel.json keeps /photo/*, /journal/* and /gallery/* out of
+// the SPA fallback (so a dead slug gets public/404.html with a real 404):
+// without their rewrite, every live page under them would 404 as well.
+{
+  const vercel = JSON.parse(readFileSync(join(__dirname, '..', 'vercel.json'), 'utf-8'));
+  const rewrites = vercel.rewrites ?? [];
+  const routes = (source, destination) => rewrites.some((r) => r.source === source && r.destination === destination);
+  const needed = [
+    ...STATIC_PAGES.map((pg) => [pg.path, `${pg.path}.html`]),
+    ['/journal', '/journal.html'],
+    ['/journal/:slug', '/journal/:slug.html'],
+    ['/photo/:category/:photoId', '/photo/:category/:photoId.html'],
+  ];
+  const unrouted = needed.filter(([source, destination]) => !routes(source, destination));
+  if (unrouted.length) {
+    console.error(`\n[prerender] FATAL: prerendered but not routed by vercel.json: ${unrouted.map(([source]) => source).join(', ')}`);
+    console.error('  Add {"source": "<path>", "destination": "<path>.html"} to its rewrites, before the SPA fallback.');
+    process.exit(1);
+  }
+  if (!existsSync(join(distDir, '404.html'))) {
+    console.error('\n[prerender] FATAL: dist/404.html is missing (public/404.html), so a dead /photo, /journal or /gallery URL would get Vercel\'s bare 404 page.');
+    process.exit(1);
+  }
+}
+
 
 
 // A green build that produced zero SEO pages is the exact failure this
@@ -1383,11 +1413,12 @@ console.log(
 // crawlers weight.
 // ---------------------------------------------------------------------------
 /**
- * Mirror of how Vercel resolves a URL for this project. `cleanUrls: true` means
- * the filesystem is consulted first and /a/b is served by dist/a/b.html when
- * that file exists; anything with no matching file falls through the catch-all
- * rewrite to the SPA shell. Modelling it generically (rather than listing the
- * routes) is what keeps this honest when new prerendered sections are added.
+ * Mirror of how Vercel resolves a URL for this project: /a/b is served by
+ * dist/a/b.html when that file exists (the rewrites in vercel.json); anything
+ * else falls through to the SPA shell, except under /photo/, /journal/ and
+ * /gallery/, where a missing page is a real 404 (checked after the walk).
+ * Modelling it generically (rather than listing the routes) is what keeps this
+ * honest when new prerendered sections are added.
  */
 const fileFor = (urlPath) => {
   if (urlPath === '/') return join(distDir, 'index.html');
@@ -1439,6 +1470,21 @@ if (unreachable.length) {
   failProd(`${unreachable.length} sitemap URL(s) unreachable by link-walking.`);
 } else {
   console.log('Every sitemap URL is reachable by following links from the homepage.');
+}
+
+// A link into /photo/, /journal/ or /gallery/ with no page behind it is now a
+// 404 for whoever follows it, not the SPA shell, so it is a broken link.
+{
+  const dead = [...reachable].filter(
+    (u) => /^\/(photo|journal|gallery)\//.test(u) && !existsSync(join(distDir, `${u.slice(1)}.html`)),
+  );
+  if (dead.length) {
+    console.error(`[prerender] ${dead.length} internal link(s) point at a page that will 404:`);
+    for (const u of dead.slice(0, 15)) console.error(`  - ${u}`);
+    failProd(`${dead.length} internal link(s) to a missing /photo, /journal or /gallery page.`);
+  } else {
+    console.log('No internal link points at a missing /photo, /journal or /gallery page.');
+  }
 }
 
 // Not fatal, a page can be legitimately linked without being a ranking
