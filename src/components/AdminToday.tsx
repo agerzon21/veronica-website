@@ -214,19 +214,11 @@ function Panel({ title, action, children }: { title: string; action: { label: st
     <Box bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200" px={{ base: 4, md: 6 }} pt={{ base: 4, md: 5 }} pb={{ base: 3, md: 4 }} minW={0}>
       <Flex align="center" justify="space-between" gap={3} mb={2}>
         <Text as="h2" textStyle="adminSection">{title}</Text>
-        <Box
-          as="button"
-          type="button"
-          onClick={action.onClick}
-          fontSize="sm"
-          color="brand.accentText"
-          minH="36px"
-          whiteSpace="nowrap"
-          _hover={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}
-          sx={{ WebkitTapHighlightColor: 'transparent' }}
-        >
+        {/* A real button, the admin's outline, 44 px everywhere (the shared
+            Money standard and Alex's rule: buttons, never underlined text). */}
+        <CTAButton variant="outline" size="sm" h="44px" onClick={action.onClick}>
           {action.label}
-        </Box>
+        </CTAButton>
       </Flex>
       {children}
     </Box>

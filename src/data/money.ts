@@ -23,7 +23,23 @@ export type MoneyRepeats = 'once' | 'month' | 'year';
 
 export type ProviderSource = 'api' | 'script' | 'records' | 'typed';
 
+/**
+ * Where a service stands (docs: gerz.dev's MONEY-STANDARD.md, section 1.2).
+ *   active     used and paid for, staying.
+ *   moving     still used and paid, on its way out; `replacedBy` says to what.
+ *   cancelled  stopped; `endMonth` is its last month. It shows, greyed, in that
+ *              month and in none after. A service is never deleted: past months
+ *              need it.
+ */
+export const MONEY_STATUSES = ['active', 'moving', 'cancelled'] as const;
+export type MoneyStatus = (typeof MONEY_STATUSES)[number];
+
+/** How a month's figure is known, from surest to least sure. */
+export const MONEY_BASES = ['bill', 'bill+estimate', 'plan', 'counted', 'estimate', 'included', 'free'] as const;
+export type MoneyBasis = (typeof MONEY_BASES)[number];
+
 export interface MoneyProvider {
+  /** Stable: closed months refer to it. Never renamed. */
   key: string;
   name: string;
   group: MoneyGroup;
@@ -36,24 +52,153 @@ export interface MoneyProvider {
   usage: boolean;
   /** Our share of a bill shared with gerz.dev, as a percent. */
   share?: number;
+  /** What it does for the business, in one line (English, like every note here). */
+  what: string;
+  status: MoneyStatus;
+  /** The month it became 'moving'; before it, the service was simply active. */
+  movingFrom?: string;
+  /** Only when cancelled: its last month, "YYYY-MM". */
+  endMonth?: string;
+  /** What takes over: another provider's key. */
+  replacedBy?: string;
+  /** Required when moving or cancelled: what happened and how, in a sentence. */
+  howWhy?: string;
+  /** The first month it can cost anything, "YYYY-MM". Unset: from the first month on file. null: not started, nothing runs there yet. */
+  startMonth?: string | null;
+  /** Its own billing or usage page, for the "Open" button. https only. */
+  link: string;
+  /** The name on that button when it differs from `name` ("Open Namecheap"). */
+  linkName?: string;
+  /** A free plan: $0, and how we know. */
+  free?: string;
+  /** Paid for inside another service's bill (that provider's key): $0 on its own line. */
+  includedIn?: string;
+  /** How we know it costs nothing extra there. */
+  includedNote?: string;
 }
 
+/**
+ * Every service the business pays for, or uses inside someone else's plan, in
+ * the order the page lists them. Statuses change HERE, in a reviewed commit,
+ * with a line in MONEY_CHANGES. Checked by scripts/check-money-book.mjs.
+ */
 export const MONEY_PROVIDERS: MoneyProvider[] = [
-  { key: 'google-ads', name: 'Google Ads', group: 'ads', source: 'script', env: ['ADS_TOKEN'], plan: false, usage: true },
-  { key: 'vercel', name: 'Vercel', group: 'hosting', source: 'api', env: ['VERCEL_BILLING_TOKEN', 'VERCEL_TEAM_ID'], plan: true, usage: true },
+  { key: 'google-ads', name: 'Google Ads', group: 'ads', source: 'script', env: ['ADS_TOKEN'], plan: false, usage: true,
+    what: 'Search ads that bring enquiries', status: 'active', link: 'https://ads.google.com/aw/billing/summary' },
+  { key: 'vercel', name: 'Vercel', group: 'hosting', source: 'api', env: ['VERCEL_BILLING_TOKEN', 'VERCEL_TEAM_ID'], plan: true, usage: true,
+    what: 'Hosting: the website, its functions and the daily jobs (Pro team plan)', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady',
+    howWhy: 'Still runs the whole site. It moves to Cloady after the same move has run clean for gerz.dev; Vercel then stays 30 days as the way back, and this line ends with that month.',
+    link: 'https://vercel.com/dashboard' },
   // Neon's API reports usage, not dollars: the plan price stays typed.
-  { key: 'neon', name: 'Neon', group: 'hosting', source: 'typed', env: [], plan: true, usage: false },
-  { key: 'resend', name: 'Resend', group: 'email', source: 'typed', env: [], plan: true, usage: false },
-  { key: 'improvmx', name: 'ImprovMX', group: 'email', source: 'api', env: ['IMPROVMX_API_KEY'], plan: true, usage: false },
-  { key: 'google-workspace', name: 'Google Workspace', group: 'email', source: 'typed', env: [], plan: true, usage: false },
+  { key: 'neon', name: 'Neon', group: 'hosting', source: 'typed', env: [], plan: true, usage: false,
+    what: 'The database: bookings, contracts, payments, messages', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady',
+    howWhy: 'The database moves to Postgres on Cloady with the website (a short write freeze, a copy and a check). Neon then stays read-only for 30 days as the way back, and is cancelled after that.',
+    link: 'https://console.neon.tech/app/billing' },
+  { key: 'vercel-blob', name: 'Vercel Blob', group: 'hosting', source: 'typed', env: [], plan: false, usage: false,
+    what: 'The store for signed contracts', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady', startMonth: '2026-06',
+    howWhy: 'The signed contracts move to a Cloady volume with the website, each one checked against its fingerprint after the copy. Blob stays 30 days as the way back.',
+    includedIn: 'vercel', includedNote: 'Part of the Vercel bill (its usage), not billed on its own. In use since June 2026, when signed contracts moved here from Google Drive.',
+    link: 'https://vercel.com/dashboard/stores' },
+  // Cloady takes over Vercel, Neon and Blob. Nothing runs there yet, so it
+  // has no month and costs nothing; the day the move starts, set startMonth
+  // and type its price (or `free` with how we know).
+  { key: 'cloady', name: 'Cloady', group: 'hosting', source: 'typed', env: [], plan: true, usage: false,
+    what: 'Hosting, database and contract storage after the move from Vercel, Neon and Vercel Blob', status: 'active', startMonth: null,
+    link: 'https://cloady.com' },
+  { key: 'resend', name: 'Resend', group: 'email', source: 'typed', env: [], plan: true, usage: false,
+    what: 'Emails the site sends: confirmations, contracts, sign-in codes', status: 'active', link: 'https://resend.com/settings/billing' },
+  { key: 'improvmx', name: 'ImprovMX', group: 'email', source: 'api', env: ['IMPROVMX_API_KEY'], plan: true, usage: false,
+    what: 'Mail to the vero.photography addresses, forwarded on', status: 'active', link: 'https://app.improvmx.com/' },
+  { key: 'google-workspace', name: 'Google Workspace', group: 'email', source: 'typed', env: [], plan: true, usage: false,
+    what: 'Mailbox and Google Drive for the galleries', status: 'active', link: 'https://admin.google.com/ac/billing/subscriptions' },
   // Namecheap's API only answers whitelisted IPs, which Vercel does not have.
-  { key: 'domain', name: 'vero.photography (Namecheap)', group: 'domains', source: 'typed', env: [], plan: true, usage: false },
-  { key: 'openai', name: 'OpenAI (assistant)', group: 'ai', source: 'api', env: ['OPENAI_ADMIN_KEY'], plan: false, usage: true },
-  { key: 'elevenlabs', name: 'ElevenLabs', group: 'ai', source: 'api', env: ['ELEVENLABS_BILLING_KEY'], plan: true, usage: false, share: 50 },
-  { key: 'uptimerobot', name: 'UptimeRobot', group: 'software', source: 'typed', env: [], plan: true, usage: false },
-  { key: 'bitwarden', name: 'Bitwarden', group: 'software', source: 'typed', env: [], plan: true, usage: false },
-  { key: 'stripe', name: 'Stripe card fees', group: 'fees', source: 'records', env: [], plan: false, usage: true },
+  { key: 'domain', name: 'vero.photography (Namecheap)', group: 'domains', source: 'typed', env: [], plan: true, usage: false,
+    what: 'The domain name', status: 'active', link: 'https://ap.www.namecheap.com/domains/list/', linkName: 'Namecheap' },
+  { key: 'openai', name: 'OpenAI (assistant)', group: 'ai', source: 'api', env: ['OPENAI_ADMIN_KEY'], plan: false, usage: true,
+    what: 'The assistant: replies, summaries, translations', status: 'active', link: 'https://platform.openai.com/usage' },
+  { key: 'elevenlabs', name: 'ElevenLabs', group: 'ai', source: 'api', env: ['ELEVENLABS_BILLING_KEY'], plan: true, usage: false, share: 50,
+    what: 'Voices for films, shared with gerz.dev', status: 'active', link: 'https://elevenlabs.io/app/subscription' },
+  { key: 'uptimerobot', name: 'UptimeRobot', group: 'software', source: 'typed', env: [], plan: true, usage: false,
+    what: 'Checks the site is up, around the clock', status: 'active', link: 'https://dashboard.uptimerobot.com/' },
+  { key: 'bitwarden', name: 'Bitwarden', group: 'software', source: 'typed', env: [], plan: true, usage: false,
+    what: 'Passwords and keys', status: 'active', link: 'https://vault.bitwarden.com/' },
+  { key: 'stripe', name: 'Stripe card fees', group: 'fees', source: 'records', env: [], plan: false, usage: true,
+    what: 'What Stripe keeps from each card payment', status: 'active', link: 'https://dashboard.stripe.com/payments', linkName: 'Stripe' },
 ];
+
+/**
+ * What we pay now, and what we used to pay: every status change of a service
+ * above, by day. Price changes are logged by the page itself
+ * (business_cost_changes). Newest last; the page shows them newest first.
+ */
+export interface MoneyChange {
+  day: string;
+  service: string;
+  what: string;
+}
+
+export const MONEY_CHANGES: MoneyChange[] = [
+  { day: '2026-12-21', service: 'vercel', what: 'Marked moving to Cloady. Nothing changes yet: the site runs here until the move.' },
+  { day: '2026-12-21', service: 'neon', what: 'Marked moving to Cloady, with the website.' },
+  { day: '2026-12-21', service: 'vercel-blob', what: 'Listed on its own (inside the Vercel bill) and marked moving to Cloady.' },
+  { day: '2026-12-21', service: 'cloady', what: 'Listed. Nothing runs there yet; it starts counting the month the move starts.' },
+];
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+/**
+ * Why the services list is not valid, or [] when it is. The rules of the
+ * standard: every service states its status; a cancelled one has its last
+ * month and says what happened; a moving one says how and names what takes
+ * over; what takes over is on the list; links are https.
+ */
+export function checkServices(list: MoneyProvider[] = MONEY_PROVIDERS, changes: MoneyChange[] = MONEY_CHANGES): string[] {
+  const bad: string[] = [];
+  const keys = new Set<string>();
+  for (const p of list) {
+    if (keys.has(p.key)) bad.push(`${p.key}: listed twice`);
+    keys.add(p.key);
+  }
+  for (const p of list) {
+    if (!MONEY_STATUSES.includes(p.status)) bad.push(`${p.key}: no status`);
+    if (!p.what?.trim()) bad.push(`${p.key}: says nothing about what it does`);
+    if (!/^https:\/\/[^\s]+$/.test(p.link ?? '')) bad.push(`${p.key}: link is not https`);
+    if (p.startMonth && !MONTH_RE.test(p.startMonth)) bad.push(`${p.key}: startMonth is not YYYY-MM`);
+    if (p.status === 'cancelled') {
+      if (!p.endMonth || !MONTH_RE.test(p.endMonth)) bad.push(`${p.key}: cancelled without endMonth`);
+      if (!p.howWhy?.trim()) bad.push(`${p.key}: cancelled without howWhy`);
+    } else if (p.endMonth) bad.push(`${p.key}: endMonth on a service that is not cancelled`);
+    if (p.status === 'moving') {
+      if (!p.howWhy?.trim()) bad.push(`${p.key}: moving without howWhy`);
+      if (!p.replacedBy) bad.push(`${p.key}: moving without replacedBy`);
+      if (p.movingFrom && !MONTH_RE.test(p.movingFrom)) bad.push(`${p.key}: movingFrom is not YYYY-MM`);
+    }
+    if (p.replacedBy !== undefined && (!keys.has(p.replacedBy) || p.replacedBy === p.key)) bad.push(`${p.key}: replacedBy names an unknown service (${p.replacedBy})`);
+    if (p.includedIn !== undefined && !keys.has(p.includedIn)) bad.push(`${p.key}: includedIn names an unknown service (${p.includedIn})`);
+    if (p.free !== undefined && !p.free.trim()) bad.push(`${p.key}: free without how we know`);
+  }
+  for (const c of changes) {
+    if (!DAY_RE.test(c.day)) bad.push(`change ${c.day}: not a day`);
+    if (!keys.has(c.service)) bad.push(`change ${c.day}: unknown service ${c.service}`);
+    if (!c.what.trim()) bad.push(`change ${c.day} ${c.service}: says nothing`);
+  }
+  return bad;
+}
+
+/** Is a service in a month's list? From its start month; a cancelled one through its last month only; one not started, never. */
+export function serviceShownIn(p: MoneyProvider, m: string, firstMonth: string): boolean {
+  if (p.startMonth === null) return false;
+  if ((p.startMonth ?? firstMonth) > m) return false;
+  return p.status !== 'cancelled' || m <= (p.endMonth as string);
+}
+
+/** Its status in a month: cancelled only in its last month (it ran before); moving from the month it started moving. */
+export function serviceStatusIn(p: MoneyProvider, m: string): MoneyStatus {
+  if (p.status === 'cancelled') return m === p.endMonth ? 'cancelled' : 'active';
+  if (p.status === 'moving') return !p.movingFrom || m >= p.movingFrom ? 'moving' : 'active';
+  return 'active';
+}
 
 export const providerByKey = (key: string | null | undefined): MoneyProvider | undefined =>
   key ? MONEY_PROVIDERS.find((p) => p.key === key) : undefined;
@@ -114,6 +259,10 @@ export interface MoneyLine {
   clicks?: number;
   reported?: number;
   guessed?: number;
+  /** Fees: the part Stripe reported (the rest is the standard price, estimated). */
+  known?: number;
+  /** Where the figure comes from: what the sync said, or the note typed with the price. */
+  note?: string | null;
 }
 
 export interface MoneyGroupTotal {
@@ -196,4 +345,87 @@ export interface MoneySummary {
   canEdit: boolean;
   /** The cost rows, for the edit form. Super only. */
   costs?: MoneyCostRow[];
+  /** The first month on file (the first payment, price or ad day), "YYYY-MM". */
+  firstMonth: string;
+  /** Every month from the first, newest first: the picker and the chart. */
+  months: MoneyMonthTotal[];
+  /** The month asked for (?month=), by service. */
+  view: MoneyMonthView;
+  /** False while migration 064 has not run: no month can be closed yet. */
+  closesReady: boolean;
+  /** What we pay now, and what we used to pay. */
+  history: MoneyHistory;
+}
+
+/** One month in the picker and the chart. */
+export interface MoneyMonthTotal {
+  month: string;
+  /** What went out: the whole month once it is over, so far for this one. */
+  out: number;
+  /** The part of `out` from a bill, a plan price or our own records. */
+  known: number;
+  made: number;
+  current: boolean;
+  /** Frozen in money_closes. */
+  closed: boolean;
+}
+
+/** One service in one month (MONEY-STANDARD.md 2.6). */
+export interface MoneyServiceRow {
+  /** A provider key, or "cost:<id>" for a typed line that belongs to no known service. */
+  id: string;
+  name: string;
+  what: string | null;
+  group: MoneyGroup;
+  status: MoneyStatus;
+  howWhy: string | null;
+  /** The name of what takes over. */
+  replacedBy: string | null;
+  link: string | null;
+  /** The name on the Open button. */
+  linkName: string | null;
+  /** What it came to (so far, this month). null: no price on file yet, not counted. */
+  usd: number | null;
+  knownUsd: number;
+  /** This month only: where it is heading. */
+  monthEndUsd: number | null;
+  basis: MoneyBasis | null;
+  estimated: boolean;
+  /** Where the figure comes from, in a sentence (English). */
+  source: string;
+  /** The prices and bills under it (a month not closed yet). */
+  lines: MoneyLine[];
+  /** A closed line corrected later: what the month first closed at. */
+  was?: { usd: number; basis: MoneyBasis; closedAt: string };
+  /** Listed, but nothing runs there yet (Cloady before the move). */
+  notStarted?: boolean;
+}
+
+export interface MoneyMonthView {
+  month: string;
+  current: boolean;
+  /** When it was frozen; null for this month, or a finished month not closed yet. */
+  closedAt: string | null;
+  services: MoneyServiceRow[];
+  out: number;
+  known: number;
+  /** This month: where it is heading. */
+  monthEnd: number | null;
+  revenue: MoneyRevenue;
+  profit: number;
+}
+
+export interface MoneyHistoryChange {
+  day: string;
+  service: string;
+  what: string;
+  before: number | null;
+  after: number | null;
+  per: MoneyRepeats | null;
+}
+
+export interface MoneyHistory {
+  changes: MoneyHistoryChange[];
+  /** Every price each service has had, newest first. */
+  prices: { service: string; name: string; rows: Array<Pick<MoneyCostRow, 'id' | 'label' | 'amount' | 'repeats' | 'starts' | 'ends' | 'share_percent' | 'flag' | 'note'>> }[];
 }

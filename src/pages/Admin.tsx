@@ -798,6 +798,9 @@ const Admin = () => {
   useEffect(() => {
     const want = view.kind === 'detail' ? `/admin?client=${view.id}` : '/admin';
     if (window.location.pathname + window.location.search === want) return;
+    // The Money page keeps its month in the address (?tab=money&month=), so
+    // Back walks the months and a link opens one; it clears it on leaving.
+    if (view.kind !== 'detail' && /^\?tab=money&month=\d{4}-\d{2}$/.test(window.location.search)) return;
     if (view.kind === 'detail') {
       window.history.pushState({ adminClient: view.id }, '', want);
     } else {

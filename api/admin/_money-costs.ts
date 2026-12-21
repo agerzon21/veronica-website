@@ -3,7 +3,10 @@
  *
  * POST { password, op: 'add',    cost: {...} }           → { success, id }
  * POST { password, op: 'edit',   id, cost: {...} }       → { success }
- * POST { password, op: 'end',    id, ends?: YYYY-MM-DD } → { success } (default: today, Eastern)
+ * POST { password, op: 'end',    id, how_why, ends?: YYYY-MM-DD } → { success } (default: today, Eastern)
+ *   how_why: what happened and how, in a sentence (required). A line that
+ *   belongs to no known service then shows as "Cancelled <month>: <how_why>"
+ *   in its last month; for a service's price it goes in the changes log.
  * POST { password, op: 'delete', id }                    → { success } (for a typing mistake)
  *
  * cost: { label, vendor?, category, amount, repeats, starts, ends?,
@@ -139,9 +142,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
       const ends = req.body?.ends == null || req.body?.ends === '' ? today : req.body.ends;
       if (!isDay(ends) || ends < String(old.starts)) return res.status(400).json({ success: false, error: 'It cannot end before it started.' });
+      const howWhy = text(req.body?.how_why, 300);
+      if (howWhy.length < 3) return res.status(400).json({ success: false, error: 'Say what happened and how, in a sentence.' });
       await sql.transaction([
         sql`update business_costs set ends = ${ends}::date, updated_at = now() where id = ${id} and flag <> 'auto'`,
-        sql`insert into business_cost_changes (cost_id, actor, action, detail) values (${id}, ${actor}, 'ended', ${JSON.stringify({ from: old.ends, to: ends })}::jsonb)`,
+        sql`insert into business_cost_changes (cost_id, actor, action, detail) values (${id}, ${actor}, 'ended', ${JSON.stringify({ from: old.ends, to: ends, how_why: howWhy })}::jsonb)`,
       ]);
       return res.status(200).json({ success: true });
     }

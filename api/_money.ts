@@ -143,6 +143,7 @@ function costLine(c: MoneyCostRow): MoneyLine {
     repeats: c.repeats,
     provider: c.provider,
     costId: c.id,
+    note: c.flag === 'auto' ? c.sync_note : c.note,
   };
 }
 
@@ -163,7 +164,7 @@ export function linesOf(m: string, input: MoneyInput, auto: Set<string>, fees: R
   if (f && f.reported + f.guessed > 0) {
     lines.push({
       key: 'fees', label: 'Stripe card fees', vendor: 'Stripe', group: 'fees', flag: f.guessed > 0 ? 'estimated' : 'auto',
-      amount: round2(f.told + f.guessedAmount), full: null, share: 100, kind: 'fees', provider: 'stripe', reported: f.reported, guessed: f.guessed,
+      amount: round2(f.told + f.guessedAmount), full: null, share: 100, kind: 'fees', provider: 'stripe', reported: f.reported, guessed: f.guessed, known: f.told,
     });
   }
   return lines;
@@ -186,6 +187,7 @@ export function groupLines(lines: MoneyLine[]): MoneyGroupTotal[] {
     if (l.clicks !== undefined) had.clicks = (had.clicks ?? 0) + l.clicks;
     if (l.reported !== undefined) had.reported = (had.reported ?? 0) + l.reported;
     if (l.guessed !== undefined) had.guessed = (had.guessed ?? 0) + l.guessed;
+    if (l.known !== undefined) had.known = round2((had.known ?? 0) + l.known);
   }
   const out: MoneyGroupTotal[] = [];
   for (const g of MONEY_GROUPS) {
@@ -195,7 +197,7 @@ export function groupLines(lines: MoneyLine[]): MoneyGroupTotal[] {
   return out;
 }
 
-export function buildSummary(input: MoneyInput, today: string): Omit<MoneySummary, 'providers' | 'missing' | 'adsLastReport' | 'canEdit' | 'costs'> {
+export function buildSummary(input: MoneyInput, today: string): Omit<MoneySummary, 'providers' | 'missing' | 'adsLastReport' | 'canEdit' | 'costs' | 'firstMonth' | 'months' | 'view' | 'closesReady' | 'history'> {
   const now = input.month;
   const series12: string[] = [];
   for (let i = 11; i >= 0; i--) series12.push(shiftMonth(now, -i));
@@ -257,7 +259,7 @@ export function buildSummary(input: MoneyInput, today: string): Omit<MoneySummar
     const amount = billed.length ? round2(billed.reduce((t, m) => t + sumOf(m, k), 0) / billed.length) : 0;
     if (amount <= 0) continue;
     const p = providerByKey(l.provider);
-    aheadFiltered.push({ ...l, key: k, label: l.kind === 'cost' && p ? p.name : l.label, amount, full: null, flag: 'estimated', costId: undefined, clicks: undefined, reported: undefined, guessed: undefined });
+    aheadFiltered.push({ ...l, key: k, label: l.kind === 'cost' && p ? p.name : l.label, amount, full: null, flag: 'estimated', costId: undefined, clicks: undefined, reported: undefined, guessed: undefined, known: undefined });
   }
   aheadFiltered.sort((a, b) => MONEY_GROUPS.indexOf(a.group) - MONEY_GROUPS.indexOf(b.group) || b.amount - a.amount);
 
@@ -310,9 +312,12 @@ export async function loadCosts(sql: Sql): Promise<MoneyCostRow[]> {
   return rows.map(toCost);
 }
 
-/** Everything buildSummary needs, from 13 months back (the year to date never reaches further). */
-export async function loadMoneyInput(sql: Sql, month: string): Promise<MoneyInput & { adsLastReport: string | null }> {
-  const since = `${shiftMonth(month, -12)}-01`;
+/**
+ * Everything buildSummary needs. By default every month on file: the month
+ * picker reaches back to the first one, and a business this size has a few
+ * hundred payments, not millions.
+ */
+export async function loadMoneyInput(sql: Sql, month: string, since = '2000-01-01'): Promise<MoneyInput & { adsLastReport: string | null }> {
   const [costs, ads, last, payments] = await Promise.all([
     loadCosts(sql),
     sql`

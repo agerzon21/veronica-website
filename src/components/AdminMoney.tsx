@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Box, Flex, HStack, Input, Select, SimpleGrid, Spinner, Stack, Text, Textarea, VStack } from '@chakra-ui/react';
+import { Badge, Box, Flex, Grid, HStack, Input, Select, SimpleGrid, Spinner, Stack, Text, Textarea, VStack } from '@chakra-ui/react';
+import { ArrowForwardIcon, ExternalLinkIcon, NotAllowedIcon } from '@chakra-ui/icons';
 import AdminCard from './ui/AdminCard';
 import AdminNotice from './ui/AdminNotice';
 import AdminPageHeader from './ui/AdminPageHeader';
 import CTAButton from './ui/CTAButton';
-import PillButton from './ui/PillButton';
 import ConfirmDialog from './ui/ConfirmDialog';
 import MobileSheetModal, { MobileSheetFooter } from './ui/MobileSheetModal';
 import { usd } from './AdminTaxCards';
@@ -12,22 +12,34 @@ import { TONES } from './adminTones';
 import { useAdminLang, type AdminT } from '../i18n/admin';
 import {
   MONEY_GROUPS, MONEY_PROVIDERS, nextRenewal, providerByKey,
-  type MoneyCostRow, type MoneyFlag, type MoneyGroup, type MoneyLine, type MoneyPeriod, type MoneyProviderStatus,
-  type MoneyRepeats, type MoneySummary,
+  type MoneyBasis, type MoneyCostRow, type MoneyFlag, type MoneyGroup, type MoneyHistory, type MoneyMonthTotal, type MoneyMonthView,
+  type MoneyProviderStatus, type MoneyRepeats, type MoneyRevenue, type MoneyServiceRow, type MoneySummary,
 } from '../data/money';
 
 /**
- * The Money page: what came in, what went out and what is left, line by line
- * (api/admin/_money-summary.ts, the sums in api/_money.ts). Both admins see
- * it; only the super admin adds, changes or ends a typed price, and syncs.
+ * The Money page, built to the shared Money standard (gerz.dev's
+ * docs/redesign/MONEY-STANDARD.md): a month picker with every month since
+ * the first, the chosen month by service with each one's status (active,
+ * moving to Cloady, cancelled with what happened), frozen closes for finished
+ * months, the month-by-month chart, and what we pay now against what we used
+ * to pay. API: api/admin/_money-summary.ts; rules: api/_money-months.ts.
+ * Both admins see it; only the super admin adds, changes or ends a typed
+ * price, and syncs.
  */
 
-type PeriodKey = MoneyPeriod['key'];
-const PERIODS: PeriodKey[] = ['month', 'last', 'year'];
 const TABULAR = { fontVariantNumeric: 'tabular-nums' } as const;
+/** Months in the picker before the rest fold behind "Earlier". */
+const PICKER_MONTHS = 12;
 
-/** Fetches the summary; shared by the page and the strip on Today. */
-export function useMoneySummary(adminPassword: string) {
+/** The month in the address (?month=YYYY-MM), so Back and a shared link keep it. */
+const monthInUrl = () => {
+  if (typeof window === 'undefined') return null;
+  const m = new URLSearchParams(window.location.search).get('month');
+  return m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : null;
+};
+
+/** Fetches the summary (for one month, or this one); shared by the page and the strip on Today. */
+export function useMoneySummary(adminPassword: string, month: string | null = null) {
   const [data, setData] = useState<MoneySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -40,7 +52,7 @@ export function useMoneySummary(adminPassword: string) {
       const res = await fetch('/api/admin/money-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: adminPassword }),
+        body: JSON.stringify({ password: adminPassword, ...(month ? { month } : {}) }),
       });
       const body = await res.json();
       if (mine !== latest.current) return;
@@ -51,7 +63,7 @@ export function useMoneySummary(adminPassword: string) {
     } finally {
       if (mine === latest.current) setLoading(false);
     }
-  }, [adminPassword]);
+  }, [adminPassword, month]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -62,8 +74,14 @@ const monthName = (m: string, locale: string, withYear = true) => {
   const s = new Date(`${m}-15T12:00:00Z`).toLocaleDateString(locale, { month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+const shortMonth = (m: string, locale: string) => {
+  const s = new Date(`${m}-15T12:00:00Z`).toLocaleDateString(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '').replace(' г', '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 const shortDay = (d: string, locale: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const isoDay = (iso: string, locale: string) =>
+  new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 const when = (iso: string, locale: string) =>
   new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -71,13 +89,29 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
   const { t, lang } = useAdminLang();
   const m = t.money;
   const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
-  const { data, loading, failed, load } = useMoneySummary(adminPassword);
-  const [period, setPeriod] = useState<PeriodKey>('month');
+  const [month, setMonth] = useState<string | null>(monthInUrl);
+  const { data, loading, failed, load } = useMoneySummary(adminPassword, month);
   const [form, setForm] = useState<{ id: number | null; initial: CostDraft } | null>(null);
-  const [confirm, setConfirm] = useState<{ op: 'end' | 'delete'; id: number } | null>(null);
+  const [confirm, setConfirm] = useState<{ op: 'delete'; id: number } | null>(null);
+  const [ending, setEnding] = useState<MoneyCostRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'error' | 'warn'; text: string } | null>(null);
   const [syncing, setSyncing] = useState(false);
+
+  // Back and Forward walk the months; leaving the page leaves a clean address.
+  useEffect(() => {
+    const onPop = () => setMonth(monthInUrl());
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (monthInUrl()) window.history.replaceState({}, '', '/admin');
+    };
+  }, []);
+  const pick = (next: string) => {
+    if (next === (month ?? data?.month)) return;
+    window.history.pushState({ adminMoneyMonth: next }, '', `/admin?tab=money&month=${next}`);
+    setMonth(next);
+  };
 
   const post = useCallback(
     async (action: string, body: Record<string, unknown>) => {
@@ -123,8 +157,8 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
     }
   };
 
-  const p = data?.periods[period];
   const canEdit = !!data?.canEdit;
+  const view = data?.view;
 
   return (
     <Box maxW="admin" mx="auto" data-testid="admin-money">
@@ -141,46 +175,45 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
         )}
       </AdminPageHeader>
 
-      <SimpleGrid columns={3} spacing={2} mb={{ base: 4, md: 5 }} maxW={{ base: '100%', md: '480px' }}>
-        {PERIODS.map((k) => (
-          <PillButton key={k} label={m.periods[k]} ariaLabel={m.periodAria(m.periods[k])} isActive={period === k} onClick={() => setPeriod(k)} />
-        ))}
-      </SimpleGrid>
-
       {failed && <AdminNotice>{m.loadFailed}</AdminNotice>}
       {notice && <AdminNotice tone={notice.tone}>{notice.text}</AdminNotice>}
 
-      {!data || !p ? (
+      {!data || !view ? (
         loading && <Spinner color="brand.accent" />
       ) : (
         <Box opacity={loading ? 0.5 : 1} transition="opacity 0.15s" aria-busy={loading}>
-          <Tiles p={p} m={m} />
+          <MonthPicker months={data.months} chosen={view.month} onPick={pick} m={m} locale={locale} />
+
+          <Headline view={view} m={m} locale={locale} />
+          {view.current && view.monthEnd !== null && view.monthEnd > 0 && <PaceBar soFar={view.out} end={view.monthEnd} m={m} />}
+          <Tiles view={view} m={m} />
+
+          <AdminCard data-testid="money-services">
+            <Heading title={`${m.byService}: ${monthName(view.month, locale)}`} note={m.byServiceNote} />
+            <ServiceList view={view} m={m} locale={locale} />
+          </AdminCard>
 
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacingX={5} alignItems="start">
             <Box minW={0}>
               <AdminCard>
-                <Heading title={m.spentTitle} note={periodLabel(p, locale)} />
-                <SpentTable p={p} m={m} locale={locale} today={data.today} costs={data.costs} />
+                <Heading title={m.madeTitle} note={monthName(view.month, locale)} />
+                <MadeTable r={view.revenue} m={m} />
+                <Text fontSize="xs" color="gray.500" mt={3} lineHeight="1.5">{m.floorNote}</Text>
               </AdminCard>
             </Box>
             <Box minW={0}>
-              <AdminCard>
-                <Heading title={m.madeTitle} note={periodLabel(p, locale)} />
-                <MadeTable p={p} m={m} />
-                <Text fontSize="xs" color="gray.500" mt={3} lineHeight="1.5">{m.floorNote}</Text>
-              </AdminCard>
-              {data.missing.length > 0 && (
+              {view.current && data.missing.length > 0 && (
                 <AdminCard borderColor="orange.200" data-testid="money-missing">
                   <Heading title={m.missingTitle} note={m.missingNote} />
                   <VStack align="stretch" spacing={0}>
                     {data.missing.map((x) => (
                       <Flex key={x.key} justify="space-between" align="center" gap={3} py={2} borderTop="1px solid" borderColor="gray.100" minH="44px">
                         <Box minW={0}>
-                          <Text fontSize="sm" color="gray.800">{x.name}</Text>
+                          <Text fontSize="sm" color="gray.800" lang="en">{x.name}</Text>
                           <Text fontSize="xs" color="gray.500">{m.groups[x.group]}</Text>
                         </Box>
                         {canEdit && (
-                          <CTAButton variant="outline" size="sm" onClick={() => setForm({ id: null, initial: draftFor(x.key, data.today) })}>
+                          <CTAButton variant="outline" size="sm" h="44px" onClick={() => setForm({ id: null, initial: draftFor(x.key, data.today) })}>
                             {m.addPrice}
                           </CTAButton>
                         )}
@@ -189,20 +222,37 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
                   </VStack>
                 </AdminCard>
               )}
-              <AdminCard>
-                <Heading title={m.nextTitle(monthName(data.next.month, locale))} note={m.nextNote} />
-                <NextTable next={data.next} m={m} />
-              </AdminCard>
+              {view.current && (
+                <AdminCard>
+                  <Heading title={m.nextTitle(monthName(data.next.month, locale))} note={m.nextNote} />
+                  <NextTable next={data.next} m={m} />
+                </AdminCard>
+              )}
             </Box>
           </SimpleGrid>
 
-          <AdminCard>
-            <Heading title={m.chartTitle} />
-            <MadeSpentChart series={data.series} m={m} locale={locale} />
+          <AdminCard data-testid="money-months">
+            <Heading title={m.monthsTitle} note={m.monthsSince(monthName(data.firstMonth, locale))} />
+            <MonthChart months={data.months} chosen={view.month} onPick={pick} m={m} locale={locale} />
+          </AdminCard>
+
+          <AdminCard data-testid="money-history">
+            <Heading title={m.historyTitle} />
+            <History history={data.history} m={m} locale={locale} />
           </AdminCard>
 
           <AdminCard>
-            <Heading title={m.sourcesTitle} />
+            <Heading title={m.keepTitle} />
+            {!data.closesReady && <AdminNotice tone="warn">{m.closesWaiting}</AdminNotice>}
+            <VStack as="ol" align="stretch" spacing={1.5} pl={5} mb={4} fontSize="sm" color="gray.700" lineHeight="1.5">
+              {m.keepSteps.map((s) => (
+                <Box as="li" key={s}>{s}</Box>
+              ))}
+            </VStack>
+            {data.history.changes.length > 0 && (
+              <Text fontSize="xs" color="gray.500" mb={3}>{m.lastChange(shortDay(data.history.changes[0].day, locale))}</Text>
+            )}
+            <Text as="h3" fontSize="xs" color="gray.600" textTransform="uppercase" letterSpacing="0.06em" fontWeight="500" mb={1}>{m.sourcesTitle}</Text>
             <Sources providers={data.providers} m={m} locale={locale} />
           </AdminCard>
 
@@ -215,7 +265,7 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
                 locale={locale}
                 today={data.today}
                 onEdit={(c) => setForm({ id: c.id, initial: draftOf(c) })}
-                onEnd={(c) => setConfirm({ op: 'end', id: c.id })}
+                onEnd={(c) => setEnding(c)}
                 onDelete={(c) => setConfirm({ op: 'delete', id: c.id })}
               />
             </AdminCard>
@@ -237,13 +287,26 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
         />
       )}
 
+      {ending && (
+        <EndForm
+          cost={ending}
+          m={m}
+          onClose={() => setEnding(null)}
+          onSave={async (howWhy) => {
+            await post('money-costs', { op: 'end', id: ending.id, how_why: howWhy });
+            setEnding(null);
+            await load();
+          }}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={!!confirm}
-        title={confirm?.op === 'delete' ? m.deleteTitle : m.endTitle}
-        body={confirm?.op === 'delete' ? m.deleteBody : m.endBody}
-        confirmLabel={confirm?.op === 'delete' ? m.delete : m.end}
+        title={m.deleteTitle}
+        body={m.deleteBody}
+        confirmLabel={m.delete}
         cancelLabel={m.form.cancel}
-        danger={confirm?.op === 'delete'}
+        danger
         isLoading={busy}
         onConfirm={() => void runConfirm()}
         onCancel={() => setConfirm(null)}
@@ -254,9 +317,6 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-const periodLabel = (p: MoneyPeriod, locale: string) =>
-  p.from === p.to ? monthName(p.from, locale) : `${monthName(p.from, locale, false)} ${'→'} ${monthName(p.to, locale)}`;
 
 function Heading({ title, note }: { title: string; note?: string }) {
   return (
@@ -273,15 +333,148 @@ function Heading({ title, note }: { title: string; note?: string }) {
   );
 }
 
-/** The same tile as Analytics: label, figure, one line under it. */
-function Tiles({ p, m }: { p: MoneyPeriod; m: AdminT['money'] }) {
-  const tiles = [
-    { key: 'made', label: m.tiles.made, value: usd(p.revenue.made), note: m.madeNote, color: TONES.money.fg },
-    { key: 'spent', label: m.tiles.spent, value: usd(p.spent), note: p.estimated ? m.spentEstimated : m.spentNote, color: TONES.owed.fg },
-    { key: 'left', label: m.tiles.left, value: usd(p.profit), note: m.leftNote, color: p.profit < 0 ? TONES.owed.fg : 'gray.800' },
-  ];
+// ── The month picker ───────────────────────────────────────────────
+
+/**
+ * Every month from the first, newest first, each a real button with its name
+ * and total. It wraps on a phone, never scrolls sideways; past twelve months
+ * the older ones fold behind "Earlier". The PillButton look, at 44 px.
+ */
+function MonthPicker({ months, chosen, onPick, m, locale }: {
+  months: MoneyMonthTotal[]; chosen: string; onPick: (month: string) => void; m: AdminT['money']; locale: string;
+}) {
+  const chosenIndex = months.findIndex((x) => x.month === chosen);
+  const [all, setAll] = useState(chosenIndex >= PICKER_MONTHS);
+  const shown = all ? months : months.slice(0, PICKER_MONTHS);
+  const hidden = months.length - shown.length;
   return (
-    <SimpleGrid columns={3} spacing={{ base: 2, md: 3 }} mb={{ base: 4, md: 5 }}>
+    <Box as="nav" aria-label={m.pickerLabel} mb={{ base: 4, md: 5 }} data-testid="money-picker">
+      <Flex wrap="wrap" gap={2}>
+        {shown.map((x) => {
+          const on = x.month === chosen;
+          return (
+            <Box
+              key={x.month}
+              as="button"
+              type="button"
+              onClick={() => onPick(x.month)}
+              aria-pressed={on}
+              aria-current={on ? 'date' : undefined}
+              display="inline-flex"
+              alignItems="center"
+              gap={2}
+              px={4}
+              minH="44px"
+              fontSize="sm"
+              fontWeight="500"
+              lineHeight="1.2"
+              color={on ? 'white' : 'gray.700'}
+              bg={on ? 'brand.chosen' : 'white'}
+              border="1px solid"
+              borderColor={on ? 'brand.chosen' : 'gray.300'}
+              borderRadius="full"
+              cursor="pointer"
+              transition="background 0.15s ease, border-color 0.15s ease"
+              _hover={on ? undefined : { borderColor: 'gray.500' }}
+              _focusVisible={{ outline: '2px solid', outlineColor: 'brand.accent', outlineOffset: '2px' }}
+              sx={{ WebkitTapHighlightColor: 'transparent' }}
+              data-testid="money-month"
+            >
+              <Text as="span" whiteSpace="nowrap">
+                {shortMonth(x.month, locale)}
+                {x.current ? ` (${m.soFar})` : ''}
+              </Text>
+              <Text as="span" sx={TABULAR} fontWeight="400" opacity={on ? 0.9 : 0.75} whiteSpace="nowrap">{usd(x.out)}</Text>
+            </Box>
+          );
+        })}
+        {months.length > PICKER_MONTHS && (
+          <CTAButton variant="ghost" size="sm" h="44px" onClick={() => setAll((v) => !v)}>
+            {hidden > 0 ? m.earlier(hidden) : m.fewer}
+          </CTAButton>
+        )}
+      </Flex>
+    </Box>
+  );
+}
+
+// ── The headline, the pace bar and the tiles ───────────────────────
+
+function Headline({ view, m, locale }: { view: MoneyMonthView; m: AdminT['money']; locale: string }) {
+  const out = usd(view.out);
+  const made = usd(view.revenue.made);
+  const guess = Math.max(0, Math.round((view.out - view.known) * 100) / 100);
+  const counted = view.services.some((s) => s.usd !== null);
+  let first: string;
+  let second: string | null = null;
+  if (view.current) {
+    first = m.headCurrent(monthName(view.month, locale, false), out, made, usd(view.monthEnd ?? view.out));
+    second = guess > 0 ? m.headKnown(usd(view.known), usd(guess)) : counted ? m.headAllKnown : null;
+  } else if (view.closedAt) {
+    first = m.headClosed(monthName(view.month, locale), out, made, isoDay(view.closedAt, locale));
+    second = guess > 0 ? m.headClosedGuess(usd(guess)) : m.headAllKnown;
+  } else if (!counted && view.revenue.made === 0) {
+    first = `${monthName(view.month, locale)}: ${m.headNothing}`;
+  } else {
+    first = m.headOpen(monthName(view.month, locale), out, made);
+    second = guess > 0 ? m.headKnown(usd(view.known), usd(guess)) : null;
+  }
+  return (
+    <Box mb={{ base: 3, md: 4 }} data-testid="money-headline">
+      <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.800" lineHeight="1.45" sx={TABULAR}>{first}</Text>
+      {second && <Text fontSize="sm" color="gray.600" mt={1} sx={TABULAR}>{second}</Text>}
+    </Box>
+  );
+}
+
+/** This month: what went out so far against where it is heading. */
+function PaceBar({ soFar, end, m }: { soFar: number; end: number; m: AdminT['money'] }) {
+  const pct = Math.max(0, Math.min(100, (soFar / Math.max(end, 0.01)) * 100));
+  return (
+    <Box mb={{ base: 4, md: 5 }} data-testid="money-pace">
+      <Box
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={end}
+        aria-valuenow={soFar}
+        aria-label={m.barAria(usd(soFar), usd(end))}
+        h="10px"
+        bg={TONES.owed.bg}
+        borderRadius="full"
+        overflow="hidden"
+      >
+        <Box h="100%" w={`${pct}%`} bg={TONES.owed.solid} borderRadius="full" />
+      </Box>
+      <Flex justify="space-between" mt={1.5} fontSize="xs" color="gray.600" gap={3} sx={TABULAR}>
+        <Text>{m.barSoFar(usd(soFar))}</Text>
+        <Text textAlign="right">{m.barEnd(usd(end))}</Text>
+      </Flex>
+    </Box>
+  );
+}
+
+function Tiles({ view, m }: { view: MoneyMonthView; m: AdminT['money'] }) {
+  const tl = m.tile;
+  const nt = m.tileNote;
+  const guess = Math.max(0, Math.round((view.out - view.known) * 100) / 100);
+  const net = { key: 'net', label: tl.net, value: usd(view.profit), note: nt.net, color: view.profit < 0 ? TONES.owed.fg : 'gray.800' };
+  const moneyIn = { key: 'in', label: tl.moneyIn, value: usd(view.revenue.made), note: nt.moneyIn, color: TONES.money.fg };
+  const tiles = view.current
+    ? [
+        { key: 'out', label: tl.outSoFar, value: usd(view.out), note: nt.outSoFar, color: TONES.owed.fg },
+        { key: 'end', label: tl.monthEnd, value: usd(view.monthEnd ?? view.out), note: nt.monthEnd, color: 'gray.800' },
+        moneyIn,
+        net,
+      ]
+    : [
+        { key: 'paid', label: tl.paid, value: usd(view.out), note: nt.paid, color: TONES.owed.fg },
+        { key: 'known', label: tl.known, value: usd(view.known), note: nt.known, color: 'gray.800' },
+        { key: 'guess', label: tl.estimated, value: usd(guess), note: nt.estimated, color: 'gray.800' },
+        moneyIn,
+        net,
+      ];
+  return (
+    <SimpleGrid columns={{ base: 2, md: tiles.length }} spacing={{ base: 2, md: 3 }} mb={{ base: 4, md: 5 }}>
       {tiles.map((tile) => (
         <Box key={tile.key} bg="white" border="1px solid" borderColor="gray.200" borderRadius="sm" p={{ base: 3, md: 4 }} minW={0} data-testid={`money-tile-${tile.key}`}>
           <Text fontSize="xs" color="gray.600" lineHeight="1.35">{tile.label}</Text>
@@ -292,6 +485,149 @@ function Tiles({ p, m }: { p: MoneyPeriod; m: AdminT['money'] }) {
         </Box>
       ))}
     </SimpleGrid>
+  );
+}
+
+// ── By service ─────────────────────────────────────────────────────
+
+const BASIS_TONE: Record<MoneyBasis | 'none' | 'notStarted', { bg: string; color: string }> = {
+  bill: { bg: TONES.money.bg, color: TONES.money.fg },
+  'bill+estimate': { bg: TONES.owed.bg, color: TONES.owed.fg },
+  plan: { bg: TONES.contract.bg, color: TONES.contract.fg },
+  counted: { bg: TONES.messages.bg, color: TONES.messages.fg },
+  estimate: { bg: TONES.owed.bg, color: TONES.owed.fg },
+  included: { bg: 'gray.100', color: 'gray.700' },
+  free: { bg: TONES.money.bg, color: TONES.money.fg },
+  none: { bg: 'orange.50', color: 'orange.800' },
+  notStarted: { bg: 'gray.100', color: 'gray.700' },
+};
+
+function BasisBadge({ s, m }: { s: MoneyServiceRow; m: AdminT['money'] }) {
+  const key = s.notStarted ? 'notStarted' : (s.basis ?? 'none');
+  return (
+    <Badge bg={BASIS_TONE[key].bg} color={BASIS_TONE[key].color} fontSize="2xs" fontWeight="500" textTransform="none" letterSpacing="0" px={1.5} py={0.5} borderRadius="sm" whiteSpace="normal" textAlign="center" data-testid="money-basis">
+      {m.basis[key]}
+    </Badge>
+  );
+}
+
+/** The grid from md up: the service, its button, the amounts, how we know. */
+const COLS = { md: 'minmax(0, 1fr) 210px 96px 96px 132px' };
+const COLS_CLOSED = { md: 'minmax(0, 1fr) 210px 96px 132px' };
+
+function ServiceList({ view, m, locale }: { view: MoneyMonthView; m: AdminT['money']; locale: string }) {
+  const cols = view.current ? COLS : COLS_CLOSED;
+  const total = view.services.filter((s) => s.usd !== null).reduce((t, s) => t + (s.usd as number), 0);
+  if (view.services.length === 0) return <Text fontSize="sm" color="gray.500">{m.nothingSpent}</Text>;
+  return (
+    <Box data-testid="money-service-list">
+      <Grid display={{ base: 'none', md: 'grid' }} templateColumns={cols} gap={4} pb={2} fontSize="xs" color="gray.600" fontWeight="500">
+        <Text>{m.col.service}</Text>
+        <Box />
+        <Text textAlign="right">{view.current ? m.col.soFar : m.col.paid}</Text>
+        {view.current && <Text textAlign="right">{m.col.monthEnd}</Text>}
+        <Text textAlign="center">{m.col.how}</Text>
+      </Grid>
+      {view.services.map((s) => (
+        <ServiceRow key={s.id} s={s} view={view} cols={cols} m={m} locale={locale} />
+      ))}
+      <Grid templateColumns={{ base: '1fr auto', ...cols }} gap={4} py={3} borderTop="2px solid" borderColor="gray.200" fontSize="sm" fontWeight="500" color="gray.800" sx={TABULAR}>
+        <Text>{m.total}</Text>
+        <Box display={{ base: 'none', md: 'block' }} />
+        <Text textAlign="right">{usd(total)}</Text>
+        {view.current && <Text display={{ base: 'none', md: 'block' }} textAlign="right">{usd(view.monthEnd ?? total)}</Text>}
+        <Box display={{ base: 'none', md: 'block' }} />
+      </Grid>
+    </Box>
+  );
+}
+
+function ServiceRow({ s, view, cols, m, locale }: { s: MoneyServiceRow; view: MoneyMonthView; cols: Record<string, string>; m: AdminT['money']; locale: string }) {
+  const cancelled = s.status === 'cancelled';
+  const quiet = cancelled || s.notStarted;
+  const amount = (v: number | null) => (v === null ? '' : usd(v));
+  const statusLine =
+    s.status === 'moving' ? m.status.moving(s.replacedBy ?? 'Cloady')
+    : cancelled ? m.status.cancelled(shortMonth(view.month, locale))
+    : null;
+  return (
+    <Grid
+      templateColumns={{ base: 'minmax(0, 1fr)', ...cols }}
+      gap={{ base: 2.5, md: 4 }}
+      alignItems="center"
+      py={3}
+      px={quiet ? { base: 2, md: 3 } : 0}
+      mx={quiet ? { base: -2, md: -3 } : 0}
+      borderTop="1px solid"
+      borderColor="gray.100"
+      bg={quiet ? 'gray.50' : undefined}
+      data-testid="money-service"
+      data-status={s.status}
+    >
+      <Box minW={0}>
+        <Text fontSize="sm" color={cancelled ? 'gray.600' : 'gray.800'} fontWeight="500" textDecoration={cancelled ? 'line-through' : undefined} lang="en">
+          {s.name}
+        </Text>
+        {statusLine && (
+          <Flex align="flex-start" gap={1.5} mt={1} fontSize="xs" color={cancelled ? 'gray.700' : TONES.session.fg} lineHeight="1.45" data-testid="money-status">
+            {cancelled ? <NotAllowedIcon boxSize="13px" mt="2px" aria-hidden /> : <ArrowForwardIcon boxSize="13px" mt="2px" aria-hidden />}
+            <Text>
+              <Text as="strong" fontWeight="600">{statusLine}</Text>{' '}
+              {s.howWhy && <Text as="span" lang="en">{s.howWhy}</Text>}
+            </Text>
+          </Flex>
+        )}
+        {s.what && <Text fontSize="xs" color="gray.600" mt={1} lineHeight="1.45" lang="en">{s.what}</Text>}
+        {s.notStarted ? (
+          <Text fontSize="xs" color="gray.600" mt={0.5} lineHeight="1.45">
+            <Text as="span" lang="en">{s.source}</Text>{s.source ? '. ' : ''}{m.notStartedNote}
+          </Text>
+        ) : s.usd === null ? (
+          <Text fontSize="xs" color="orange.800" mt={0.5}>{m.noPriceNote}</Text>
+        ) : (
+          s.source && <Text fontSize="xs" color="gray.500" mt={0.5} lineHeight="1.45" lang="en">{s.source}</Text>
+        )}
+        {s.was && (
+          <Text fontSize="xs" color="gray.600" mt={0.5}>{m.corrected(usd(s.was.usd), isoDay(s.was.closedAt, locale))}</Text>
+        )}
+      </Box>
+      <Box>
+        {s.link && (
+          <CTAButton variant="outline" size="sm" href={s.link} newTab h="44px" fullWidth={{ base: false, md: true }}>
+            <Flex as="span" align="center" gap={1.5}>
+              {m.open(s.linkName ?? s.name)}
+              <ExternalLinkIcon boxSize="13px" aria-hidden />
+            </Flex>
+          </CTAButton>
+        )}
+      </Box>
+      {/* Phones: the amounts with their labels on one line, then how we know. */}
+      <Flex display={{ base: 'flex', md: 'none' }} align="center" justify="space-between" gap={3} wrap="wrap" fontSize="sm" color="gray.800" sx={TABULAR}>
+        <HStack spacing={4}>
+          {s.usd !== null && (
+            <Text><Text as="span" fontSize="xs" color="gray.600">{view.current ? m.soFarLabel : m.paidLabel} </Text>{amount(s.usd)}</Text>
+          )}
+          {view.current && s.monthEndUsd !== null && (
+            <Text><Text as="span" fontSize="xs" color="gray.600">{m.monthEndLabel} </Text>{amount(s.monthEndUsd)}</Text>
+          )}
+        </HStack>
+        <BasisBadge s={s} m={m} />
+      </Flex>
+      <Text display={{ base: 'none', md: 'block' }} fontSize="sm" color={cancelled ? 'gray.700' : 'gray.800'} textAlign="right" sx={TABULAR}>{amount(s.usd)}</Text>
+      {view.current && <Text display={{ base: 'none', md: 'block' }} fontSize="sm" color="gray.800" textAlign="right" sx={TABULAR}>{amount(s.monthEndUsd)}</Text>}
+      <Flex display={{ base: 'none', md: 'flex' }} justify="center"><BasisBadge s={s} m={m} /></Flex>
+    </Grid>
+  );
+}
+
+function Row({ label, amount, strong = false, muted = false }: { label: React.ReactNode; amount: number; strong?: boolean; muted?: boolean }) {
+  return (
+    <Flex justify="space-between" align="flex-start" gap={3} py={2} borderTop="1px solid" borderColor="gray.100">
+      <Text fontSize="sm" color={muted ? 'gray.500' : 'gray.800'} fontWeight={strong ? '500' : '400'} minW={0}>{label}</Text>
+      <Text fontSize="sm" color={muted ? 'gray.500' : 'gray.800'} fontWeight={strong ? '500' : '400'} sx={TABULAR} flexShrink={0} textAlign="right">
+        {usd(amount)}
+      </Text>
+    </Flex>
   );
 }
 
@@ -309,72 +645,14 @@ function Flag({ flag, m }: { flag: MoneyFlag; m: AdminT['money'] }) {
   );
 }
 
-function Row({ label, sub, amount, flag, strong = false, muted = false, m, testId }: {
-  label: React.ReactNode; sub?: string; amount: number; flag?: MoneyFlag; strong?: boolean; muted?: boolean; m: AdminT['money']; testId?: string;
-}) {
-  return (
-    <Flex justify="space-between" align="flex-start" gap={3} py={2} borderTop="1px solid" borderColor="gray.100" data-testid={testId}>
-      <Box minW={0}>
-        <Flex align="center" gap={2} flexWrap="wrap">
-          <Text fontSize="sm" color={muted ? 'gray.500' : 'gray.800'} fontWeight={strong ? '500' : '400'}>{label}</Text>
-          {flag && <Flag flag={flag} m={m} />}
-        </Flex>
-        {sub && <Text fontSize="xs" color="gray.500" lineHeight="1.45" mt={0.5}>{sub}</Text>}
-      </Box>
-      <Text fontSize="sm" color={muted ? 'gray.500' : 'gray.800'} fontWeight={strong ? '500' : '400'} sx={TABULAR} flexShrink={0} textAlign="right">
-        {usd(amount)}
-      </Text>
-    </Flex>
-  );
-}
-
-function lineSub(l: MoneyLine, m: AdminT['money'], locale: string, today: string, costs?: MoneyCostRow[]): string {
-  const parts: string[] = [];
-  if (l.full !== null) parts.push(m.share(usd(l.full), l.share));
-  if (l.kind === 'ads' && l.clicks !== undefined) parts.push(m.clicks(l.clicks));
-  if (l.kind === 'fees') {
-    if (l.reported) parts.push(m.feesReported(l.reported));
-    if (l.guessed) parts.push(m.feesGuessed(l.guessed));
-  }
-  if (l.kind === 'cost' && l.repeats && l.flag !== 'auto') {
-    parts.push(parts.length ? lower(m.repeats[l.repeats]) : m.repeats[l.repeats]);
-    const row = costs?.find((c) => c.id === l.costId);
-    if (row && l.repeats === 'year' && (!row.ends || row.ends >= today)) parts.push(m.renews(shortDay(nextRenewal(row.starts, today), locale)));
-  }
-  if (l.vendor && l.vendor !== l.label && l.kind === 'cost' && !l.label.toLowerCase().includes(l.vendor.toLowerCase())) parts.unshift(l.vendor);
-  const s = parts.join(', ');
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function SpentTable({ p, m, locale, today, costs }: { p: MoneyPeriod; m: AdminT['money']; locale: string; today: string; costs?: MoneyCostRow[] }) {
-  if (p.groups.length === 0) return <Text fontSize="sm" color="gray.500">{m.nothingSpent}</Text>;
-  return (
-    <Box data-testid="money-spent">
-      {p.groups.map((g) => (
-        <Box key={g.group} mb={3} data-testid={`money-group-${g.group}`}>
-          <Flex justify="space-between" align="baseline" gap={3} pb={1}>
-            <Text fontSize="xs" color="gray.600" textTransform="uppercase" letterSpacing="0.06em" fontWeight="500">{m.groups[g.group]}</Text>
-            <Text fontSize="xs" color="gray.600" fontWeight="500" sx={TABULAR}>{usd(g.total)}</Text>
-          </Flex>
-          {g.lines.map((l) => (
-            <Row key={l.key} label={l.label} sub={lineSub(l, m, locale, today, costs)} amount={l.amount} flag={l.flag} m={m} testId="money-line" />
-          ))}
-        </Box>
-      ))}
-      <Row label={m.total} amount={p.spent} strong m={m} />
-    </Box>
-  );
-}
-
-function MadeTable({ p, m }: { p: MoneyPeriod; m: AdminT['money'] }) {
-  const r = p.revenue;
+function MadeTable({ r, m }: { r: MoneyRevenue; m: AdminT['money'] }) {
   return (
     <Box data-testid="money-made">
-      <Row label={m.revenue.payments} amount={r.payments} m={m} />
-      {r.refunds !== 0 && <Row label={m.revenue.refunds} amount={r.refunds} m={m} />}
-      <Row label={m.revenue.tips} amount={r.tips} m={m} />
-      <Row label={m.tiles.made} amount={r.made} strong m={m} />
-      {r.salesTax !== 0 && <Row label={m.revenue.salesTax} amount={r.salesTax} muted m={m} />}
+      <Row label={m.revenue.payments} amount={r.payments} />
+      {r.refunds !== 0 && <Row label={m.revenue.refunds} amount={r.refunds} />}
+      <Row label={m.revenue.tips} amount={r.tips} />
+      <Row label={m.tiles.made} amount={r.made} strong />
+      {r.salesTax !== 0 && <Row label={m.revenue.salesTax} amount={r.salesTax} muted />}
     </Box>
   );
 }
@@ -384,65 +662,187 @@ function NextTable({ next, m }: { next: MoneySummary['next']; m: AdminT['money']
   return (
     <Box data-testid="money-next">
       {next.lines.map((l) => (
-        <Row key={l.key} label={l.label} sub={l.full !== null ? m.share(usd(l.full), l.share) : undefined} amount={l.amount} flag={l.flag} m={m} />
+        <Flex key={l.key} justify="space-between" align="flex-start" gap={3} py={2} borderTop="1px solid" borderColor="gray.100">
+          <Box minW={0}>
+            <Flex align="center" gap={2} flexWrap="wrap">
+              <Text fontSize="sm" color="gray.800" lang="en">{l.label}</Text>
+              <Flag flag={l.flag} m={m} />
+            </Flex>
+            {l.full !== null && <Text fontSize="xs" color="gray.500" mt={0.5}>{m.share(usd(l.full), l.share)}</Text>}
+          </Box>
+          <Text fontSize="sm" color="gray.800" sx={TABULAR} flexShrink={0}>{usd(l.amount)}</Text>
+        </Flex>
       ))}
-      <Row label={m.total} amount={next.spent} strong m={m} />
+      <Row label={m.total} amount={next.spent} strong />
     </Box>
   );
 }
 
+// ── Month by month ─────────────────────────────────────────────────
+
+/** A round top for the one axis: 1, 2 or 5 times a power of ten. */
+const niceTop = (max: number) => {
+  if (max <= 0) return 10;
+  const p = 10 ** Math.floor(Math.log10(max));
+  return [1, 2, 5, 10].map((k) => k * p).find((v) => v >= max) as number;
+};
+
 /**
- * Made and spent for the last twelve months: the column treatment of the
- * Analytics page (Columns there), with a pair of bars per month.
+ * Every month since the first: one y-axis from 0 with round ticks, bars of
+ * what is known (solid) under what was estimated (a paler step of the same
+ * hue), month names first, middle and last, a title on each bar. A tap on a
+ * bar opens its month. The same months as a table, folded under it.
  */
-function MadeSpentChart({ series, m, locale }: { series: MoneySummary['series']; m: AdminT['money']; locale: string }) {
-  const [at, setAt] = useState<number | null>(null);
-  const max = Math.max(1, ...series.map((s) => Math.max(s.made, s.spent)));
-  const shown = series[at ?? series.length - 1];
-  const short = (mm: string) => new Date(`${mm}-15T12:00:00Z`).toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }).replace('.', '');
+function MonthChart({ months, chosen, onPick, m, locale }: {
+  months: MoneyMonthTotal[]; chosen: string; onPick: (month: string) => void; m: AdminT['money']; locale: string;
+}) {
+  const [table, setTable] = useState(false);
+  const series = [...months].reverse();
+  const top = niceTop(Math.max(0, ...series.map((x) => x.out)));
+  const total = series.reduce((t, x) => t + x.out, 0);
+  const mid = Math.floor((series.length - 1) / 2);
+  const labelled = new Set([0, mid, series.length - 1]);
+  const guessOf = (x: MoneyMonthTotal) => Math.max(0, Math.round((x.out - x.known) * 100) / 100);
+  const short = (mm: string) => shortMonth(mm, locale);
   return (
-    <Box data-testid="money-chart">
-      <Text fontSize="sm" color="gray.700" mb={3} role="status" sx={TABULAR}>
-        {m.chartStatus(monthName(shown.month, locale), usd(shown.made), usd(shown.spent))}
-      </Text>
-      <HStack align="flex-end" spacing="2px" h="120px" onPointerLeave={() => setAt(null)}>
-        {series.map((s, i) => (
-          <Flex
-            key={s.month}
-            flex="1"
-            h="100%"
-            align="flex-end"
-            justify="center"
-            gap="2px"
-            tabIndex={0}
+    <Box>
+      <Flex gap={2} align="stretch">
+        <Flex direction="column" justify="space-between" h="140px" fontSize="2xs" color="gray.500" textAlign="right" sx={TABULAR} flexShrink={0} aria-hidden>
+          <Text lineHeight="1">{usd(top)}</Text>
+          <Text lineHeight="1">{usd(top / 2)}</Text>
+          <Text lineHeight="1">{usd(0)}</Text>
+        </Flex>
+        <Box flex="1" minW={0}>
+          <Box
             role="img"
-            aria-label={m.chartStatus(monthName(s.month, locale), usd(s.made), usd(s.spent))}
-            onPointerEnter={() => setAt(i)}
-            onPointerDown={() => setAt(i)}
-            onFocus={() => setAt(i)}
-            onBlur={() => setAt(null)}
-            opacity={at === null || at === i ? 1 : 0.5}
+            aria-label={m.chartAria(shortMonth(series[0].month, locale), shortMonth(series[series.length - 1].month, locale), usd(total))}
+            position="relative"
+            h="140px"
+            borderBottom="1px solid"
+            borderColor="gray.300"
+            data-testid="money-chart"
           >
-            <Box w="45%" maxW="12px" h={`${(s.made / max) * 100}%`} minH={s.made > 0 ? '2px' : 0} bg={TONES.money.solid} borderTopRadius="3px" />
-            <Box w="45%" maxW="12px" h={`${(s.spent / max) * 100}%`} minH={s.spent > 0 ? '2px' : 0} bg={TONES.owed.solid} borderTopRadius="3px" />
+            <Box position="absolute" left={0} right={0} top="50%" borderTop="1px dashed" borderColor="gray.200" aria-hidden />
+            <Flex position="absolute" inset={0} align="flex-end" gap="2px">
+              {series.map((x) => {
+                const guess = guessOf(x);
+                const known = Math.min(x.known, x.out);
+                return (
+                  <Flex
+                    key={x.month}
+                    flex="1"
+                    h="100%"
+                    direction="column"
+                    justify="flex-end"
+                    align="center"
+                    cursor="pointer"
+                    onClick={() => onPick(x.month)}
+                    title={m.barTitle(monthName(x.month, locale), usd(x.out), usd(known), usd(guess), usd(x.made))}
+                    bg={x.month === chosen ? 'gray.100' : undefined}
+                    borderTopRadius="3px"
+                  >
+                    <Box w="70%" maxW="22px" h={`${(guess / top) * 100}%`} bg={TONES.owed.bg} border={guess > 0 ? '1px solid' : undefined} borderColor={TONES.owed.solid} borderBottom="none" borderTopRadius="3px" />
+                    <Box w="70%" maxW="22px" h={`${(known / top) * 100}%`} minH={known > 0 ? '2px' : 0} bg={TONES.owed.solid} borderTopRadius={guess > 0 ? 0 : '3px'} />
+                  </Flex>
+                );
+              })}
+            </Flex>
+          </Box>
+          <Flex gap="2px" mt={1}>
+            {series.map((x, i) => (
+              <Text key={x.month} flex="1" minW={0} textAlign="center" fontSize="2xs" color="gray.500" whiteSpace="nowrap" overflow="visible">
+                {labelled.has(i) ? short(x.month) : ''}
+              </Text>
+            ))}
           </Flex>
-        ))}
+        </Box>
+      </Flex>
+      <HStack spacing={4} mt={3} fontSize="xs" color="gray.600" flexWrap="wrap">
+        <HStack spacing={1.5}><Box boxSize="10px" borderRadius="2px" bg={TONES.owed.solid} /><Text>{m.legendKnown}</Text></HStack>
+        <HStack spacing={1.5}><Box boxSize="10px" borderRadius="2px" bg={TONES.owed.bg} border="1px solid" borderColor={TONES.owed.solid} /><Text>{m.legendGuess}</Text></HStack>
       </HStack>
-      <HStack spacing="2px" mt={1}>
-        {series.map((s, i) => (
-          // Every third month, ending on this one: a short month name in
-          // Russian is wider than one column on a phone, so it is allowed to
-          // run into its empty neighbours instead of being cut to "с...".
-          <Text key={s.month} flex="1" minW={0} textAlign="center" fontSize="2xs" color="gray.500" whiteSpace="nowrap" overflow="visible">
-            {(series.length - 1 - i) % 3 === 0 ? short(s.month) : ''}
-          </Text>
-        ))}
-      </HStack>
-      <HStack spacing={4} mt={3} fontSize="xs" color="gray.600">
-        <HStack spacing={1.5}><Box boxSize="8px" borderRadius="full" bg={TONES.money.solid} /><Text>{m.tiles.made}</Text></HStack>
-        <HStack spacing={1.5}><Box boxSize="8px" borderRadius="full" bg={TONES.owed.solid} /><Text>{m.tiles.spent}</Text></HStack>
-      </HStack>
+      <Box mt={3}>
+        <CTAButton variant="outline" size="sm" h="44px" onClick={() => setTable((v) => !v)}>
+          {table ? m.hideTable : m.showTable}
+        </CTAButton>
+      </Box>
+      {table && (
+        <Box as="table" w="100%" mt={3} fontSize="sm" sx={{ ...TABULAR, borderCollapse: 'collapse', '& td, & th': { py: 2, borderTop: '1px solid', borderColor: 'gray.100' } }} data-testid="money-months-table">
+          <Box as="thead">
+            <Box as="tr" color="gray.600" fontSize="xs">
+              <Box as="th" textAlign="left" fontWeight="500">{m.colMonth}</Box>
+              <Box as="th" textAlign="right" fontWeight="500">{m.colOut}</Box>
+              <Box as="th" textAlign="right" fontWeight="500">{m.colIn}</Box>
+              <Box as="th" textAlign="right" fontWeight="500">{m.colState}</Box>
+            </Box>
+          </Box>
+          <Box as="tbody">
+            {months.map((x) => (
+              <Box as="tr" key={x.month} fontWeight={x.month === chosen ? '500' : '400'}>
+                <Box as="td">{shortMonth(x.month, locale)}</Box>
+                <Box as="td" textAlign="right">{usd(x.out)}</Box>
+                <Box as="td" textAlign="right">{usd(x.made)}</Box>
+                <Box as="td" textAlign="right" color="gray.600" fontSize="xs">{x.current ? m.stateNow : x.closed ? m.stateClosed : m.stateOpen}</Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
     </Box>
+  );
+}
+
+// ── What we pay now, and what we used to pay ───────────────────────
+
+function History({ history, m, locale }: { history: MoneyHistory; m: AdminT['money']; locale: string }) {
+  const per = (p: MoneyRepeats | null) => (p ? ` ${m.per[p]}` : '');
+  return (
+    <SimpleGrid columns={{ base: 1, lg: 2 }} spacingX={6} spacingY={5}>
+      <Box minW={0}>
+        <Text as="h3" fontSize="xs" color="gray.600" textTransform="uppercase" letterSpacing="0.06em" fontWeight="500" mb={1}>{m.changesTitle}</Text>
+        {history.changes.length === 0 ? (
+          <Text fontSize="sm" color="gray.500">{m.noChanges}</Text>
+        ) : (
+          history.changes.slice(0, 30).map((c, i) => (
+            <Flex key={`${c.day}-${i}`} gap={3} py={2} borderTop="1px solid" borderColor="gray.100" align="flex-start" data-testid="money-change">
+              <Text fontSize="xs" color="gray.600" w="88px" flexShrink={0} sx={TABULAR} pt="2px">{shortDay(c.day, locale)}</Text>
+              <Box minW={0} flex="1">
+                <Text fontSize="sm" color="gray.800" lang="en">{c.service}</Text>
+                <Text fontSize="xs" color="gray.600" lineHeight="1.45" lang="en">{c.what}</Text>
+              </Box>
+              {(c.before !== null || c.after !== null) && (
+                <Text fontSize="xs" color="gray.700" sx={TABULAR} flexShrink={0} textAlign="right" pt="2px">
+                  {c.before !== null ? usd(c.before) : ''}
+                  {c.before !== null && c.after !== null ? ' → ' : ''}
+                  {c.after !== null ? usd(c.after) : ''}
+                  {per(c.per)}
+                </Text>
+              )}
+            </Flex>
+          ))
+        )}
+      </Box>
+      <Box minW={0}>
+        <Text as="h3" fontSize="xs" color="gray.600" textTransform="uppercase" letterSpacing="0.06em" fontWeight="500" mb={1}>{m.pricesTitle}</Text>
+        {history.prices.length === 0 ? (
+          <Text fontSize="sm" color="gray.500">{m.noPrices}</Text>
+        ) : (
+          history.prices.map((g) => (
+            <Box key={g.service} py={2} borderTop="1px solid" borderColor="gray.100">
+              <Text fontSize="sm" color="gray.800" lang="en">{g.name}</Text>
+              {g.rows.map((r) => (
+                <Flex key={r.id} justify="space-between" gap={3} fontSize="xs" color={r.ends ? 'gray.500' : 'gray.700'} mt={0.5} sx={TABULAR}>
+                  <Text>{r.ends ? m.fromTo(shortDay(r.starts, locale), shortDay(r.ends, locale)) : m.since(shortDay(r.starts, locale))}</Text>
+                  <Text flexShrink={0}>
+                    {usd(r.amount)}{per(r.repeats)}{r.share_percent < 100 ? `, ${r.share_percent}%` : ''}{r.flag === 'estimated' ? ` (${lower(m.flags.estimated)})` : ''}
+                  </Text>
+                </Flex>
+              ))}
+            </Box>
+          ))
+        )}
+      </Box>
+    </SimpleGrid>
   );
 }
 
@@ -468,7 +868,7 @@ function Sources({ providers, m, locale }: { providers: MoneyProviderStatus[]; m
         return (
           <Flex key={p.key} justify="space-between" align="flex-start" gap={3} py={2.5} borderTop="1px solid" borderColor="gray.100" data-testid="money-source">
             <Box minW={0}>
-              <Text fontSize="sm" color="gray.800">{p.name}</Text>
+              <Text fontSize="sm" color="gray.800" lang="en">{p.name}</Text>
               <Text fontSize="xs" color={p.error ? 'red.700' : 'gray.500'} lineHeight="1.45" mt={0.5}>{lines.join('. ')}</Text>
             </Box>
             <Badge bg={STATE_TONE[p.state].bg} color={STATE_TONE[p.state].color} fontSize="2xs" fontWeight="500" textTransform="none" letterSpacing="0" px={1.5} borderRadius="sm" flexShrink={0} whiteSpace="normal" textAlign="right" maxW="45%">
@@ -651,6 +1051,48 @@ function CostForm({ initial, editing, m, onClose, onSave }: {
         </Field>
         <Field label={f.note}>
           <Textarea value={d.note} onChange={(e) => set('note', e.target.value)} maxLength={500} rows={2} />
+        </Field>
+      </VStack>
+    </MobileSheetModal>
+  );
+}
+
+/** Ending a typed cost asks what happened, so its last month can say so. */
+function EndForm({ cost, m, onClose, onSave }: { cost: MoneyCostRow; m: AdminT['money']; onClose: () => void; onSave: (howWhy: string) => Promise<void> }) {
+  const [howWhy, setHowWhy] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const f = m.endForm;
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(howWhy.trim());
+    } catch (e) {
+      setError(e instanceof Error && e.message !== 'failed' ? e.message : m.saveFailed);
+      setSaving(false);
+    }
+  };
+  return (
+    <MobileSheetModal
+      isOpen
+      onClose={onClose}
+      title={f.title}
+      footer={
+        <MobileSheetFooter>
+          <CTAButton variant="ghost" size="md" onClick={onClose}>{m.form.cancel}</CTAButton>
+          <CTAButton variant="solid" size="md" onClick={() => void save()} isLoading={saving} isDisabled={howWhy.trim().length < 3}>
+            {m.end}
+          </CTAButton>
+        </MobileSheetFooter>
+      }
+    >
+      <VStack align="stretch" spacing={4} pb={2} data-testid="money-end-form">
+        {error && <AdminNotice mb={0}>{error}</AdminNotice>}
+        <Text fontSize="sm" color="gray.800" lang="en">{cost.label}, {usd(cost.amount)}</Text>
+        <Text fontSize="sm" color="gray.600">{f.body}</Text>
+        <Field label={f.howWhy} hint={f.hint}>
+          <Textarea value={howWhy} onChange={(e) => setHowWhy(e.target.value)} maxLength={300} rows={3} autoFocus />
         </Field>
       </VStack>
     </MobileSheetModal>
