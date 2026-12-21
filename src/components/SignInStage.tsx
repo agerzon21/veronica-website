@@ -39,6 +39,12 @@ interface SignInStageProps {
    * hard to read over the mosaic). The admin's sign-in keeps the white words.
    */
   titleOnCard?: boolean;
+  /**
+   * No site menu above the stage (the admin's home-screen app hides it, as
+   * its links lead out of the app). The stage then starts under the status
+   * bar instead of leaving the menu's 72 px empty above the photographs.
+   */
+  noHeader?: boolean;
   children: ReactNode;
 }
 
@@ -49,8 +55,10 @@ const SignInStage = ({
   playLabel = 'Let the photographs drift',
   holdWhileTyping = true,
   titleOnCard = false,
+  noHeader = false,
   children,
 }: SignInStageProps) => {
+  const headerTop = noHeader ? 'env(safe-area-inset-top, 0px)' : `${SITE_HEADER_H}px`;
   const [still, setStill] = useState(readHold);
   useEffect(() => {
     try {
@@ -65,7 +73,7 @@ const SignInStage = ({
     <Box
       position="relative"
       overflow="hidden"
-      pt={`${SITE_HEADER_H}px`}
+      pt={headerTop}
       // The footer is on the same screen on a computer.
       minH={{ base: '100svh', lg: 'max(640px, calc(100svh - 64px))' }}
       display="flex"
@@ -75,7 +83,7 @@ const SignInStage = ({
         ...(holdWhileTyping ? { '&:has(form :focus) [data-wall-column]': { animationPlayState: 'paused' } } : {}),
       }}
     >
-      <Box position="absolute" left={0} right={0} bottom={0} top={`${SITE_HEADER_H}px`}>
+      <Box position="absolute" left={0} right={0} bottom={0} top={headerTop}>
         <PhotoWall />
         <PhotoShade words="none" />
       </Box>
@@ -154,9 +162,9 @@ const SignInStage = ({
         aria-label={still ? playLabel : pauseLabel}
         title={still ? playLabel : pauseLabel}
         position="absolute"
-        right={{ base: 3, lg: 'auto' }}
+        right={{ base: 'calc(12px + env(safe-area-inset-right, 0px))', lg: 'auto' }}
         left={{ lg: 6 }}
-        top={{ base: `${SITE_HEADER_H + 12}px`, lg: 'auto' }}
+        top={{ base: `calc(${headerTop} + 12px)`, lg: 'auto' }}
         bottom={{ lg: 6 }}
         boxSize="44px"
         align="center"

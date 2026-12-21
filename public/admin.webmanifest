@@ -6,13 +6,13 @@
   "start_url": "/admin",
   "scope": "/admin",
   "display": "standalone",
-  "orientation": "portrait",
+  "lang": "ru",
   "background_color": "#f3f0ea",
   "theme_color": "#f3f0ea",
   "icons": [
-    { "src": "/assets/images/admin-icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/assets/images/admin-icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/assets/images/admin-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/images/admin-icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/assets/images/admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

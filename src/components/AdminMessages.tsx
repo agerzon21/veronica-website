@@ -956,7 +956,22 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
   useEffect(() => {
     void loadList();
     const interval = setInterval(() => void loadList(), POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
+    // Coming back to the home-screen app is its refresh (2026-12-20): it has
+    // no reload and no pull-to-refresh, and the poll alone left the list up
+    // to 30 seconds old on return.
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void loadList();
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void loadList();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [loadList]);
 
   // Click-handler that just opens the confirm dialog. The actual
@@ -1226,6 +1241,11 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
             bottom={{ base: 0, lg: 'auto' }}
             zIndex={{ base: 25, lg: 'auto' }}
             h={{ base: '100dvh', lg: 'auto' }}
+            // Pinned to the window, so it clears the notch itself: on top in
+            // portrait, on the sides when the phone is turned.
+            pt={{ base: 'env(safe-area-inset-top)', lg: 0 }}
+            pl={{ base: 'env(safe-area-inset-left)', lg: 0 }}
+            pr={{ base: 'env(safe-area-inset-right)', lg: 0 }}
           >
             {selected ? (
               <ConversationView
@@ -1282,6 +1302,9 @@ const AdminMessages = ({ adminPassword, adminLevel, onOpenAssistant, onCreateFul
               // Above the thread pane (25) so it covers it on mobile.
               zIndex={{ base: 26, lg: 'auto' }}
               h={{ base: 'auto', lg: 'auto' }}
+              pt={{ base: 'env(safe-area-inset-top)', lg: 0 }}
+              pl={{ base: 'env(safe-area-inset-left)', lg: 0 }}
+              pr={{ base: 'env(safe-area-inset-right)', lg: 0 }}
               maxH={{ lg: '100%' }}
             >
               {/* One row: the three segments, and closing. The "AI" label that

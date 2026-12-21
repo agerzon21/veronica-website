@@ -35,7 +35,7 @@ import AdminToday from '../components/AdminToday';
 import AdminCalendarView from '../components/AdminCalendarView';
 import { AdminMore, AdminPhoneBar, AdminRail, RAIL_W } from '../components/AdminNav';
 import AdminQuickFind from '../components/AdminQuickFind';
-import { useAdminAppHead } from '../components/useAdminAppHead';
+import { ADMIN_GROUND, useAdminAppHead } from '../components/useAdminAppHead';
 import type { DashTab } from '../components/adminTabs';
 import type { ClientFilter } from '../components/adminClients';
 import { todoItems } from '../components/adminFollowUps';
@@ -104,6 +104,48 @@ const isInstalledApp = (): boolean => {
 };
 const sessionStore = (): Storage => (isInstalledApp() ? localStorage : sessionStorage);
 
+/**
+ * A code that was sent and not used yet (2026-12-20). iOS often reloads a
+ * home-screen app that sat in the background, and she leaves it for Mail to
+ * read the code. The step lived only in React state, so she came back to the
+ * email box, asked again, and the new code spent the one she had just read.
+ * Kept for the code's own life on the server (CODE_TTL_MS in _login-code.ts).
+ * localStorage, not the session store: a tab's sessionStorage survives a
+ * reload anyway, and the app's is what iOS throws away.
+ */
+const CODE_PENDING_KEY = 'vg:adminCodePending';
+const CODE_PENDING_MS = 10 * 60 * 1000;
+const readCodePending = (): { email: string; sentAt: number } | null => {
+  try {
+    const raw = localStorage.getItem(CODE_PENDING_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { email?: unknown; sentAt?: unknown };
+    const age = typeof v.sentAt === 'number' ? Date.now() - v.sentAt : Infinity;
+    if (typeof v.email === 'string' && v.email && age >= 0 && age < CODE_PENDING_MS) return { email: v.email, sentAt: v.sentAt as number };
+    localStorage.removeItem(CODE_PENDING_KEY);
+  } catch {
+    /* blocked or unreadable: start at the email box */
+  }
+  return null;
+};
+const saveCodePending = (email: string) => {
+  try {
+    localStorage.setItem(CODE_PENDING_KEY, JSON.stringify({ email, sentAt: Date.now() }));
+  } catch {
+    /* private-mode Safari: the step just will not survive a reload */
+  }
+};
+const clearCodePending = () => {
+  try {
+    localStorage.removeItem(CODE_PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
+/** Back in the app after this long away, the booking lists are fetched again. */
+const STALE_AFTER_MS = 15_000;
+
 /** Session tokens are 64 hex chars; a typed password is not. */
 const looksLikeSessionToken = (v: string) => /^[a-f0-9]{64}$/.test(v);
 
@@ -116,7 +158,9 @@ const Admin = () => {
   // life win for Vero, who signs in daily. hasSavedEmail gates the
   // "Welcome back" line on the login screen (new visitors see the
   // stock form). Both use the same read helper so they can't drift.
-  const [email, setEmail] = useState(readSavedEmail);
+  // A code sent before a reload brings its address back with it.
+  const [codePending] = useState(readCodePending);
+  const [email, setEmail] = useState(() => codePending?.email ?? readSavedEmail());
   const [hasSavedEmail, setHasSavedEmail] = useState(() => readSavedEmail() !== '');
   // The credential sent with every admin API call: a session token once one
   // has been issued, otherwise the raw password (env-var logins get no token).
@@ -135,7 +179,7 @@ const Admin = () => {
   });
   // What the user types on the login screen. Separate state, deliberately.
   // The two steps of signing in: the email, then the code that was sent to it.
-  const [codeStep, setCodeStep] = useState(false);
+  const [codeStep, setCodeStep] = useState(() => codePending !== null);
   const [code, setCode] = useState('');
   const [codeNote, setCodeNote] = useState<'' | 'resent'>('');
   // True while we are trying a stored token, so the login form does not flash
@@ -278,6 +322,7 @@ const Admin = () => {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         rememberEmail();
+        saveCodePending(email.trim());
         setCodeStep(true);
         setCode('');
         if (again) setCodeNote('resent');
@@ -311,6 +356,7 @@ const Admin = () => {
         const r = await loadPortals({ password: data.session_token });
         if (!r.ok) setError(r.error || 'Sign in failed.');
         else {
+          clearCodePending();
           setCodeStep(false);
           setCode('');
         }
@@ -337,6 +383,10 @@ const Admin = () => {
     } catch {
       /* localStorage blocked, no-op */
     }
+    // A code sent to the old address goes with it, or a reload brings it back.
+    clearCodePending();
+    setCodeStep(false);
+    setCode('');
     setEmail('');
     setHasSavedEmail(false);
   };
@@ -414,6 +464,7 @@ const Admin = () => {
       /* ignore */
     }
 
+    clearCodePending();
     setPortals(null);
     setEmail('');
     setPassword('');
@@ -426,8 +477,10 @@ const Admin = () => {
     menuDisclosure.onClose();
     // Bounce to the marketing home. If someone else picks up the
     // laptop, there's nothing on-screen telling them the URL that
-    // reveals the sign-in form.
-    window.location.href = '/';
+    // reveals the sign-in form. Not in the home-screen app: '/' is outside
+    // its scope, so it opened in a browser sheet and the app then reopened
+    // on the public site. It is her own phone, so the app stays on sign-in.
+    window.location.href = isInstalledApp() ? '/admin' : '/';
   };
 
   // When we transition from the login screen to the dashboard, scroll
@@ -561,6 +614,9 @@ const Admin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashTab]);
 
+  // The home-screen app has no reload and no pull-to-refresh, so coming back
+  // to it is the refresh: after 15 seconds away (it was a minute, 2026-12-20),
+  // and on a page restored from the back-forward cache.
   useEffect(() => {
     if (!READS_BOOKINGS.includes(dashTab) || !password) return;
     let hiddenAt = 0;
@@ -569,10 +625,18 @@ const Admin = () => {
         hiddenAt = Date.now();
         return;
       }
-      if (hiddenAt && Date.now() - hiddenAt > 60_000) void loadPortals({ password });
+      if (hiddenAt && Date.now() - hiddenAt > STALE_AFTER_MS) void loadPortals({ password });
+      hiddenAt = 0;
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void loadPortals({ password });
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashTab, password]);
 
@@ -614,9 +678,20 @@ const Admin = () => {
     };
     void load();
     const every = setInterval(() => void load(), 90_000);
+    // A poll skipped while hidden used to wait up to 90 seconds more.
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void load();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
     return () => {
       gone = true;
       clearInterval(every);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
     };
   }, [signedIn, password, dashTab]);
   const unread = threads?.filter(waitingForReply) ?? null;
@@ -758,8 +833,15 @@ const Admin = () => {
           // our fixed bottom-nav bar + iOS home indicator.
           pt={{ base: 'calc(env(safe-area-inset-top) + 18px)', md: 9 }}
           pb={{ base: 'calc(92px + env(safe-area-inset-bottom))', md: 12 }}
-          pr={{ base: 4, md: 8 }}
-          pl={{ base: 4, md: `calc(${RAIL_W.md} + 32px)`, xl: `calc(${RAIL_W.xl} + 32px)` }}
+          // The side insets matter in landscape, where an iPhone's notch and
+          // rounded corners sit on the left and right (iOS ignores the
+          // manifest's orientation, so landscape happens).
+          pr={{ base: 'max(16px, env(safe-area-inset-right))', md: 'max(32px, env(safe-area-inset-right))' }}
+          pl={{
+            base: 'max(16px, env(safe-area-inset-left))',
+            md: `calc(${RAIL_W.md} + 32px + env(safe-area-inset-left))`,
+            xl: `calc(${RAIL_W.xl} + 32px + env(safe-area-inset-left))`,
+          }}
           // For the bars inside a page that are fixed to the window.
           sx={{ '--admin-rail': { base: RAIL_W.base, md: RAIL_W.md, xl: RAIL_W.xl } }}
           // Any single overflowing child would give the whole admin panel
@@ -1027,8 +1109,10 @@ const Admin = () => {
   // Bounded by the restore effect, which always clears this flag.
   if (restoring) {
     return (
-      <Box minH="100vh" bg="#0d0d0d" display="flex" alignItems="center" justifyContent="center">
-        <Spinner color="brand.accent" size="lg" thickness="2px" speed="0.8s" />
+      // The admin's ground, so a launch goes cream splash, cream, cream (it
+      // was black in between).
+      <Box minH="100vh" bg={ADMIN_GROUND} display="flex" alignItems="center" justifyContent="center" data-testid="admin-restoring">
+        <Spinner color="#1d1a17" emptyColor="rgba(29,26,23,0.12)" size="lg" thickness="2px" speed="0.8s" />
       </Box>
     );
   }
@@ -1098,6 +1182,7 @@ const Admin = () => {
         pauseLabel={adminDict.auth.photosPause[loginLang]}
         playLabel={adminDict.auth.photosPlay[loginLang]}
         holdWhileTyping={false}
+        noHeader={isInstalledApp()}
       >
         <Box px={{ base: 6, md: 10 }} py={{ base: 8, md: 10 }}>
           <Text textStyle="eyebrow">{loginT.adminKicker}</Text>
@@ -1207,6 +1292,7 @@ const Admin = () => {
                     {
                       label: loginT.otherEmail,
                       onClick: () => {
+                        clearCodePending();
                         setCodeStep(false);
                         setCode('');
                         setError('');

@@ -511,8 +511,8 @@ const AdminGallery = ({ adminPassword }: Props) => {
         <Box
           position="fixed"
           bottom={{ base: '72px', md: 6 }}
-          left={{ base: 2, md: '50%' }}
-          right={{ base: 2, md: 'auto' }}
+          left={{ base: 'max(8px, env(safe-area-inset-left))', md: '50%' }}
+          right={{ base: 'max(8px, env(safe-area-inset-right))', md: 'auto' }}
           transform={{ base: 'none', md: 'translateX(-50%)' }}
           zIndex={20}
           bg="white"

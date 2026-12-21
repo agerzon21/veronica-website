@@ -110,13 +110,16 @@ export function AdminRail({ active, isSuper, counts, onGo, onMore, onNew, onFind
       top={0}
       bottom={0}
       left={0}
-      w={RAIL_W}
+      // Wider by the left inset, with the inset as padding: an iPhone on its
+      // side puts the notch on the left, inside the icons' 38 px otherwise.
+      w={{ md: `calc(${RAIL_W.md} + env(safe-area-inset-left))`, xl: `calc(${RAIL_W.xl} + env(safe-area-inset-left))` }}
       zIndex={20}
       bg="admin.rail"
       color="admin.creamSoft"
-      px={{ md: '12px', xl: '16px' }}
+      pl={{ md: 'calc(12px + env(safe-area-inset-left))', xl: 'calc(16px + env(safe-area-inset-left))' }}
+      pr={{ md: '12px', xl: '16px' }}
       pt={6}
-      pb={4}
+      pb="max(16px, env(safe-area-inset-bottom))"
       overflowY="auto"
       sx={{ scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}
     >
@@ -303,6 +306,9 @@ export function AdminPhoneBar({ active, counts, onGo, onMore }: Omit<NavProps, '
       zIndex={30}
       bg="admin.ink"
       pb="env(safe-area-inset-bottom)"
+      // A small iPhone on its side is still this narrow: clear its corners.
+      pl="env(safe-area-inset-left)"
+      pr="env(safe-area-inset-right)"
     >
       <Flex px={1}>
         {items.map((it) => (

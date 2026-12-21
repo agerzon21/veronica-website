@@ -130,6 +130,10 @@ const SEO = () => {
   // For unrecognized paths (e.g. /photo/:category/:photoId, /pay, /404), fall
   // back to the home defaults. Per-page Helmet on those routes overrides this.
   const resolved = meta ?? ROUTE_META['/'];
+  // The admin brings its own app tags (useAdminAppHead): cream theme colour,
+  // a "default" status bar. These site ones came first in the head, so they
+  // won, and the installed admin got a black status bar.
+  const isAdmin = normalized === '/admin' || normalized.startsWith('/admin/');
   // The trailing slash on the root is deliberate: index.html and every
   // prerendered page write `${SITE}${path}`, and the homepage's path is '/'.
   // Emitting the bare origin here made the one string that is supposed to be
@@ -219,7 +223,9 @@ const SEO = () => {
     <Helmet>
       <title>{resolved.title}</title>
       <meta name="description" content={resolved.description} />
-      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      {/* index.html has the same one; on the admin, where the app tags are
+          checked for exactly one of each, that one is enough. */}
+      {!isAdmin && <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />}
       <meta charSet="utf-8" />
       <meta name="language" content="English" />
       {/* max-image-preview:large lets Google show the chosen thumbnail at
@@ -231,9 +237,9 @@ const SEO = () => {
       <link rel="canonical" href={canonical} />
 
       {/* Mobile */}
-      <meta name="theme-color" content="#000000" />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+      {!isAdmin && <meta name="theme-color" content="#000000" />}
+      {!isAdmin && <meta name="apple-mobile-web-app-capable" content="yes" />}
+      {!isAdmin && <meta name="apple-mobile-web-app-status-bar-style" content="black" />}
       <meta name="format-detection" content="telephone=no" />
 
       {/* Open Graph */}

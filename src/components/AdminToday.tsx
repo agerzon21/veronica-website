@@ -407,10 +407,13 @@ const Figure = ({ value, label, onClick, tone, dark = false }: { value: string; 
     _hover={{ borderColor: tone.solid }}
     sx={{ WebkitTapHighlightColor: 'transparent' }}
   >
-    <Text fontFamily="heading" fontSize={{ base: '1.75rem', md: '2.5rem' }} lineHeight="1" color={tone.fg} sx={{ fontVariantNumeric: 'lining-nums' }}>
+    {/* Unchanged from 390 wide up; at 320 "$1,800" broke after "$1,80". */}
+    <Text fontFamily="heading" fontSize={{ base: 'clamp(1.25rem, 7.2vw, 1.75rem)', md: '2.5rem' }} lineHeight="1" color={tone.fg} sx={{ fontVariantNumeric: 'lining-nums' }}>
       {value}
     </Text>
-    <Text fontSize={{ base: 'xs', md: 'sm' }} color="gray.600" mt={2} lineHeight="1.3">{label}</Text>
+    {/* A little smaller on the narrowest phones: at 320 wide a tile is 89 px,
+        and "отправить" was split in the middle of the word. */}
+    <Text fontSize={{ base: 'clamp(10.5px, 3.4vw, 12px)', md: 'sm' }} color="gray.600" mt={2} lineHeight="1.3">{label}</Text>
     <Icon as={LineArrow} display={{ base: 'none', md: 'block' }} position="absolute" right={5} top={5} boxSize="18px" color="gray.400" _groupHover={{ color: 'brand.accentText' }} />
   </Box>
 );

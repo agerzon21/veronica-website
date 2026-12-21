@@ -325,7 +325,8 @@ export default function AdminPortalPreview({
           <Flex
             align="center"
             gap={3}
-            px={4}
+            pl="max(16px, env(safe-area-inset-left, 0px))"
+            pr="max(16px, env(safe-area-inset-right, 0px))"
             pt={3}
             pb="calc(12px + env(safe-area-inset-bottom, 0px))"
             bg="brand.surfaceFold"

@@ -2704,10 +2704,10 @@ const AdminNewClient = ({ adminPassword, onCancel, onCreated, prefill, onSwitchT
           onClick={() => setPeekOpen(true)}
           position="fixed"
           zIndex="docked"
-          right={{ base: 4, md: 6 }}
+          right={{ base: 'max(16px, env(safe-area-inset-right))', md: 'max(24px, env(safe-area-inset-right))' }}
           bottom={{
             base: 'max(env(safe-area-inset-bottom), 16px)',
-            md: '24px',
+            md: 'max(env(safe-area-inset-bottom), 24px)',
           }}
           minH="48px"
           minW="48px"
