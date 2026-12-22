@@ -55,6 +55,13 @@ Without Docker: `npm run build` against a local Postgres (`POSTGRES_URL=... DB_D
 - `node .server/hosting/cloady/dbcopy.js --check | --freeze | --copy | --unfreeze | --reverse` (add `--yes` to change anything): the database from Neon (`SOURCE_DATABASE_URL`, its direct address) into this app's Postgres in one transaction, then every table's rows, every sequence and the migrations ledger compared. `--freeze` makes Neon refuse writes for the copy; `--unfreeze` and `--reverse` are the ways back. Extensions in the public schema (`pg_trgm`) are made again with the copy.
 - `node hosting/cloady/copy-blobs.mjs --check | --copy --yes`: every blob to `FILES_DIR/<pathname>`, size and SHA-256 checked, a checksum list kept, then every address in `client_portals.contract_signed_pdf_url` must open a file.
 
+## The apps (Cloady workspace gerz-dev, region use1)
+
+| App | Env | Branch | What it holds |
+|---|---|---|---|
+| `vero-photography` | production | `cloady/move` (autoUpdate off) | the real site from move day: its Postgres, the `files` volume, her keys (`docs/redesign/cloady/vero-env.sh` in AlexWebsite), the gate closed until then |
+| `vero-preview` | preview | `preview/req-<n>` (autoUpdate on) | one client request at a time, stand-in data only |
+
 ## Settings that differ from Vercel
 
-`POSTGRES_URL` (the app's own Postgres), `FILES_DIR=/data/files`, `CANONICAL_HOST`, `SITE_ENV=production` on the real app only, `TRUSTED_IP_HEADER` (the header Cloady's proxy sets; the server refuses to start in production without it), `TIMER`, the three `CLOADY_*`. Every other setting is the same name and value as on Vercel; `compose.yml` lists them all. `BLOB_READ_WRITE_TOKEN`, `SOURCE_DATABASE_URL` and `REVERSE_DATABASE_URL` are for the move only.
+`POSTGRES_URL` (the app's own Postgres), `FILES_DIR=/data/files`, `CANONICAL_HOST`, `SITE_ENV=production` on the real app only, `TRUSTED_IP_HEADER` (the header Cloady's proxy sets; the server refuses to start in production without it), `TIMER`, `OUTBOUND` (the gate, `off` until move day), `PREVIEW` (`1` on vero-preview only), the three `CLOADY_*`. Every other setting is the same name and value as on Vercel; `compose.yml` lists them all. `BLOB_READ_WRITE_TOKEN`, `SOURCE_DATABASE_URL` and `REVERSE_DATABASE_URL` are for the move only.
