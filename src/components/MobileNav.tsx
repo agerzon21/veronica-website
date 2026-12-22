@@ -37,8 +37,9 @@ const menuCircle = (open: boolean, origin: { base: string; md: string }) => {
 /**
  * The phone menu (redesigned 2026-12-18 to match the magazine pages): espresso,
  * the destinations in large Cormorant with a gold issue number each, the page
- * you are on in gold, Contact as the portal's pill and Client Portal as a quiet
- * line under it.
+ * you are on in gold, and Contact and Client Portal as a pair of pills: Contact
+ * filled, Client Portal outlined beside it (client request 1, 2026-12-22: the
+ * portal had been plain small text and did not read as something to tap).
  *
  * It opens as a circle growing out of the burger and the lines rise in one
  * after another; closing shrinks it back into the burger, quicker and all at
@@ -214,38 +215,41 @@ const MobileNav = ({ isOpen, onClose, logo, onLogoClick }: MobileNavProps) => {
           </Link>
         ))}
 
-        <Flex align="center" justify="space-between" gap={4} mt={9} wrap="wrap" sx={rise(menuItems.length + 1)}>
-          {/* Contact is the conversion path: the portal's pill, pale gold on espresso.
-              CTAButton's `to` branch does not forward onClick, so the wrapper
-              catches the bubbled click and closes the menu behind the navigation. */}
-          <Box onClick={onClose}>
-            <PillButtons>
-              <CTAButton to="/contact" variant="solid" tone="dark" size="md">
-                Contact
-              </CTAButton>
-            </PillButtons>
-          </Box>
-          <Link
-            as={RouterLink}
-            to="/portal"
-            onClick={onClose}
-            aria-current={pathname.startsWith('/portal') ? 'page' : undefined}
-            fontSize="11px"
-            letterSpacing="0.24em"
-            textTransform="uppercase"
-            color={pathname.startsWith('/portal') ? GOLD_PALE : 'rgba(244,237,225,.72)'}
-            py={3}
-            textDecoration="none"
-            _hover={{ color: GOLD_PALE, textDecoration: 'none' }}
-            sx={{
-              WebkitTapHighlightColor: 'transparent',
-              '&:focus': { outline: 'none' },
-              '&:focus-visible': { boxShadow: `0 0 0 2px ${GOLD}`, borderRadius: '2px' },
-            }}
-          >
-            Client Portal &rarr;
-          </Link>
-        </Flex>
+        {/* Contact is the conversion path, the filled pill; Client Portal is
+            the same pill outlined, so the pair matches and Contact still
+            leads. One row from 350px: Client Portal is 184px wide and gives
+            up some of its side padding below 390px (its label never wraps,
+            the spare padding just gets thinner). Under 350px the label would
+            not fit beside Contact, so the two stack, each the full width. */}
+        <Box
+          display="grid"
+          gap={3}
+          mt={9}
+          sx={{
+            ...rise(menuItems.length + 1),
+            gridTemplateColumns: '1fr',
+            '@media (min-width: 350px)': { gridTemplateColumns: 'max-content minmax(0, max-content)' },
+          }}
+        >
+          <PillButtons>
+            <CTAButton to="/contact" onClick={onClose} variant="solid" tone="dark" size="md">
+              Contact
+            </CTAButton>
+            <CTAButton
+              to="/portal"
+              onClick={onClose}
+              variant="outline"
+              tone="dark"
+              size="md"
+              aria-current={pathname.startsWith('/portal') ? 'page' : undefined}
+            >
+              Client Portal
+              <Box as="span" aria-hidden="true" ml="0.6em">
+                &rarr;
+              </Box>
+            </CTAButton>
+          </PillButtons>
+        </Box>
       </Flex>
 
       <Flex
