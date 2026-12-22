@@ -47,8 +47,10 @@ const wt = mkdtempSync(join(tmpdir(), 'vero-preview-'));
 let sha;
 try {
   git('worktree', 'add', '-q', '--detach', wt, BASE);
-  const inWt = (...a) => execFileSync('git', ['-C', wt, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  try { inWt('-c', 'user.name=preview', '-c', 'user.email=preview@gerz.dev', 'cherry-pick', '-x', ...commits); }
+  // The same base and the same request give the same commit, so building it again pushes nothing new.
+  const when = git('log', '-1', '--format=%cI', REQ);
+  const inWt = (...a) => execFileSync('git', ['-C', wt, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_COMMITTER_NAME: 'preview', GIT_COMMITTER_EMAIL: 'preview@gerz.dev', GIT_COMMITTER_DATE: when } }).trim();
+  try { inWt('cherry-pick', '-x', ...commits); }
   catch {
     const files = (() => { try { return inWt('diff', '--name-only', '--diff-filter=U'); } catch { return ''; } })();
     try { inWt('cherry-pick', '--abort'); } catch { /* nothing to abort */ }
@@ -63,13 +65,13 @@ try {
 
 // 3. Cloady: point the app at the branch and wait for the deploy.
 const ROOT = 'https://cloady.com', A = `/api/workspaces/${WS}/apps/${APP}`;
-const ALLOWED = [['GET', A], ['PATCH', A], ['GET', `${A}/deploys/active`], ['GET', `${A}/services`], ['POST', `${A}/deploy`]];
+const ALLOWED = [['GET', `/api/workspaces/${WS}`], ['PATCH', A], ['GET', `${A}/deploys/active`], ['GET', `${A}/services`], ['POST', `${A}/deploy`]];
 const token = (() => { try { return JSON.parse(readFileSync(join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'cloady', 'config.json'), 'utf8')).token; } catch { return ''; } })();
 if (!token) die('no Cloady token: sign in with the Cloady CLI first (~/.config/cloady/config.json).');
 async function api(method, path, body) {
   if (!ALLOWED.some(([m, p]) => m === method && p === path)) die(`refused ${method} ${path}: not a preview step`);
   if (method === 'PATCH' && JSON.stringify(Object.keys(body)) !== '["branch"]') die('refused: a preview changes only the branch');
-  const u = new URL(ROOT + path); u.searchParams.set('env', ENV);
+  const u = new URL(ROOT + path); if (path !== `/api/workspaces/${WS}`) u.searchParams.set('env', ENV);
   if (DRY && method !== 'GET') { console.log(`preview: (dry run) ${method} ${path} ${JSON.stringify(body)}`); return {}; }
   const r = await fetch(u, { method, headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(60_000) }).catch((e) => ({ ok: false, status: 0, text: async () => e.message }));
   const text = await r.text();
@@ -77,17 +79,22 @@ async function api(method, path, body) {
   return text ? JSON.parse(text) : {};
 }
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), started = Date.now();
-const app = await api('GET', A), branchNow = app.app?.source?.branch ?? app.source?.branch ?? app.service?.source?.branch;
+const app = ((await api('GET', `/api/workspaces/${WS}`)).workspace?.services ?? []).find((x) => x.slug === APP && x.env === ENV);
+if (!app) die(`there is no app ${APP} (${ENV}) in ${WS}. docs/CLOADY.md says how it was made.`);
+const branchNow = app.source?.branch;
 if (branchNow !== PREVIEW) { await api('PATCH', A, { branch: PREVIEW }); console.log(`preview: ${APP} now follows ${PREVIEW} (was ${branchNow ?? '?'})`); }
 if (DRY) process.exit(0);
 let d = null, asked = branchNow !== PREVIEW;
-for (let i = 0; i < 180; i++) {
+const now = (await api('GET', `${A}/deploys/active`)).deploy;
+const already = now?.sha === sha && ['live', 'deployed'].includes(now.status);
+for (let i = 0; i < 180 && !already; i++) {
   d = (await api('GET', `${A}/deploys/active`)).deploy;
-  const ours = d && d.sha?.startsWith(sha.slice(0, 7)) && Date.parse(d.createdAt) >= started - 10_000;
+  const ours = d && d.sha?.startsWith(sha.slice(0, 7));
   if (ours && ['live', 'deployed', 'failed'].includes(d.status)) break;
   if (!ours && !asked && i === 9) { await api('POST', `${A}/deploy`, { sha, author: 'preview', commitMsg: `${PREVIEW}: ${REQ}` }); asked = true; }
   await sleep(10_000);
 }
+if (already) { d = now; console.log(`preview: ${sha.slice(0, 7)} is live there already`); }
 if (!d || !d.sha?.startsWith(sha.slice(0, 7)) || !['live', 'deployed'].includes(d.status)) die(`the deploy is ${d?.status ?? 'not seen'} after 30 minutes. Build log: streamDeployLogs ${APP} (env preview) deploy ${d?.id ?? '?'}.`);
 const url = ((await api('GET', `${A}/services`)).services ?? []).flatMap((s) => s.endpoints ?? []).find((e) => e.component === 'web')?.url;
 if (!url) die('live, but no address found: getWorkspace gerz-dev shows it.');
