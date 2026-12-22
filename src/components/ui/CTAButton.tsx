@@ -67,6 +67,9 @@ interface CTAButtonProps {
   wrapText?: boolean;
   // Accessibility label, used on icon-only buttons.
   'aria-label'?: string;
+  // Marks a link as the page you are on, for a CTA that sits in a menu
+  // (the phone menu's Client Portal). Links only; a button ignores it.
+  'aria-current'?: 'page';
   // Explicit height, for the rare CTA that has to fill a sized slot rather
   // than size itself from its padding, e.g. the send button in the refine
   // panel, which is two thirds of a fixed-height column beside the composer.
@@ -469,8 +472,12 @@ const pillStyles = (variant: Variant, size: Size, tone: Tone): { sx: Record<stri
       active: { bg: '#fbe3df' },
       icon: '#b0483a',
     },
+    // On espresso the outline is the solid pill's quiet partner: no fill, the
+    // pale gold of the solid one as its hairline and its label, so the pair
+    // reads as one family with the solid one first (the phone menu's Contact
+    // and Client Portal, client request 1). It stays an outline when pressed.
     outline: dark
-      ? { rest: { bg: 'rgba(244, 237, 225, 0.04)', color: CREAM, borderColor: 'rgba(230, 207, 159, 0.4)' }, hover: { bg: 'rgba(230, 207, 159, 0.12)', borderColor: GOLD_PALE }, active: { bg: 'rgba(230, 207, 159, 0.2)' }, icon: GOLD_PALE }
+      ? { rest: { bg: 'transparent', color: GOLD_PALE, borderColor: 'rgba(230, 207, 159, 0.6)' }, hover: { bg: 'rgba(230, 207, 159, 0.08)', borderColor: GOLD_PALE }, active: { bg: 'rgba(230, 207, 159, 0.16)', borderColor: GOLD_PALE }, icon: GOLD_PALE }
       : { rest: { bg: 'white', color: PILL_INK, borderColor: PILL_LINE }, hover: { bg: '#fffaf1', borderColor: GOLD, color: ESPRESSO }, active: { bg: '#f6efe2' }, icon: GOLD_TEXT },
   };
   const v = look[variant] ?? look.outline;
@@ -603,6 +610,7 @@ const CTAButton = ({
   download,
   wrapText = false,
   'aria-label': ariaLabel,
+  'aria-current': ariaCurrent,
   h,
   flex,
   thumbs,
@@ -736,7 +744,7 @@ const CTAButton = ({
    */
   if (to) {
     return (
-      <Box as={RouterLink} to={to} state={state} onClick={onClick} aria-label={ariaLabel} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...photoTabProps} {...common}>
+      <Box as={RouterLink} to={to} state={state} onClick={onClick} aria-label={ariaLabel} aria-current={ariaCurrent} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...photoTabProps} {...common}>
         {content}
       </Box>
     );
@@ -752,6 +760,7 @@ const CTAButton = ({
         href={href}
         onClick={onClick}
         aria-label={ariaLabel}
+        aria-current={ariaCurrent}
         {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         {...(download !== undefined
           ? { download: typeof download === 'string' ? download : '' }
