@@ -65,7 +65,7 @@ try {
 
 // 3. Cloady: point the app at the branch and wait for the deploy.
 const ROOT = 'https://cloady.com', A = `/api/workspaces/${WS}/apps/${APP}`;
-const ALLOWED = [['GET', `/api/workspaces/${WS}`], ['PATCH', A], ['GET', `${A}/deploys/active`], ['GET', `${A}/services`], ['POST', `${A}/deploy`]];
+const ALLOWED = [['GET', `/api/workspaces/${WS}`], ['PATCH', A], ['GET', `${A}/deploys/active`], ['POST', `${A}/deploy`]];
 const token = (() => { try { return JSON.parse(readFileSync(join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'cloady', 'config.json'), 'utf8')).token; } catch { return ''; } })();
 if (!token) die('no Cloady token: sign in with the Cloady CLI first (~/.config/cloady/config.json).');
 async function api(method, path, body) {
@@ -96,7 +96,7 @@ for (let i = 0; i < 180 && !already; i++) {
 }
 if (already) { d = now; console.log(`preview: ${sha.slice(0, 7)} is live there already`); }
 if (!d || !d.sha?.startsWith(sha.slice(0, 7)) || !['live', 'deployed'].includes(d.status)) die(`the deploy is ${d?.status ?? 'not seen'} after 30 minutes. Build log: streamDeployLogs ${APP} (env preview) deploy ${d?.id ?? '?'}.`);
-const url = ((await api('GET', `${A}/services`)).services ?? []).flatMap((s) => s.endpoints ?? []).find((e) => e.component === 'web')?.url;
+const url = (app.endpoints ?? []).find((e) => e.component === 'web')?.url;
 if (!url) die('live, but no address found: getWorkspace gerz-dev shows it.');
 // The container makes its pages on start (boot.sh): the address answers once that is done.
 for (let i = 0; i < 30; i++) { const r = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null); if (r?.ok) break; await sleep(10_000); }
