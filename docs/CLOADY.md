@@ -37,7 +37,8 @@ Check on a phone size before handing the link on: the preview is noindex, Stripe
 
 ```sh
 npm ci
-POSTGRES_PASSWORD=$(openssl rand -hex 24) WEB_PORT=3130 docker compose -p vero up --build
+POSTGRES_PASSWORD=$(openssl rand -hex 24) docker compose -p vero up --build
+# 3000 taken? printf 'services:\n  web:\n    ports: !override ["3130:3000"]\n' > compose.override.yml (git-ignored), then the same line
 # then: curl -H 'Host: vero.photography' http://localhost:3130/
 ```
 

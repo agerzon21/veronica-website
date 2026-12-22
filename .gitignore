@@ -65,3 +65,4 @@ public/assets/grid/
 # Our own server (hosting/cloady/build.mjs) and its local data
 /.server
 /.data
+compose.override.yml

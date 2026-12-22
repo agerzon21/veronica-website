@@ -8,7 +8,7 @@
 services:
   web:
     build: { context: . }
-    ports: ["${WEB_PORT:-3000}:3000"]   # WEB_PORT only for a Mac where 3000 is taken
+    ports: ["3000:3000"]   # Cloady takes only a plain port here. On a Mac where 3000 is taken, an override file (docs/CLOADY.md)
     environment:
       # The Postgres below (a hex password needs no escaping in the address). Vercel keeps its own POSTGRES_URL (Neon).
       POSTGRES_URL: ${POSTGRES_URL:-postgres://vero:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/vero?sslmode=disable}
