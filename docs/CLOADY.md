@@ -21,7 +21,7 @@ Branch `cloady/move`. Vercel keeps working exactly as before: nothing here runs 
 
 ## Previews: a clickable link for every client request
 
-The app `vero-preview` (Cloady workspace `gerz-dev`, env `preview`) runs a request's branch with **stand-in data only**: its own empty Postgres gets the migrations and `hosting/cloady/preview-seed.sql` when it starts (`PREVIEW=1`, `preview-db.mjs`: 14 of her public portfolio photos, two made-up clients, three stand-in reviews, one stand-in journal post; nothing from her database). With `PREVIEW=1` the gate can never open: the server refuses to start with `OUTBOUND=on` or `SITE_ENV=production`.
+The app `vero-preview` (Cloady workspace `gerz-dev`, env `preview`) runs a request's branch with **stand-in data only**: its own empty Postgres gets the migrations and `hosting/cloady/preview-seed.sql` when it starts (`PREVIEW=1`, `preview-db.mjs`: 19 of her public portfolio photos (the five the Weddings page names among them), two made-up clients, three stand-in reviews, one stand-in journal post; nothing from her database). With `PREVIEW=1` the gate can never open: the server refuses to start with `OUTBOUND=on` or `SITE_ENV=production`.
 
 For request `<n>` (its branch `req/<n>-<words>` pushed to GitHub):
 
