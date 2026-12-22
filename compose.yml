@@ -20,9 +20,14 @@ services:
       # The one name that serves pages (www and http go there, as Vercel's domain settings did). Empty on a test app.
       CANONICAL_HOST: ${CANONICAL_HOST:-}
       SITE_ENV: ${SITE_ENV:-}
+      # The gate (hosting/cloady/gate.ts): closed unless "on". Closed, nothing is sent (mail, Instagram and WhatsApp replies, pushes,
+      # live cards, AI, Drive, redeploys), the clock stays off and every answer is noindex. "on" on move day only, with SITE_ENV and TIMER.
+      OUTBOUND: ${OUTBOUND:-off}
+      # "1" on vero-preview only: stand-in data (preview-db.mjs), and the gate can never open.
+      PREVIEW: ${PREVIEW:-}
       TRUSTED_IP_HEADER: ${TRUSTED_IP_HEADER:-}
       TRUSTED_IP_HOPS: ${TRUSTED_IP_HOPS:-1}
-      # The crons (timer.ts): off until move day, when Vercel's are switched off in the same step.
+      # The crons (timer.ts): off until move day, when Vercel's are switched off in the same step. The closed gate keeps them off too.
       TIMER: ${TIMER:-off}
       TIMER_REBUILD_HOUR: ${TIMER_REBUILD_HOUR:-6}
       CRON_SECRET: ${CRON_SECRET:-}

@@ -12,6 +12,7 @@ const S = join(ROOT, '.server');
 const { pattern, rules, redirectFor, rewriteFor, ruled, functionName, mergedQuery, daily, fill } = await import(join(S, 'hosting/cloady/router.js'));
 const { parseBody, queryObject, cookies, weakEtag, ApiError } = await import(join(S, 'hosting/cloady/shim.js'));
 const { slotOf, cronJobs, makeTimer } = await import(join(S, 'hosting/cloady/timer.js'));
+const { applyGate, SENDING_KEYS } = await import(join(S, 'hosting/cloady/gate.js'));
 const { compose, tls } = await import(join(ROOT, 'api/_pg.mjs'));
 const config = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
 const R = rules(config);
@@ -175,4 +176,23 @@ test('the Postgres driver against a real database: lazy queries, one transaction
     await sql`DROP TABLE IF EXISTS vero_driver_test`;
     await sql.end();
   }
+});
+
+test('the gate: closed unless OUTBOUND=on, and a preview never opens it', () => {
+  const all = Object.fromEntries(SENDING_KEYS.map((k) => [k, 'x'.repeat(20)]));
+  let env = { ...all, STRIPE_SECRET_KEY: 'sk_live_abc', STRIPE_WEBHOOK_SECRET: 'whsec_x', TIMER: 'on', SITE_ORIGIN: 'https://vero.photography' };
+  let g = applyGate(env);
+  assert.equal(g.open, false);
+  for (const k of SENDING_KEYS) assert.equal(env[k], undefined, k);
+  assert.equal(env.STRIPE_SECRET_KEY, undefined, 'a live card key is off');
+  assert.equal(env.STRIPE_WEBHOOK_SECRET, 'whsec_x', 'checking signatures sends nothing');
+  assert.equal(env.TIMER, 'off');
+  assert.equal(env.SITE_ORIGIN, 'https://vero.photography');
+  assert.ok(g.dropped.includes('RESEND_API_KEY') && g.dropped.includes('TIMER'));
+  env = { STRIPE_SECRET_KEY: 'sk_test_abc', PREVIEW: '1' }; g = applyGate(env);
+  assert.equal(env.STRIPE_SECRET_KEY, 'sk_test_abc', 'a test card key stays'); assert.equal(g.preview, true); assert.equal(g.stop, undefined);
+  env = { ...all, OUTBOUND: 'on', TIMER: 'on' }; g = applyGate(env);
+  assert.equal(g.open, true); assert.equal(env.RESEND_API_KEY, 'x'.repeat(20)); assert.equal(env.TIMER, 'on');
+  assert.match(applyGate({ PREVIEW: '1', OUTBOUND: 'on' }).stop, /never sends/);
+  assert.match(applyGate({ PREVIEW: '1', SITE_ENV: 'production' }).stop, /never the real site/);
 });

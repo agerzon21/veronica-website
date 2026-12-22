@@ -15,12 +15,18 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { functionName, mergedQuery, redirectFor, rewriteFor, ruled, rules, type Config } from './router.js';
 import { addHelpers, ApiError, MAX_BODY } from './shim.js';
 import { cronJobs, makeTimer, type Job } from './timer.js';
+import { applyGate } from './gate.js';
 
 // compose.yml passes every setting, the unset ones as empty text. Empty counts as unset, as on Vercel.
 for (const [k, v] of Object.entries(process.env)) if (v === '') delete process.env[k];
 // Before any function loads: api/_host.ts, api/_db.ts (plain Postgres) and api/_files.ts (the volume) read these.
 process.env.VERO_SERVER = '1';
 process.env.DB_DRIVER ||= 'pg';
+// The gate (gate.ts), before any function loads and reads a key: closed until move day, for good on a preview.
+const GATE = applyGate(process.env);
+if (GATE.stop) { console.error(`server: ${GATE.stop}`); process.exit(1); }
+console.log(GATE.open ? 'server: the gate is open (OUTBOUND=on): mail, replies, pushes and cards go out.'
+  : `server: the gate is closed${GATE.preview ? ' (a preview)' : ''}: nothing is sent, the clock is off, every answer is noindex.${GATE.dropped.length ? ` Off here: ${GATE.dropped.join(', ')}.` : ''}`);
 const ROOT = resolve(process.env.SITE_ROOT ?? process.cwd()), DIST = join(ROOT, 'dist'), PORT = Number(process.env.PORT) || 3000;
 const PRODUCTION = process.env.SITE_ENV === 'production';
 if (!(process.env.POSTGRES_URL ?? '').trim()) { console.error('server: POSTGRES_URL is not set. Stopping.'); process.exit(1); }
@@ -61,7 +67,7 @@ function pack(f: File) {
   packed.set(f.full, p); packedBytes += p.br.length + p.gz.length; return p;
 }
 /** What every answer carries here as on Vercel's domains. */
-const always = (req: IncomingMessage): Record<string, string> => ({ 'strict-transport-security': 'max-age=63072000', ...(away(req) ? { 'x-robots-tag': 'noindex' } : {}) });
+const always = (req: IncomingMessage): Record<string, string> => ({ 'strict-transport-security': 'max-age=63072000', ...(!GATE.open || away(req) ? { 'x-robots-tag': 'noindex' } : {}) });
 /** A file as Vercel answers it: open to every origin, inline, the header rules of the address asked for. */
 function serve(req: IncomingMessage, res: ServerResponse, path: string, f: File, status = 200) {
   const type = TYPES[extname(f.full).toLowerCase()] ?? 'application/octet-stream', etag = `W/"${f.size.toString(16)}-${Math.floor(f.mtime).toString(16)}"`;

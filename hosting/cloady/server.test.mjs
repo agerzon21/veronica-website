@@ -42,7 +42,7 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ['.server/hosting/cloady/server.js'], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, PORT: String(port), POSTGRES_URL: DB, FILES_DIR: files, CANONICAL_HOST: 'vero.photography', TRUSTED_IP_HEADER: 'x-forwarded-for', STRIPE_WEBHOOK_SECRET: SECRET, CRON_SECRET: CRON, TZ: 'UTC' },
+    env: { PATH: process.env.PATH, PORT: String(port), POSTGRES_URL: DB, FILES_DIR: files, CANONICAL_HOST: 'vero.photography', TRUSTED_IP_HEADER: 'x-forwarded-for', STRIPE_WEBHOOK_SECRET: SECRET, CRON_SECRET: CRON, TZ: 'UTC', OUTBOUND: 'on' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
@@ -109,6 +109,28 @@ test('the cron path takes only the secret, as on Vercel', { skip }, async () => 
   assert.equal((await get('/api/cron/gallery-sync')).status, 401);
   assert.equal((await get('/api/cron/gallery-sync', { authorization: 'Bearer wrong' })).status, 401);
   assert.equal((await get('/api/cron/no-such-job', { authorization: `Bearer ${CRON}` })).status, 404);
+});
+
+/** A second server with the gate closed, as on vero-preview and on vero-photography before move day. */
+async function closedServer(extra) {
+  const port = await freePort(); let out = '';
+  const c = spawn(process.execPath, ['.server/hosting/cloady/server.js'], { cwd: ROOT, env: { PATH: process.env.PATH, PORT: String(port), POSTGRES_URL: DB, FILES_DIR: files, CANONICAL_HOST: 'vero.photography', TRUSTED_IP_HEADER: 'x-forwarded-for', TZ: 'UTC', ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
+  c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+  const exited = new Promise((r) => c.once('exit', r));
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/_health`)).ok) return { c, port, out: () => out, exited }; } catch { /* not yet */ } if (c.exitCode !== null) return { c, port, out: () => out, exited, code: c.exitCode }; await new Promise((r) => setTimeout(r, 100)); }
+  c.kill('SIGTERM'); throw new Error(`no start:\n${out}`);
+}
+
+test('gate closed: every answer noindex, the sending keys and the clock off; a preview refuses to send', { skip }, async () => {
+  const s = await closedServer({ PREVIEW: '1', RESEND_API_KEY: 're_' + 'x'.repeat(30), STRIPE_SECRET_KEY: 'sk_live_' + 'x'.repeat(20), TIMER: 'on', CRON_SECRET: CRON });
+  try {
+    const r = await new Promise((ok, bad) => { const q = request({ agent: false, host: '127.0.0.1', port: s.port, path: '/', headers: { host: 'vero.photography' } }, (res) => { res.resume(); res.on('end', () => ok(res)); }); q.on('error', bad); q.end(); });
+    assert.equal(r.statusCode, 200); assert.equal(r.headers['x-robots-tag'], 'noindex');
+    assert.match(s.out(), /gate is closed \(a preview\)/); assert.match(s.out(), /Off here: RESEND_API_KEY, STRIPE_SECRET_KEY, TIMER\./);
+    assert.doesNotMatch(s.out(), /the clock is on/); assert.doesNotMatch(s.out(), /re_x{30}|sk_live_x/);
+  } finally { s.c.kill('SIGTERM'); await s.exited; }
+  const bad = await closedServer({ PREVIEW: '1', OUTBOUND: 'on' });
+  assert.equal(bad.code ?? await bad.exited, 1); assert.match(bad.out(), /a preview never sends/);
 });
 
 test('SIGTERM ends the server cleanly', { skip }, async () => {

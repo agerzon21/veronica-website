@@ -15,6 +15,24 @@ Branch `cloady/move`. Vercel keeps working exactly as before: nothing here runs 
 | the gallery's static photos and the prerendered pages at build time | the same two scripts when the container starts (`hosting/cloady/boot.sh`), because the database lives inside the app and an image is built without it |
 | www and http sent to `https://vero.photography` by Vercel's domain settings | `CANONICAL_HOST=vero.photography` |
 
+## The gate: nothing is sent until move day
+
+`OUTBOUND` (compose default `off`, `hosting/cloady/gate.ts`). Closed, the server starts without every key that sends: Resend, Instagram and WhatsApp replies, pushes, OpenAI, Drive, redeploys, Blob, and a live Stripe key (a test key stays). The clock stays off even with `TIMER=on`, and every answer says `X-Robots-Tag: noindex`. The log's first lines say which: `server: the gate is closed: nothing is sent ...` and the names it took out (never a value). So the real app can hold Vero's keys and a copy of her data on its `*.cloady.io` name and still reach nobody. Scripts run by hand in the container (dbcopy, copy-blobs, migrate) are separate processes and keep what they need. On move day `OUTBOUND=on` goes in with `SITE_ENV=production` and `TIMER=on`, in the same step that turns Vercel's crons off.
+
+## Previews: a clickable link for every client request
+
+The app `vero-preview` (Cloady workspace `gerz-dev`, env `preview`) runs a request's branch with **stand-in data only**: its own empty Postgres gets the migrations and `hosting/cloady/preview-seed.sql` when it starts (`PREVIEW=1`, `preview-db.mjs`: 14 of her public portfolio photos, two made-up clients, three stand-in reviews, one stand-in journal post; nothing from her database). With `PREVIEW=1` the gate can never open: the server refuses to start with `OUTBOUND=on` or `SITE_ENV=production`.
+
+For request `<n>` (its branch `req/<n>-<words>` pushed to GitHub):
+
+```sh
+node hosting/cloady/preview.mjs <n>          # e.g. 1; --dry-run shows what it would do
+```
+
+It makes `preview/req-<n>` = `cloady/move` plus the request's own commits (cherry-picked; a conflict stops it and names the files, nothing pushed), pushes that branch (never `main`), points `vero-preview` at it, waits for the build (about 10 minutes) and prints the address. The hub puts that address on the request (`work.mjs req --id <n> --ready ... --preview <url>`). One request at a time: the next request's preview moves the app on. After move day use `--base origin/main` (the request's branch then needs nothing added).
+
+Check on a phone size before handing the link on: the preview is noindex, Stripe test keys only, no mail.
+
 ## Run it on a Mac
 
 ```sh
