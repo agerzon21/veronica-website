@@ -64,6 +64,7 @@ test('pages, redirects and the names Vercel sent elsewhere', { skip }, async () 
     assert.equal(r.headers.get('x-robots-tag'), null, p);
   }
   assert.equal((await get('/about')).headers.get('cache-control'), 'no-cache, must-revalidate');
+  assert.equal((await get('/about')).headers.get('content-disposition'), 'inline; filename="about.html"', "Vercel names the file it serves");
   let r = await get('/portraits'); assert.equal(r.status, 308); assert.equal(r.headers.get('location'), '/gallery/portraits');
   r = await get('/about/'); assert.equal(r.status, 308); assert.equal(r.headers.get('location'), '/about');
   r = await get('/journal?x=1', { host: 'www.vero.photography' }); assert.equal(r.status, 308); assert.equal(r.headers.get('location'), 'https://vero.photography/journal?x=1');

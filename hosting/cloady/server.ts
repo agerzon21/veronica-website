@@ -10,7 +10,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
-import { extname, join, normalize, resolve } from 'node:path';
+import { basename, extname, join, normalize, resolve } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { functionName, mergedQuery, redirectFor, rewriteFor, ruled, rules, type Config } from './router.js';
 import { addHelpers, ApiError, MAX_BODY } from './shim.js';
@@ -71,7 +71,7 @@ const always = (req: IncomingMessage): Record<string, string> => ({ 'strict-tran
 /** A file as Vercel answers it: open to every origin, inline, the header rules of the address asked for. */
 function serve(req: IncomingMessage, res: ServerResponse, path: string, f: File, status = 200) {
   const type = TYPES[extname(f.full).toLowerCase()] ?? 'application/octet-stream', etag = `W/"${f.size.toString(16)}-${Math.floor(f.mtime).toString(16)}"`;
-  const h: Record<string, string> = { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', etag, 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'content-disposition': 'inline', ...always(req), ...ruled(R, path) };
+  const h: Record<string, string> = { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', etag, 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'content-disposition': `inline; filename="${basename(f.full)}"`, ...always(req), ...ruled(R, path) };
   if (status === 200 && req.headers['if-none-match'] === etag) { res.writeHead(304, h); res.end(); return; }
   const accepts = String(req.headers['accept-encoding'] ?? ''), small = SMALL.test(type) && f.size > 1024 && f.size < 8e6;
   if (small && /\b(br|gzip)\b/.test(accepts)) {
