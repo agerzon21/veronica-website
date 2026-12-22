@@ -1,0 +1,13 @@
+# What the image never needs, and what must never reach it (keys, local data).
+.git
+node_modules
+dist
+.server
+.data
+.env
+.env.*
+*.log
+scratchpad
+marketing
+.claude
+.vercel

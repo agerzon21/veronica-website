@@ -37,7 +37,9 @@
     "check:portal-header": "node scripts/check-portal-header.mjs",
     "check:time": "node scripts/check-time-prefill.mjs",
     "check:assistant": "node scripts/check-assistant-context.mjs",
-    "check:kb": "node scripts/check-kb-drift.mjs"
+    "check:kb": "node scripts/check-kb-drift.mjs",
+    "build:server": "node hosting/cloady/build.mjs",
+    "test:server": "tsc -p tsconfig.server.json && node hosting/cloady/build.mjs && node --test hosting/cloady/units.test.mjs hosting/cloady/server.test.mjs"
   },
   "dependencies": {
     "@chakra-ui/icons": "^2.2.4",
@@ -47,6 +49,7 @@
     "@neondatabase/serverless": "^1.1.0",
     "@react-pdf/renderer": "^4.5.1",
     "@types/busboy": "^1.5.4",
+    "@types/pg": "^8.23.1",
     "@types/react-signature-canvas": "^1.0.7",
     "@vercel/blob": "^2.4.1",
     "@vercel/functions": "^3.9.3",
@@ -55,6 +58,7 @@
     "framer-motion": "^10.18.0",
     "googleapis": "^172.0.0",
     "openai": "^7.1.0",
+    "pg": "^8.23.1",
     "raw-body": "^4.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

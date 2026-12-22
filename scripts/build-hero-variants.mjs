@@ -446,16 +446,27 @@ if (isCheck) {
   // bakes in /assets/hero/* URLs at build time and a Chakra <Image> with a
   // missing src renders a blank hero, silently, and only on mobile. A
   // source-scoped `git add src scripts ...` would ship exactly that.
+  //
+  // NO_GIT_IN_BUILD=1 (the Dockerfile for our own server, hosting/cloady/):
+  // an image is built from a checkout without .git or git, where every file in
+  // it is the commit's own, so "on disk but not committed" cannot happen there.
+  // The manifest checks below still run.
   const { execFileSync } = await import('child_process');
+  const noGit = process.env.NO_GIT_IN_BUILD === '1';
+  if (noGit) console.log('[hero-variants] NO_GIT_IN_BUILD: the committed-files check is left to the commit itself');
   const tracked = new Set(
-    execFileSync('git', ['ls-files', 'public/assets/hero'], { cwd: root, encoding: 'utf-8' })
-      .split('\n')
-      .filter(Boolean)
-      .map((p) => '/' + p.replace(/^public\//, '')),
+    noGit
+      ? []
+      : execFileSync('git', ['ls-files', 'public/assets/hero'], { cwd: root, encoding: 'utf-8' })
+          .split('\n')
+          .filter(Boolean)
+          .map((p) => '/' + p.replace(/^public\//, '')),
   );
-  const untracked = [...Object.values(manifest), ...Object.values(desktopManifest)]
-    .flatMap((r) => Object.values(r))
-    .filter((p) => !tracked.has(p));
+  const untracked = noGit
+    ? []
+    : [...Object.values(manifest), ...Object.values(desktopManifest)]
+        .flatMap((r) => Object.values(r))
+        .filter((p) => !tracked.has(p));
   if (untracked.length) {
     console.error('\n[hero-variants] FATAL: variants exist on disk but are not committed:');
     untracked.forEach((p) => console.error(`  ${p}`));

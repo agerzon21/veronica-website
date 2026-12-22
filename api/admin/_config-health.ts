@@ -3,6 +3,7 @@ import { requireAdmin } from '../_admin-auth.js';
 import { listWebhookEndpoints, STRIPE_API_VERSION, stripeApiVersionSeen } from '../_stripe.js';
 import { HANDLED_EVENTS } from '../_stripe-events.js';
 import { openPaymentIssues } from '../_payment-alerts.js';
+import { ownServer } from '../_host.js';
 
 /**
  * Config health, which environment variables are actually set in the running
@@ -106,7 +107,8 @@ const CHECKS: Check[] = [
 
   // ── Feature: something specific silently stops, with no error anywhere ──
   {
-    key: 'VERCEL_DEPLOY_HOOK_URL',
+    // On our own server a rebuild is Cloady's redeploy (_deploy-hook.ts), which needs its token.
+    key: ownServer() ? 'CLOADY_DEPLOY_TOKEN' : 'VERCEL_DEPLOY_HOOK_URL',
     severity: 'feature',
     purpose: 'Rebuild the site after the gallery sync publishes new photos',
     ifMissing:
@@ -181,7 +183,8 @@ const CHECKS: Check[] = [
     fallback: null,
   },
   {
-    key: 'BLOB_READ_WRITE_TOKEN',
+    // On our own server (Cloady) the contracts are on the volume (_files.ts), so the folder is what counts there.
+    key: ownServer() ? 'FILES_DIR' : 'BLOB_READ_WRITE_TOKEN',
     severity: 'feature',
     purpose: 'Storing signed contract PDFs',
     ifMissing: 'A signed contract cannot be saved or downloaded.',

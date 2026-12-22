@@ -20,7 +20,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkPortalPassword } from './_password.js';
 import { portalKeys, recordFailure, throttled, tooManyAttempts } from './_throttle.js';
-import { get as getBlob } from '@vercel/blob';
+import { getPrivate } from '../_files.js';
 import { getDb } from '../_db.js';
 import { requestedSession } from './_account.js';
 
@@ -92,7 +92,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ success: false, error: 'No signed contract on file.' });
     }
 
-    const blob = await getBlob(portal.contract_signed_pdf_url, { access: 'private' });
+    const blob = await getPrivate(portal.contract_signed_pdf_url);
     if (!blob || blob.statusCode !== 200 || !blob.stream) {
       console.error('[download-contract] blob fetch returned no stream', {
         url: portal.contract_signed_pdf_url,

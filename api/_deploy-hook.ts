@@ -20,6 +20,42 @@
  * that is unset or down must not block deleting a post.
  */
 
+import { ownServer } from './_host.js';
+
+/**
+ * On our own server (Cloady) a rebuild is the app's redeploy: Cloady builds the
+ * image again and the new container's start (hosting/cloady/boot.sh) prerenders
+ * the pages from the database. CLOADY_DEPLOY_TOKEN is a token of the scope
+ * "deploy" for CLOADY_WORKSPACE / CLOADY_APP (cloady.com/docs/api). Only one
+ * host ever asks: on Cloady the Vercel hook is never used, and the other way round.
+ */
+async function cloadyRedeploy(why: string): Promise<DeployHookResult> {
+  const token = (process.env.CLOADY_DEPLOY_TOKEN ?? '').trim();
+  const slug = (k: string) => { const v = (process.env[k] ?? '').trim(); return /^[a-z0-9-]{1,63}$/.test(v) ? v : ''; };
+  const ws = slug('CLOADY_WORKSPACE'), app = slug('CLOADY_APP');
+  if (!/^cldy_[\w-]{8,200}$/.test(token) || !ws || !app) {
+    console.log(`[deploy-hook] ${why}: CLOADY_DEPLOY_TOKEN, CLOADY_WORKSPACE or CLOADY_APP not set, no rebuild triggered`);
+    return { ok: false, reason: 'unconfigured' };
+  }
+  try {
+    const res = await fetch(`https://cloady.com/api/workspaces/${ws}/apps/${app}/redeploy?env=production`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      console.warn(`[deploy-hook] ${why}: Cloady returned ${res.status}`);
+      return { ok: false, reason: 'rejected', status: res.status };
+    }
+    console.log(`[deploy-hook] ${why}: Cloady redeploy asked`);
+    return { ok: true };
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.warn(`[deploy-hook] ${why}: Cloady request failed: ${detail}`);
+    return { ok: false, reason: 'unreachable', detail };
+  }
+}
+
 export type DeployHookResult =
   | { ok: true }
   | { ok: false; reason: 'unconfigured' }
@@ -31,6 +67,7 @@ export type DeployHookResult =
  *            include the hook URL itself, it is a credential.
  */
 export async function triggerDeployHook(why: string): Promise<DeployHookResult> {
+  if (ownServer()) return cloadyRedeploy(why);
   const url = process.env.VERCEL_DEPLOY_HOOK_URL;
   if (!url) {
     console.log(`[deploy-hook] ${why}: VERCEL_DEPLOY_HOOK_URL not set, no rebuild triggered`);

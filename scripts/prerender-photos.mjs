@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { neon } from '@neondatabase/serverless';
+import { pgSql } from '../api/_pg.mjs';
 import { config as loadEnv } from 'dotenv';
 import { GALLERY_CATEGORIES, PUBLIC_GALLERY_CATEGORIES } from './gallery-categories.mjs';
 
@@ -75,7 +76,7 @@ if (!dbUrl) {
   process.exit(0);
 }
 
-const sql = neon(dbUrl);
+const sql = process.env.DB_DRIVER === 'pg' ? pgSql(dbUrl) : neon(dbUrl); // DB_DRIVER=pg: our own server's Postgres (hosting/cloady/)
 const template = readFileSync(templatePath, 'utf-8');
 
 // Retry before giving up: Neon's free tier autosuspends, and the daily

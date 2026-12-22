@@ -41,12 +41,18 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync, statSync } from 'no
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
+import { pgSql } from '../api/_pg.mjs';
 import { google } from 'googleapis';
 import sharp from 'sharp';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PHOTOS_DIR = join(root, 'public/assets/photos');
-const MANIFEST = join(root, 'api/_gallery-statics.json');
+/**
+ * Our own server (hosting/cloady/boot.sh) runs this when it starts, where the
+ * database is, and points both outputs at what it serves: the built site's
+ * photos folder and the server's copy of the manifest. Vercel sets neither.
+ */
+const PHOTOS_DIR = process.env.GALLERY_PHOTOS_DIR || join(root, 'public/assets/photos');
+const MANIFEST = process.env.GALLERY_MANIFEST || join(root, 'api/_gallery-statics.json');
 /**
  * The published set the EXPORT step saw, written for --check to validate
  * against. --check must not re-query the database: the two steps run minutes
@@ -111,10 +117,16 @@ async function main() {
   loadEnv();
   const url = process.env.POSTGRES_URL_LOCAL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
   if (!url) {
+    // The image for our own server is built where its database can't be reached;
+    // boot.sh runs this again when the server starts. The committed manifest stands until then.
+    if (process.env.GALLERY_STATICS_AT_START === '1') {
+      console.log('gallery-statics: no database here, the server does this when it starts (hosting/cloady/boot.sh)');
+      process.exit(0);
+    }
     console.error('gallery-statics: no database url, cannot determine which photos are published');
     process.exit(1);
   }
-  const sql = neon(url);
+  const sql = process.env.DB_DRIVER === 'pg' ? pgSql(url) : neon(url); // DB_DRIVER=pg: our own server's Postgres (hosting/cloady/)
   const photos = await sql`
     SELECT slug, category, drive_file_id FROM gallery_photos
     WHERE deleted_at IS NULL AND status = 'published'

@@ -61,3 +61,7 @@ CLAUDE_HANDOFF_AUDIT.md
 # been in git). See scripts/build-grid-variants.mjs.
 public/assets/grid/
 
+
+# Our own server (hosting/cloady/build.mjs) and its local data
+/.server
+/.data

@@ -1,0 +1,9 @@
+{
+  /*
+   * Typechecks our own server (hosting/cloady/) together with the functions it
+   * loads. Same rules as tsconfig.api.json. Vercel never builds hosting/.
+   */
+  "extends": "./tsconfig.api.json",
+  "include": ["api", "hosting/cloady"],
+  "exclude": ["hosting/cloady/*.test.mjs"]
+}

@@ -29,7 +29,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkPortalPassword } from './_password.js';
 import { portalKeys, recordFailure, throttled, tooManyAttempts } from './_throttle.js';
 import { createHmac } from 'node:crypto';
-import { put } from '@vercel/blob';
+import { filesReady, putPrivate } from '../_files.js';
 import { getDb } from '../_db.js';
 import { sendEmail, FROM_ADDRESS } from '../_auto-reply.js';
 import { emailKicker, emailLayout, emailLink, emailP, emailSignOff, esc } from '../_email-layout.js';
@@ -111,8 +111,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.error('[sign-contract] CONTRACT_AUDIT_SECRET env var is missing');
     return res.status(500).json({ success: false, error: 'Server is not configured to sign contracts. Please contact us.' });
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    console.error('[sign-contract] BLOB_READ_WRITE_TOKEN env var is missing');
+  if (!filesReady()) {
+    console.error('[sign-contract] no file store: BLOB_READ_WRITE_TOKEN (Vercel) or FILES_DIR (own server) is missing');
     return res.status(500).json({ success: false, error: 'Server is not configured to sign contracts. Please contact us.' });
   }
 
@@ -255,18 +255,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     console.log('[sign-contract] PDF rendered', { bytes: pdfBuffer.length });
 
-    // 5. Upload to Vercel Blob (private store). The returned URL is random
+    // 5. Upload to the private file store (Vercel Blob, or the volume on our own server, _files.ts). The returned URL is random
     //    and requires the blob token to download, clients access signed
     //    PDFs via /api/portal/download-contract, which re-auths and streams
     //    the file back. Storing in Blob (rather than Drive) sidesteps the
     //    "service accounts have no storage quota" issue from a personal
     //    Google account.
     const pdfFilename = `Contract, ${portal.client_display_name ?? portal.client_email}, ${signedAt.slice(0, 10)}.pdf`;
-    const { url: pdfUrl } = await put(`contracts/${pdfFilename}`, pdfBuffer, {
-      access: 'private',
-      contentType: 'application/pdf',
-      addRandomSuffix: true,
-    });
+    const pdfUrl = await putPrivate(`contracts/${pdfFilename}`, pdfBuffer, 'application/pdf');
     console.log('[sign-contract] Blob upload OK', { pdfUrl });
 
     // 6. Email both parties with the PDF attached

@@ -101,10 +101,14 @@ function describe(url) {
 
 /* --------------------------------------------------------------- neon ---- */
 
-/** The ONLY vendor-coupled function in this file. */
+/**
+ * The ONLY vendor-coupled function in this file. Neon's Client by default; with
+ * DB_DRIVER=pg (our own server's Postgres, hosting/cloady/) plain pg, whose
+ * Client has the same shape.
+ */
 async function connect(url) {
-  const { Client } = await import('@neondatabase/serverless');
-  const client = new Client(url);
+  const { Client } = process.env.DB_DRIVER === 'pg' ? (await import('pg')).default : await import('@neondatabase/serverless');
+  const client = process.env.DB_DRIVER === 'pg' ? new Client((await import('../api/_pg.mjs')).tls(url)) : new Client(url);
   await client.connect();
   return {
     // Multi-statement SQL, which is what a migration file is.
