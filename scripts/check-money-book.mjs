@@ -48,9 +48,10 @@ const port = (rel) => {
 try {
   mkdirSync(TMP, { recursive: true });
   writeFileSync(join(TMP, 'package.json'), '{"type":"module"}');
-  for (const f of ['src/data/money.ts', 'src/data/payment-handles.ts', 'src/data/sales-tax.ts', 'api/_money.ts', 'api/_money-months.ts']) port(f);
+  for (const f of ['src/data/money.ts', 'src/data/payment-handles.ts', 'src/data/sales-tax.ts', 'api/_money.ts', 'api/_money-months.ts', 'api/_money-keys.ts']) port(f);
   const M = await import(join(TMP, 'src/data/money.js'));
   const B = await import(join(TMP, 'api/_money-months.js'));
+  const K = await import(join(TMP, 'api/_money-keys.js'));
 
   // ── A small business, by hand ──────────────────────────────────────
   const services = [
@@ -177,6 +178,37 @@ try {
   try { await B.loadCloses(async () => { throw Object.assign(new Error('timeout'), { code: '57014' }); }); } catch { threw = true; }
   check('any other database error still surfaces', threw, true);
 
+  console.log('\nKEYS (names only, never a value):');
+  const key = (o) => ({ provider: 'OpenAI', what: 'x', where: 'Bitwarden: Test Important Info', made: '2026-12-22', status: 'active', ...o });
+  const kv = (month, current, rows) => ({ month, current, services: rows.map(([id, usd, basis]) => ({ id, usd, basis })) });
+  const kviews = [kv('2026-11', false, [['openai', 3, 'bill']]), kv('2026-12', true, [['openai', 1.5, 'bill+estimate'], ['neon', null, null]])];
+  const krows = K.keyRows([
+    key({ id: 'free', name: 'cron' }),
+    key({ id: 'old', name: 'old', service: 'openai', budgetNote: 'n', budgetUsd: 20, status: 'retiring', after: 'the move', liveFrom: '2026-11' }),
+    key({ id: 'new', name: 'new', service: 'openai', budgetNote: 'n', liveFrom: '2026-12' }),
+    key({ id: 'later', name: 'later', service: 'openai', budgetNote: 'n' }),
+    key({ id: 'wa', name: 'wa', spendFrom: 'missing', budgetNote: 'n' }),
+  ], kviews, () => true, () => []);
+  check('costing keys first, active before retiring, free ones last', krows.map((r) => [r.key.id, r.spend]), [['new', 'paid'], ['later', 'waiting'], ['wa', 'missing'], ['old', 'paid'], ['free', 'free']]);
+  check('spend is the service figure each live month, newest first', krows.find((r) => r.key.id === 'old').months.map((x) => [x.month, x.usd, x.current, x.budgetUsd, x.sharedWith ?? null]), [['2026-12', 1.5, true, 20, 'OpenAI · new'], ['2026-11', 3, false, 20, null]]);
+  check('a key starts counting in its own first month', krows.find((r) => r.key.id === 'new').months.map((x) => x.month), ['2026-12']);
+  const unread = K.keyRows([key({ id: 'n', name: 'n', service: 'openai', budgetNote: 'n', liveFrom: '2026-12' })], [kv('2026-12', true, [['openai', null, null]])], () => false, () => ['OPENAI_ADMIN_KEY']);
+  check('an API service not connected and no figure: add the usage key', [unread[0].spend, unread[0].needs], ['missing', ['OPENAI_ADMIN_KEY']]);
+  check('the share of a budget', [M.keyUsedShare(5, 20), M.keyUsedShare(5, null), M.keyUsedShare(null, 20), M.keyUsedShare(0, 0)], [0.25, null, null, 0]);
+  const bad = (o) => M.checkKeys([key({ id: 'k', name: 'k', ...o })]).length > 0;
+  check('refuses an OpenAI key value', bad({ name: 'sk-proj-' + 'a1B2'.repeat(8) }), true);
+  check('refuses a Stripe key value', bad({ field: 'sk_live_' + 'Ab3'.repeat(6) }), true);
+  check('refuses a connection string', bad({ where: 'postgres://u:p@h/db' }), true);
+  check('refuses an unknown service', bad({ service: 'ghost', budgetNote: 'n' }), true);
+  check('refuses a costing key without its budget note', bad({ service: 'openai' }), true);
+  check('refuses a budget on a free key', bad({ budgetUsd: 5 }), true);
+  check('refuses retiring without after, deleted without its day', [bad({ status: 'retiring' }), bad({ status: 'deleted' }), bad({ status: 'deleted', deletedOn: '2026-12-30' })], [true, true, false]);
+  check('refuses a last live month without a first', bad({ liveUntil: '2026-12' }), true);
+  check('the real list passes every rule', M.checkKeys(K.MONEY_KEYS), []);
+  check('the real list holds no value', K.MONEY_KEYS.flatMap((k) => Object.values(k)).filter((v) => typeof v === 'string' && M.looksLikeValue(v)), []);
+  check('every real key names the setting the code reads', K.MONEY_KEYS.every((k) => /^[A-Z][A-Z0-9_]*$/.test(k.env ?? '')), true);
+  check('OpenAI, Resend and Neon are on it, Neon retiring with the move', ['openai', 'resend', 'neon'].map((id) => K.MONEY_KEYS.find((k) => k.id === id)?.status), ['active', 'active', 'retiring']);
+
   console.log('\nNO LONG DASHES IN WHAT THIS PAGE SAYS:');
   const DASHES = new Set([0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2015, 0x2212]);
   const dashed = (text) => [...text].filter((ch) => DASHES.has(ch.codePointAt(0))).length;
@@ -184,7 +216,7 @@ try {
   const start = i18n.indexOf('\n  money: {');
   const end = i18n.indexOf('\n  tax: {', start);
   check('the money words (en and ru)', start > 0 && end > start ? dashed(i18n.slice(start, end)) : -1, 0);
-  for (const f of ['src/data/money.ts', 'api/_money-months.ts', 'src/components/AdminMoney.tsx', 'db/migrations/064-money-closes.sql']) {
+  for (const f of ['src/data/money.ts', 'api/_money-months.ts', 'api/_money-keys.ts', 'src/components/AdminMoney.tsx', 'db/migrations/064-money-closes.sql']) {
     check(f, dashed(readFileSync(join(ROOT, f), 'utf8')), 0);
   }
 

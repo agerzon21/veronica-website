@@ -14,6 +14,7 @@ import {
   MONEY_GROUPS, MONEY_PROVIDERS, nextRenewal, providerByKey,
   type MoneyBasis, type MoneyCostRow, type MoneyFlag, type MoneyGroup, type MoneyHistory, type MoneyMonthTotal, type MoneyMonthView,
   type MoneyProviderStatus, type MoneyRepeats, type MoneyRevenue, type MoneyServiceRow, type MoneySummary,
+  type MoneyKeyMonth, type MoneyKeyRow, keyUsedShare,
 } from '../data/money';
 
 /**
@@ -193,6 +194,13 @@ export default function AdminMoney({ adminPassword }: { adminPassword: string })
             <ServiceList view={view} m={m} locale={locale} />
           </AdminCard>
 
+          {data.keys && data.keys.length > 0 && (
+            <AdminCard data-testid="money-keys">
+              <Heading title={m.keys.title} note={m.keys.note} />
+              <KeyList rows={data.keys} m={m} locale={locale} />
+            </AdminCard>
+          )}
+
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacingX={5} alignItems="start">
             <Box minW={0}>
               <AdminCard>
@@ -329,6 +337,116 @@ function Heading({ title, note }: { title: string; note?: string }) {
           {note}
         </Text>
       )}
+    </Box>
+  );
+}
+
+// ── Keys ───────────────────────────────────────────────────────────
+
+/**
+ * Every key and secret the site uses, by name only (api/_money-keys.ts, super
+ * admin only): where it is kept, when it was made, its status and budget, and
+ * for one that costs money its service's figure each month it was live,
+ * against its budget. Never a value.
+ */
+function KeyList({ rows, m, locale }: { rows: MoneyKeyRow[]; m: AdminT['money']; locale: string }) {
+  const k = m.keys;
+  return (
+    <VStack as="ul" align="stretch" spacing={0} listStyleType="none" m={0} aria-label={k.title}>
+      {rows.map(({ key, spend, budgetUsd, months, needs }) => {
+        const gone = key.status === 'deleted';
+        return (
+          <Grid
+            as="li"
+            key={key.id}
+            templateColumns={{ base: '1fr', md: 'minmax(0, 1fr) minmax(0, 280px)' }}
+            gap={{ base: 3, md: 6 }}
+            py={3}
+            borderTop="1px solid"
+            borderColor="gray.100"
+            bg={gone ? 'gray.50' : undefined}
+            data-testid="money-key"
+          >
+            <Box minW={0}>
+              <Text fontSize="sm" fontWeight="500" color={gone ? 'gray.500' : 'gray.800'} textDecoration={gone ? 'line-through' : undefined} lang="en" sx={{ overflowWrap: 'anywhere' }}>
+                {key.provider} · {key.name}
+              </Text>
+              <Badge mt={1} bg={key.status === 'active' ? TONES.money.bg : 'gray.100'} color={key.status === 'active' ? TONES.money.fg : 'gray.700'} fontSize="2xs" fontWeight="500" textTransform="none" letterSpacing="0" px={1.5} py={0.5} borderRadius="sm" whiteSpace="normal">
+                {key.status === 'active' ? k.status.active : key.status === 'retiring' ? <>{k.status.retiring} <span lang="en">{key.after}</span></> : k.status.deleted(shortDay(key.deletedOn!, locale))}
+              </Badge>
+              <Text fontSize="xs" color="gray.600" mt={1} lang="en">{key.what}</Text>
+              <Grid as="dl" templateColumns="auto minmax(0, 1fr)" columnGap={2} rowGap={0.5} fontSize="xs" mt={1.5} sx={{ dd: { margin: 0 } }}>
+                <Text as="dt" color="gray.500">{k.keptIn}</Text>
+                <Text as="dd" color="gray.700" sx={{ overflowWrap: 'anywhere' }}>
+                  <span lang="en">{key.where}</span>
+                  {key.field && <> · {k.field} <code>{key.field}</code></>}
+                </Text>
+                {key.env && (
+                  <>
+                    <Text as="dt" color="gray.500">{k.env}</Text>
+                    <Text as="dd" color="gray.700" sx={{ overflowWrap: 'anywhere' }}><code>{key.env}</code></Text>
+                  </>
+                )}
+                <Text as="dt" color="gray.500">{k.made}</Text>
+                <Text as="dd" color="gray.700">{key.made ? shortDay(key.made, locale) : k.madeUnknown}</Text>
+                <Text as="dt" color="gray.500">{k.budget}</Text>
+                <Text as="dd" color="gray.700">
+                  {spend === 'free' ? k.free : budgetUsd == null ? k.noBudget : k.perMonth(usd(budgetUsd))}
+                  {spend !== 'free' && key.budgetNote && <Text as="span" display="block" color="gray.500" lang="en">{key.budgetNote}</Text>}
+                </Text>
+              </Grid>
+            </Box>
+            <Box minW={0}>
+              {spend === 'free' ? (
+                <Text fontSize="xs" color="gray.500">{k.costsNothing}</Text>
+              ) : spend === 'missing' ? (
+                <Text fontSize="xs" color="orange.800" fontWeight="500">
+                  {k.missing}
+                  {needs.length > 0 && <Text as="span" display="block" fontWeight="400" color="gray.600">{k.needs(needs.join(', '))}</Text>}
+                </Text>
+              ) : spend === 'waiting' ? (
+                <Text fontSize="xs" color="gray.500">{k.waiting}</Text>
+              ) : months.length === 0 ? (
+                <Text fontSize="xs" color="gray.500">{k.noMonths}</Text>
+              ) : (
+                <>
+                  <Text fontSize="xs" color="gray.500" mb={1}>{k.byMonth}</Text>
+                  <VStack as="ol" align="stretch" spacing={2} listStyleType="none" m={0}>
+                    {months.map((x) => <KeyMonthLine key={x.month} x={x} m={m} locale={locale} />)}
+                  </VStack>
+                </>
+              )}
+            </Box>
+          </Grid>
+        );
+      })}
+    </VStack>
+  );
+}
+
+/** "Dec 2026 (so far): $2.87 of $20.00 used", and a bar of the share when there is a budget. */
+function KeyMonthLine({ x, m, locale }: { x: MoneyKeyMonth; m: AdminT['money']; locale: string }) {
+  const k = m.keys;
+  const name = monthName(x.month, locale);
+  const month = x.current ? k.soFar(name) : name;
+  const used = keyUsedShare(x.usd, x.budgetUsd);
+  const figure = x.usd === null ? k.noFigure : x.budgetUsd == null ? k.spent(usd(x.usd)) : k.used(usd(x.usd), usd(x.budgetUsd));
+  const pct = used === null ? null : Number.isFinite(used) ? Math.round(used * 100) : 100;
+  return (
+    <Box as="li">
+      <Flex justify="space-between" wrap="wrap" columnGap={3} fontSize="xs" sx={TABULAR}>
+        <Text color="gray.800" fontWeight="500">{month}</Text>
+        <Text color="gray.700">{figure}</Text>
+      </Flex>
+      {pct !== null && (
+        <Box role="img" aria-label={`${month}: ${figure}, ${pct}%`} h="8px" mt={1} bg={TONES.owed.bg} borderRadius="full" overflow="hidden">
+          <Box h="100%" w={`${Math.min(100, pct)}%`} bg={TONES.owed.solid} borderRadius="full" />
+        </Box>
+      )}
+      <Text fontSize="xs" color="gray.500" mt={0.5}>
+        {x.basis ? m.basis[x.basis] : m.basis.none}
+        {x.sharedWith && <>; {k.shared} <span lang="en">{x.sharedWith}</span></>}
+      </Text>
     </Box>
   );
 }

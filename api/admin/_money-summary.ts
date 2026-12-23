@@ -19,6 +19,7 @@ import { requireAdmin } from '../_admin-auth.js';
 import { buildSummary, easternMonth, loadMoneyInput } from '../_money.js';
 import { loadCloses, loadEndNotes, monthBook, monthTotals, monthView, type MonthContext } from '../_money-months.js';
 import { providerConfigured, readSyncState } from '../_money-sync.js';
+import { MONEY_KEYS, keyRows } from '../_money-keys.js';
 import {
   MONEY_CHANGES, MONEY_PROVIDERS, costCounts, providerByKey, shiftMonth,
   type MoneyCostRow, type MoneyHistory, type MoneyProviderStatus, type MoneyRepeats, type MoneySummary,
@@ -136,6 +137,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       view: monthView(chosen, book, ctx, closes.rows),
       closesReady: closes.ready,
       history,
+      // Names and places only, never a value; still, only the super admin sees them.
+      ...(isSuper
+        ? {
+            keys: keyRows(
+              MONEY_KEYS,
+              book.months.map((m) => monthView(m, book, ctx, closes.rows)),
+              providerConfigured,
+              (key) => (providerByKey(key)?.env ?? []).filter((k) => !process.env[k]?.trim()),
+            ),
+          }
+        : {}),
     };
     return res.status(200).json(body);
   } catch (err) {

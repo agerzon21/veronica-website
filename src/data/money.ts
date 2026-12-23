@@ -358,6 +358,8 @@ export interface MoneySummary {
   closesReady: boolean;
   /** What we pay now, and what we used to pay. */
   history: MoneyHistory;
+  /** Every key and secret the site uses, by name only (api/_money-keys.ts). Super only. */
+  keys?: MoneyKeyRow[];
 }
 
 /** One month in the picker and the chart. */
@@ -432,3 +434,105 @@ export interface MoneyHistory {
   /** Every price each service has had, newest first. */
   prices: { service: string; name: string; rows: Array<Pick<MoneyCostRow, 'id' | 'label' | 'amount' | 'repeats' | 'starts' | 'ends' | 'share_percent' | 'flag' | 'note'>> }[];
 }
+
+// ── Keys ────────────────────────────────────────────────────────────
+
+/**
+ * A key or secret the site uses, for the Keys card (the shared Money
+ * standard, Keys). Only its name and where it is kept, never its value:
+ * checkKeys refuses anything that looks like one. The list itself is
+ * api/_money-keys.ts, on the server, so it never reaches the public bundle.
+ */
+export const KEY_STATUSES = ['active', 'retiring', 'deleted'] as const;
+export type KeyStatus = (typeof KEY_STATUSES)[number];
+
+export interface MoneyKey {
+  id: string;
+  /** Whose key it is: "OpenAI", "Stripe". */
+  provider: string;
+  /** The key's own name at the provider, or its field in the vault. Never the value. */
+  name: string;
+  /** What it does here, in one line (English). */
+  what: string;
+  /** The setting the code reads it from. */
+  env?: string;
+  /** Where its value is kept. */
+  where: string;
+  /** Its field in that note, when known. */
+  field?: string;
+  /** "YYYY-MM-DD"; null when there is no record. */
+  made: string | null;
+  status: KeyStatus;
+  /** Retiring: after what it is deleted. */
+  after?: string;
+  /** Deleted: the day. */
+  deletedOn?: string;
+  /** The provider key (MONEY_PROVIDERS) whose month figure is this key's spend. */
+  service?: string;
+  /** missing: it costs money, but its spend can't be read without a usage key (or there is no bill line yet). */
+  spendFrom?: 'book' | 'missing';
+  /** A monthly limit set at the provider; null or unset when it has none of its own. */
+  budgetUsd?: number | null;
+  /** What the budget is (required when it costs money, even "none of its own"). */
+  budgetNote?: string;
+  /** "YYYY-MM": the months the live site used it. No liveFrom: not in use by the live site yet. */
+  liveFrom?: string;
+  liveUntil?: string;
+}
+
+export interface MoneyKeyMonth {
+  month: string;
+  current: boolean;
+  /** The service's figure that month (so far, this month); null when no price is on file. */
+  usd: number | null;
+  basis: MoneyBasis | null;
+  budgetUsd: number | null;
+  /** Another key of the same service the live site also used that month: the figure is theirs together. */
+  sharedWith?: string;
+}
+
+export interface MoneyKeyRow {
+  key: MoneyKey;
+  /** paid: a service with a figure; free: costs nothing; missing: costs money, spend not readable yet; waiting: not live yet. */
+  spend: 'paid' | 'free' | 'missing' | 'waiting';
+  budgetUsd: number | null;
+  /** Newest first. */
+  months: MoneyKeyMonth[];
+  /** The settings the usage reading still needs (missing only). */
+  needs: string[];
+}
+
+/** Strings that look like a secret's value: an OpenAI, Resend or Stripe key, a long hex or base64 run, a connection string. */
+export const looksLikeValue = (s: string): boolean =>
+  /\bsk-[A-Za-z0-9_-]{16,}|\bre_[A-Za-z0-9_]{16,}|\b[sr]k_(live|test)_[A-Za-z0-9]{8,}|\bwhsec_[A-Za-z0-9]{8,}|\b[A-Fa-f0-9]{32,}\b|[A-Za-z0-9+/_-]{40,}|\b[a-z]+:\/\/[^\s]*@/.test(s);
+
+/** Why the keys list is not valid, or [] when it is. `services`: the provider keys a key may name. */
+export function checkKeys(list: MoneyKey[], services: string[] = MONEY_PROVIDERS.map((p) => p.key)): string[] {
+  const bad: string[] = [];
+  if (new Set(list.map((k) => k.id)).size !== list.length) bad.push('a key id is listed twice');
+  for (const k of list) {
+    const at = `${k.id}:`;
+    if (Object.values(k).some((v) => typeof v === 'string' && looksLikeValue(v))) bad.push(`${at} looks like a value; only its name and where it is kept go here`);
+    if (!k.provider?.trim() || !k.name?.trim() || !k.what?.trim() || !k.where?.trim()) bad.push(`${at} provider, name, what and where are all needed`);
+    if (k.env !== undefined && !/^[A-Z][A-Z0-9_]*$/.test(k.env)) bad.push(`${at} env is not a setting name`);
+    if (k.made !== null && !DAY_RE.test(k.made)) bad.push(`${at} made is not YYYY-MM-DD`);
+    if (!KEY_STATUSES.includes(k.status)) bad.push(`${at} no status`);
+    if (k.service && !services.includes(k.service)) bad.push(`${at} unknown service ${k.service}`);
+    const costs = !!k.service || k.spendFrom === 'missing';
+    if (costs && !k.budgetNote?.trim()) bad.push(`${at} a key that costs money says its budget (budgetNote)`);
+    if (!costs && (k.budgetUsd != null || k.budgetNote)) bad.push(`${at} a key that costs nothing has no budget`);
+    if (k.status === 'retiring' && !k.after?.trim()) bad.push(`${at} retiring without after`);
+    if ((k.status === 'deleted') !== !!k.deletedOn) bad.push(`${at} deletedOn goes with status deleted, and only with it`);
+    if (k.deletedOn && !DAY_RE.test(k.deletedOn)) bad.push(`${at} deletedOn is not YYYY-MM-DD`);
+    if (k.liveFrom && !MONTH_RE.test(k.liveFrom)) bad.push(`${at} liveFrom is not YYYY-MM`);
+    if (k.liveUntil && (!k.liveFrom || !MONTH_RE.test(k.liveUntil) || k.liveUntil < k.liveFrom)) bad.push(`${at} liveUntil needs a liveFrom on or before it`);
+  }
+  return bad;
+}
+
+/** Was the key in use by the live site in that month? */
+export const keyLiveIn = (k: MoneyKey, m: string): boolean => !!(k.liveFrom && k.liveFrom <= m && (!k.liveUntil || m <= k.liveUntil));
+
+/** The share of the budget used; null without a budget or a figure. */
+export const keyUsedShare = (usd: number | null, budgetUsd: number | null): number | null =>
+  budgetUsd == null || usd == null ? null : budgetUsd > 0 ? usd / budgetUsd : usd > 0 ? Infinity : 0;
