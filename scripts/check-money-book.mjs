@@ -14,7 +14,9 @@
  *     what happened, a moving one without how, and an unknown replacement;
  *   - the real list: every service states its status, Cloady is on it, every
  *     moving service names what replaces it;
- *   - a missing money_closes table (migration 064 not run) breaks nothing;
+ *   - a service gerz.dev pays (Vercel, ImprovMX) shows $0 "paid by gerz.dev"
+ *     and counts in no total, whatever is typed or synced for it;
+ *   - a missing money_closes table (migration 065 not run) breaks nothing;
  *   - no long dashes in the words this page shows.
  *
  * Runs the shipped modules (transpiled, no database), so a rename breaks this
@@ -149,6 +151,27 @@ try {
   check('the picker runs newest first, from the first month', totals.map((t) => t.month), ['2026-12', '2026-11', '2026-10', '2026-09']);
   check('... this month is not closed, the others are', totals.map((t) => t.closed), [false, true, true, true]);
 
+  console.log('\nPAID BY GERZ.DEV (Vercel, ImprovMX: Alex, Dec 22):');
+  const shared = { key: 'team', name: 'Team host', group: 'hosting', source: 'api', env: [], plan: true, usage: true, what: 'Shared hosting', status: 'active', paidBy: 'gerz.dev', paidByNote: 'Paid by gerz.dev: one plan for every site.', link: 'https://team.example' };
+  const pctx = ctxOf([...baseCosts(), cost(20, { provider: 'team', amount: 20 }), cost(21, { provider: 'team', amount: 23.4, repeats: 'once', starts: '2026-11-01', flag: 'auto', sync_note: 'November bill' })], { services: [...services, shared] });
+  const pbook = B.monthBook(pctx);
+  const pnov = row(B.serviceRows('2026-11', pbook.lines.get('2026-11') ?? [], pctx, pbook.firstMonth), 'team');
+  check('a typed or synced price shows $0, "paid by gerz.dev"', [pnov?.usd, pnov?.knownUsd, pnov?.basis, pnov?.paidBy, pnov?.estimated], [0, 0, 'paid-by', 'gerz.dev', false]);
+  check('... and says why', pnov?.source, 'Paid by gerz.dev: one plan for every site.');
+  check('... and counts in no month total', [B.monthView('2026-11', pbook, pctx, []).out, B.monthView('2026-12', pbook, pctx, []).out], [B.monthView('2026-11', B.monthBook(ctx), ctx, []).out, B.monthView('2026-12', B.monthBook(ctx), ctx, []).out]);
+  check('... nor where this month is heading', B.monthView('2026-12', pbook, pctx, []).monthEnd, B.monthView('2026-12', B.monthBook(ctx), ctx, []).monthEnd);
+  const pclose = B.closesToWrite(B.finishedLines(pbook, pctx), []).filter((r) => r.serviceId === 'team');
+  check('... a month closes it at $0, "paid-by"', pclose.map((r) => [r.month, r.usd, r.basis]), [['2026-09', 0, 'paid-by'], ['2026-10', 0, 'paid-by'], ['2026-11', 0, 'paid-by']]);
+  const pclosedNov = row(B.monthView('2026-11', pbook, pctx, stamp(B.closesToWrite(B.finishedLines(pbook, pctx), []))).services, 'team');
+  check('... and the closed month still says who pays', [pclosedNov?.usd, pclosedNov?.basis, pclosedNov?.paidBy], [0, 'paid-by', 'gerz.dev']);
+  check('the list refuses paidBy without its note', M.checkServices([...services.filter((x) => x.key !== 'later'), { ...shared, paidByNote: undefined }], []).some((e) => /team: paidBy without paidByNote/.test(e)), true);
+  check('... or anyone but gerz.dev', M.checkServices([...services.filter((x) => x.key !== 'later'), { ...shared, paidBy: 'someone' }], []).some((e) => /team: paidBy names someone other/.test(e)), true);
+  check('real list: Vercel and ImprovMX are paid by gerz.dev', ['vercel', 'improvmx'].map((k) => [M.providerByKey(k)?.paidBy, /gerz\.dev/.test(M.providerByKey(k)?.paidByNote ?? '')]), [['gerz.dev', true], ['gerz.dev', true]]);
+  check('real list: nothing else is', M.MONEY_PROVIDERS.filter((p) => p.paidBy).map((p) => p.key), ['vercel', 'improvmx']);
+  const realIn = { month: '2026-12', costs: [cost(30, { provider: 'vercel', amount: 20, flag: 'auto', repeats: 'once', starts: '2026-12-01' }), cost(31, { provider: 'improvmx', amount: 9 }), cost(32, { provider: 'neon', amount: 5 })], ads: [], payments: [] };
+  const P = await import(join(TMP, 'api/_money.js'));
+  check('real lines: a Vercel bill and an ImprovMX price count nowhere', P.linesOf('2026-12', realIn, new Set(['vercel|2026-12']), new Map(), new Map()).map((l) => [l.provider, l.amount]), [['neon', 5]]);
+
   console.log('\nTHE SERVICES LIST REFUSES:');
   const ok = services.filter((s) => s.key !== 'later');
   check('the fixture itself passes', M.checkServices(ok, []), []);
@@ -170,7 +193,7 @@ try {
   check('Vercel, Neon and Blob are moving to Cloady', ['vercel', 'neon', 'vercel-blob'].map((k) => [M.providerByKey(k)?.status, M.providerByKey(k)?.replacedBy]), [['moving', 'cloady'], ['moving', 'cloady'], ['moving', 'cloady']]);
   check('Cloady runs from Dec 2026 and says how we know it is free', [M.providerByKey('cloady')?.startMonth, !!M.providerByKey('cloady')?.free?.trim()], ['2026-12', true]);
 
-  console.log('\nBEFORE MIGRATION 064:');
+  console.log('\nBEFORE MIGRATION 065:');
   const missing = async () => { throw Object.assign(new Error('relation "money_closes" does not exist'), { code: '42P01' }); };
   check('a missing table reads as "not ready", not an error', await B.loadCloses(missing), { ready: false, rows: [] });
   check('closing then writes nothing', await B.closeMonths(missing, ctx), { ready: false, written: 0 });
@@ -216,7 +239,7 @@ try {
   const start = i18n.indexOf('\n  money: {');
   const end = i18n.indexOf('\n  tax: {', start);
   check('the money words (en and ru)', start > 0 && end > start ? dashed(i18n.slice(start, end)) : -1, 0);
-  for (const f of ['src/data/money.ts', 'api/_money-months.ts', 'api/_money-keys.ts', 'src/components/AdminMoney.tsx', 'db/migrations/064-money-closes.sql']) {
+  for (const f of ['src/data/money.ts', 'api/_money-months.ts', 'api/_money-keys.ts', 'src/components/AdminMoney.tsx', 'db/migrations/065-money-closes.sql']) {
     check(f, dashed(readFileSync(join(ROOT, f), 'utf8')), 0);
   }
 

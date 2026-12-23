@@ -19,7 +19,8 @@
 --   known_usd     the part from a bill, a plan price or our own records; the
 --                 rest was estimated.
 --   basis         how it is known: bill, bill+estimate, plan, counted,
---                 estimate, included, free.
+--                 estimate, included, free, paid-by (paid and counted
+--                 by gerz.dev, $0 here).
 --   estimated     any of usd is a guess.
 --   status        the service's status IN THAT MONTH.
 --   source        where the figure comes from, in a sentence.
@@ -29,10 +30,10 @@
 -- writes nothing.
 --
 -- Run once BY HAND against production Neon (node scripts/migrate.mjs up
--- --only=064-money-closes.sql --yes, with Alex's OK). The page works without
--- it: until it runs, every month is worked out live and says "Not closed
--- yet". ADDITIVE ONLY: one new table, nothing existing changes. Needs nothing
--- from 062.
+-- --only=065-money-closes.sql --yes, with Alex's OK), with 064 on Dec 22,
+-- 2026. The page works without it: until it runs, every month is worked out
+-- live and says "Not closed yet". ADDITIVE ONLY: one new table, nothing
+-- existing changes. Needs nothing from 064 (the money tables).
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS money_closes (
@@ -42,7 +43,7 @@ CREATE TABLE IF NOT EXISTS money_closes (
   service_name  TEXT NOT NULL,
   usd           NUMERIC(10, 2) NOT NULL CHECK (usd >= 0),
   known_usd     NUMERIC(10, 2) NOT NULL CHECK (known_usd >= 0 AND known_usd <= usd),
-  basis         TEXT NOT NULL CHECK (basis IN ('bill', 'bill+estimate', 'plan', 'counted', 'estimate', 'included', 'free')),
+  basis         TEXT NOT NULL CHECK (basis IN ('bill', 'bill+estimate', 'plan', 'counted', 'estimate', 'included', 'free', 'paid-by')),
   estimated     BOOLEAN NOT NULL,
   status        TEXT NOT NULL CHECK (status IN ('active', 'moving', 'cancelled')),
   source        TEXT NOT NULL DEFAULT '',

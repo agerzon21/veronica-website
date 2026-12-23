@@ -615,6 +615,7 @@ const BASIS_TONE: Record<MoneyBasis | 'none' | 'notStarted', { bg: string; color
   counted: { bg: TONES.messages.bg, color: TONES.messages.fg },
   estimate: { bg: TONES.owed.bg, color: TONES.owed.fg },
   included: { bg: 'gray.100', color: 'gray.700' },
+  'paid-by': { bg: 'gray.100', color: 'gray.700' },
   free: { bg: TONES.money.bg, color: TONES.money.fg },
   none: { bg: 'orange.50', color: 'orange.800' },
   notStarted: { bg: 'gray.100', color: 'gray.700' },
@@ -1126,7 +1127,7 @@ function CostForm({ initial, editing, m, onClose, onSave }: {
               }}
             >
               <option value="">{f.serviceNone}</option>
-              {MONEY_PROVIDERS.map((p) => (
+              {MONEY_PROVIDERS.filter((p) => p.paidBy === undefined || p.key === d.provider).map((p) => (
                 <option key={p.key} value={p.key}>{p.name}</option>
               ))}
             </Select>

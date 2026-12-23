@@ -19,7 +19,7 @@ export const CRON_META = {
   path: '/api/cron/money-sync',
   schedule: 'chained daily after instagram-check',
   description:
-    'Reads what Vercel, OpenAI, ElevenLabs and ImprovMX bill, for the Money page, then closes every finished month (frozen; an estimate later known gets a new revision). A provider without its key is skipped; "0 ran" is the answer until a key is added. "closes: not ready" means migration 064 has not run.',
+    'Reads what OpenAI and ElevenLabs bill, for the Money page (Vercel and ImprovMX are paid and counted by gerz.dev, so not read), then closes every finished month (frozen; an estimate later known gets a new revision). A provider without its key is skipped; "0 ran" is the answer until a key is added. "closes: not ready" means migration 065 has not run.',
 } as const;
 
 export async function runMoneySync() {

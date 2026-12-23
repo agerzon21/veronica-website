@@ -94,8 +94,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       input.costs.some((c) => c.provider === key && (recent.some((m) => costCounts(c, m)) || (c.repeats === 'year' && (!c.ends || c.ends.slice(0, 7) >= month))));
 
     // Where prices come from: the services that have a price of their own.
-    // Not one inside another bill (Blob), nor one not started (Cloady before the move).
-    const priceable = MONEY_PROVIDERS.filter((p) => p.startMonth !== null && p.includedIn === undefined && p.status !== 'cancelled');
+    // Not one inside another bill (Blob), nor one not started (Cloady before the move),
+    // nor one gerz.dev pays and counts (Vercel, ImprovMX).
+    const priceable = MONEY_PROVIDERS.filter((p) => p.startMonth !== null && p.includedIn === undefined && p.paidBy === undefined && p.status !== 'cancelled');
     const providers: MoneyProviderStatus[] = priceable.map((p) => {
       const s = sync[p.key];
       const missingEnv = p.env.filter((k) => !process.env[k]?.trim());

@@ -35,7 +35,7 @@ export const MONEY_STATUSES = ['active', 'moving', 'cancelled'] as const;
 export type MoneyStatus = (typeof MONEY_STATUSES)[number];
 
 /** How a month's figure is known, from surest to least sure. */
-export const MONEY_BASES = ['bill', 'bill+estimate', 'plan', 'counted', 'estimate', 'included', 'free'] as const;
+export const MONEY_BASES = ['bill', 'bill+estimate', 'plan', 'counted', 'estimate', 'included', 'free', 'paid-by'] as const;
 export type MoneyBasis = (typeof MONEY_BASES)[number];
 
 export interface MoneyProvider {
@@ -75,6 +75,14 @@ export interface MoneyProvider {
   includedIn?: string;
   /** How we know it costs nothing extra there. */
   includedNote?: string;
+  /**
+   * Paid and counted by another business, never here: the line shows $0 with
+   * "Paid by gerz.dev" and nothing typed or synced for it counts in a total.
+   * Only 'gerz.dev' (Alex, Dec 22, 2026: the Vercel Pro team and ImprovMX).
+   */
+  paidBy?: 'gerz.dev';
+  /** Required with paidBy: what it covers and who decided, in a sentence. */
+  paidByNote?: string;
 }
 
 /**
@@ -88,6 +96,8 @@ export const MONEY_PROVIDERS: MoneyProvider[] = [
   { key: 'vercel', name: 'Vercel', group: 'hosting', source: 'api', env: ['VERCEL_BILLING_TOKEN', 'VERCEL_TEAM_ID'], plan: true, usage: true,
     what: 'Hosting: the website, its functions and the daily jobs (Pro team plan)', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady',
     howWhy: 'Still serves vero.photography. Since Dec 22 a locked copy of the site runs on Cloady beside it; the switch waits on the keys, a yes to the data copy and the DNS change at Namecheap. Vercel then stays 30 days as the way back, and this line ends with that month.',
+    paidBy: 'gerz.dev',
+    paidByNote: "Paid by gerz.dev: the Pro team's $20 a month covers every site in it, this one included, and gerz.dev counts it once on its own Money page (Alex, Dec 22, 2026). Not counted here.",
     link: 'https://vercel.com/dashboard' },
   // Neon's API reports usage, not dollars: the plan price stays typed.
   { key: 'neon', name: 'Neon', group: 'hosting', source: 'typed', env: [], plan: true, usage: false,
@@ -109,7 +119,10 @@ export const MONEY_PROVIDERS: MoneyProvider[] = [
   { key: 'resend', name: 'Resend', group: 'email', source: 'typed', env: [], plan: true, usage: false,
     what: 'Emails the site sends: confirmations, contracts, sign-in codes', status: 'active', link: 'https://resend.com/settings/billing' },
   { key: 'improvmx', name: 'ImprovMX', group: 'email', source: 'api', env: ['IMPROVMX_API_KEY'], plan: true, usage: false,
-    what: 'Mail to the vero.photography addresses, forwarded on', status: 'active', link: 'https://app.improvmx.com/' },
+    what: 'Mail to the vero.photography addresses, forwarded on', status: 'active',
+    paidBy: 'gerz.dev',
+    paidByNote: 'Paid by gerz.dev: one $9 a month plan forwards mail for all of its domains, this one included, and gerz.dev counts it once on its own Money page (Alex, Dec 22, 2026). Not counted here.',
+    link: 'https://app.improvmx.com/' },
   { key: 'google-workspace', name: 'Google Workspace', group: 'email', source: 'typed', env: [], plan: true, usage: false,
     what: 'Mailbox and Google Drive for the galleries', status: 'active', link: 'https://admin.google.com/ac/billing/subscriptions' },
   // Namecheap's API only answers whitelisted IPs, which Vercel does not have.
@@ -145,6 +158,8 @@ export const MONEY_CHANGES: MoneyChange[] = [
   { day: '2026-12-21', service: 'cloady', what: 'Listed. Nothing runs there yet; it starts counting the month the move starts.' },
   { day: '2026-12-22', service: 'cloady', what: 'The site and its database run on Cloady (apps vero-photography and vero-preview), locked until the switch: free, $0.' },
   { day: '2026-12-22', service: 'vercel', what: 'Still serves the site; a locked copy runs on Cloady beside it until the DNS switch.' },
+  { day: '2026-12-22', service: 'vercel', what: 'Paid by gerz.dev: the Pro team plan is counted once, on gerz.dev\'s Money page, and no longer here.' },
+  { day: '2026-12-22', service: 'improvmx', what: 'Paid by gerz.dev: the one plan for every domain is counted once, on gerz.dev\'s Money page, and no longer here.' },
 ];
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -180,6 +195,11 @@ export function checkServices(list: MoneyProvider[] = MONEY_PROVIDERS, changes: 
     if (p.replacedBy !== undefined && (!keys.has(p.replacedBy) || p.replacedBy === p.key)) bad.push(`${p.key}: replacedBy names an unknown service (${p.replacedBy})`);
     if (p.includedIn !== undefined && !keys.has(p.includedIn)) bad.push(`${p.key}: includedIn names an unknown service (${p.includedIn})`);
     if (p.free !== undefined && !p.free.trim()) bad.push(`${p.key}: free without how we know`);
+    if (p.paidBy !== undefined) {
+      if (p.paidBy !== 'gerz.dev') bad.push(`${p.key}: paidBy names someone other than gerz.dev`);
+      if (!p.paidByNote?.trim()) bad.push(`${p.key}: paidBy without paidByNote`);
+      if (p.free !== undefined || p.includedIn !== undefined) bad.push(`${p.key}: paidBy with free or includedIn`);
+    } else if (p.paidByNote !== undefined) bad.push(`${p.key}: paidByNote without paidBy`);
   }
   for (const c of changes) {
     if (!DAY_RE.test(c.day)) bad.push(`change ${c.day}: not a day`);
@@ -205,6 +225,9 @@ export function serviceStatusIn(p: MoneyProvider, m: string): MoneyStatus {
 
 export const providerByKey = (key: string | null | undefined): MoneyProvider | undefined =>
   key ? MONEY_PROVIDERS.find((p) => p.key === key) : undefined;
+
+/** Paid and counted by gerz.dev, never here: its typed or synced prices count in no total. */
+export const paidElsewhere = (key: string | null | undefined): boolean => providerByKey(key)?.paidBy !== undefined;
 
 /** Stripe's standard US card price, used only where Stripe did not report what it kept. */
 export const CARD_FEE = { percent: 2.9, cents: 30 };
@@ -354,7 +377,7 @@ export interface MoneySummary {
   months: MoneyMonthTotal[];
   /** The month asked for (?month=), by service. */
   view: MoneyMonthView;
-  /** False while migration 064 has not run: no month can be closed yet. */
+  /** False while migration 065 has not run: no month can be closed yet. */
   closesReady: boolean;
   /** What we pay now, and what we used to pay. */
   history: MoneyHistory;
@@ -404,6 +427,8 @@ export interface MoneyServiceRow {
   was?: { usd: number; basis: MoneyBasis; closedAt: string };
   /** Listed, but nothing runs there yet (Cloady before the move). */
   notStarted?: boolean;
+  /** Paid and counted by another business (basis 'paid-by'): who. */
+  paidBy?: string;
 }
 
 export interface MoneyMonthView {

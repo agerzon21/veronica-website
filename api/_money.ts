@@ -27,7 +27,7 @@ import type { getDb } from './_db.js';
 import { isNotMoneyReceived } from '../src/data/payment-handles.js';
 import { saleAndTaxOf, salesTaxModeOf } from '../src/data/sales-tax.js';
 import {
-  CARD_FEE, MONEY_GROUPS, MONEY_PROVIDERS, costCounts, providerByKey, shareOf, shiftMonth,
+  CARD_FEE, MONEY_GROUPS, MONEY_PROVIDERS, costCounts, paidElsewhere, providerByKey, shareOf, shiftMonth,
   type MoneyCostRow, type MoneyFlag, type MoneyGroup, type MoneyGroupTotal, type MoneyLine,
   type MoneyPeriod, type MoneyRevenue, type MoneySummary,
 } from '../src/data/money.js';
@@ -152,6 +152,8 @@ export function linesOf(m: string, input: MoneyInput, auto: Set<string>, fees: R
   const lines: MoneyLine[] = [];
   for (const c of input.costs) {
     if (!costCounts(c, m)) continue;
+    // Paid and counted by gerz.dev (Vercel, ImprovMX): never in a total here.
+    if (paidElsewhere(c.provider)) continue;
     if (c.flag !== 'auto' && c.provider && auto.has(`${c.provider}|${m}`)) continue;
     lines.push(costLine(c));
   }

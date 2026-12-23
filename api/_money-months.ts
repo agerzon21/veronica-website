@@ -8,14 +8,14 @@
  * what it came to, how that is known (the basis), and its status that month.
  *
  * CLOSES. When a month is over, its service lines are frozen in money_closes
- * (migration 064): one row per service per month. Later changes (a price
+ * (migration 065): one row per service per month. Later changes (a price
  * typed again, an edited estimate, a services list that moved on) never move
  * a closed month; the page reads closed months from those rows only. One
  * correction is allowed, and only one way: a line that was estimated gets a
  * NEW revision once the figure is known (a synced bill, Stripe's own fee).
  * A known line is never rewritten. A service typed in late for a closed month
  * gets its revision 1 the same way. A month nobody has closed yet (the job has
- * not run, or migration 064 has not) is worked out live and says so.
+ * not run, or migration 065 has not) is worked out live and says so.
  *
  * Everything above loadCloses is pure, so scripts/check-money-book.mjs can
  * pin the rules exactly.
@@ -186,7 +186,11 @@ export function serviceRows(m: string, lines: MoneyLine[], ctx: MonthContext, fi
     const running = current
       ? ctx.input.costs.filter((c) => c.provider === p.key && c.flag !== 'auto' && c.repeats === 'year' && c.starts.slice(0, 7) <= m && (!c.ends || c.ends.slice(0, 7) >= m))
       : [];
-    if (ls.length) rows.push(fromLines(p.key, ls, base));
+    if (shown && p.paidBy !== undefined) {
+      // Paid and counted by gerz.dev: $0 here, whatever is on file for it.
+      rows.push({ ...base, usd: 0, knownUsd: 0, monthEndUsd: current ? 0 : null, basis: 'paid-by', estimated: false, source: p.paidByNote ?? `Paid by ${p.paidBy}`, lines: [], paidBy: p.paidBy });
+    } else if (p.paidBy !== undefined) continue;
+    else if (ls.length) rows.push(fromLines(p.key, ls, base));
     else if (shown && (p.free !== undefined || p.includedIn !== undefined)) {
       const free = p.free !== undefined;
       rows.push({
@@ -303,6 +307,7 @@ export function closedServiceRows(m: string, rows: CloseRow[], ctx: MonthContext
       estimated: r.estimated,
       source: r.source,
       lines: [],
+      ...(r.basis === 'paid-by' ? { paidBy: p?.paidBy ?? 'gerz.dev' } : {}),
       was: first.revision !== r.revision ? { usd: first.usd, basis: first.basis, closedAt: first.closedAt } : undefined,
     };
   });
@@ -379,7 +384,7 @@ export function monthTotals(book: MonthBook, ctx: MonthContext, closes: CloseRow
 
 // ── The database ────────────────────────────────────────────────────
 
-/** Postgres: the table is not there (migration 064 not run yet). */
+/** Postgres: the table is not there (migration 065 not run yet). */
 const isMissingTable = (err: unknown) => (err as { code?: string } | null)?.code === '42P01' || /money_closes.*does not exist/i.test(String((err as Error)?.message ?? err));
 
 /** The closes on file. `ready` is false while the table is missing: the page then works every month out and says so. */

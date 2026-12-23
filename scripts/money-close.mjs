@@ -14,7 +14,7 @@
  *
  * The connection string in .env.local points at the LIVE database. Writing
  * there needs Alex's OK. Idempotent: running it twice writes nothing the
- * second time. Needs migration 064.
+ * second time. Needs migration 065.
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -68,7 +68,7 @@ try {
   const today = now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const [input, endNotes, closes] = await Promise.all([loadMoneyInput(sql, easternMonth(now)), B.loadEndNotes(sql), B.loadCloses(sql)]);
   if (!closes.ready) {
-    console.error('money_closes is missing: run migration 064 first (node scripts/migrate.mjs).');
+    console.error('money_closes is missing: run migration 065 first (node scripts/migrate.mjs).');
     process.exit(1);
   }
   const ctx = { input, today, endNotes };

@@ -11,7 +11,10 @@
 -- pays for, and Google Ads' daily spend.
 --
 -- Run once BY HAND against production Neon, BEFORE deploying the code that
--- uses it. Safe to re-run. ADDITIVE ONLY: three new tables, nothing existing
+-- uses it (Dec 22, 2026, with Alex's yes to the Money release). Numbered 064,
+-- not 062 as first written, so 062 (message photos) and 063 (ad clicks) keep
+-- their numbers for the move to Cloady; move day's copy carries these tables
+-- and their ledger rows to Cloady. Safe to re-run. ADDITIVE ONLY: three new tables, nothing existing
 -- changes. NO PRICES ARE SEEDED: every price is either synced from the
 -- provider's own billing API or typed by Alex on the page.
 --

@@ -5337,6 +5337,7 @@ const dict = {
       estimate: { en: 'Estimate', ru: 'Примерно' },
       included: { en: 'In a plan already paid', ru: 'Входит в оплаченный тариф' },
       free: { en: 'Free plan', ru: 'Бесплатный тариф' },
+      'paid-by': { en: 'Paid by gerz.dev', ru: 'Платит gerz.dev' },
       none: { en: 'No price yet', ru: 'Цены пока нет' },
       notStarted: { en: 'Not started', ru: 'Ещё не начат' },
     },
@@ -5434,8 +5435,8 @@ const dict = {
       ],
     },
     closesWaiting: {
-      en: 'Months cannot be closed yet: the money_closes table (migration 064) is not in the database. Until it is, every month is worked out from the prices on file.',
-      ru: 'Месяцы пока нельзя закрыть: таблицы money_closes (миграция 064) ещё нет в базе. До тех пор каждый месяц считается по ценам, которые есть сейчас.',
+      en: 'Months cannot be closed yet: the money_closes table (migration 065) is not in the database. Until it is, every month is worked out from the prices on file.',
+      ru: 'Месяцы пока нельзя закрыть: таблицы money_closes (миграция 065) ещё нет в базе. До тех пор каждый месяц считается по ценам, которые есть сейчас.',
     },
     lastChange: { en: (d: string) => `Last change typed ${d}.`, ru: (d: string) => `Последнее изменение ${d}.` },
     endForm: {

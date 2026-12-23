@@ -16,6 +16,8 @@
  * or a short reason, never a response body (it can echo the request).
  *
  * Not here, on purpose:
+ *   vercel, improvmx  paid and counted by gerz.dev (src/data/money.ts paidBy):
+ *               their syncs stay for the day that changes, but do not run.
  *   google-ads  the Ads Script posts to ads-report (api/admin/_ads-report.ts).
  *   stripe      fees come from payment_entries.fee_amount (api/_money.ts).
  *   neon        its API reports usage, not dollars: the plan stays typed.
@@ -265,7 +267,8 @@ export async function syncProviders(only?: string): Promise<{ ran: string[]; ski
   for (const p of MONEY_PROVIDERS) {
     const fn = SYNCS[p.key];
     if (!fn || (only && only !== p.key)) continue;
-    if (!providerConfigured(p.key)) {
+    // Paid and counted by gerz.dev (Vercel, ImprovMX): nothing to read for this page.
+    if (!providerConfigured(p.key) || p.paidBy !== undefined) {
       skipped.push(p.key);
       continue;
     }
