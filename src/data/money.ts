@@ -87,23 +87,24 @@ export const MONEY_PROVIDERS: MoneyProvider[] = [
     what: 'Search ads that bring enquiries', status: 'active', link: 'https://ads.google.com/aw/billing/summary' },
   { key: 'vercel', name: 'Vercel', group: 'hosting', source: 'api', env: ['VERCEL_BILLING_TOKEN', 'VERCEL_TEAM_ID'], plan: true, usage: true,
     what: 'Hosting: the website, its functions and the daily jobs (Pro team plan)', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady',
-    howWhy: 'Still runs the whole site. It moves to Cloady after the same move has run clean for gerz.dev; Vercel then stays 30 days as the way back, and this line ends with that month.',
+    howWhy: 'Still serves vero.photography. Since Dec 22 a locked copy of the site runs on Cloady beside it; the switch waits on the keys, a yes to the data copy and the DNS change at Namecheap. Vercel then stays 30 days as the way back, and this line ends with that month.',
     link: 'https://vercel.com/dashboard' },
   // Neon's API reports usage, not dollars: the plan price stays typed.
   { key: 'neon', name: 'Neon', group: 'hosting', source: 'typed', env: [], plan: true, usage: false,
     what: 'The database: bookings, contracts, payments, messages', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady',
-    howWhy: 'The database moves to Postgres on Cloady with the website (a short write freeze, a copy and a check). Neon then stays read-only for 30 days as the way back, and is cancelled after that.',
+    howWhy: 'The database moves to Postgres on Cloady with the website (a short write freeze, a copy and a check). The empty Postgres on Cloady is ready since Dec 22. Neon then stays read-only for 30 days as the way back, and is cancelled after that.',
     link: 'https://console.neon.tech/app/billing' },
   { key: 'vercel-blob', name: 'Vercel Blob', group: 'hosting', source: 'typed', env: [], plan: false, usage: false,
     what: 'The store for signed contracts', status: 'moving', movingFrom: '2026-12', replacedBy: 'cloady', startMonth: '2026-06',
     howWhy: 'The signed contracts move to a Cloady volume with the website, each one checked against its fingerprint after the copy. Blob stays 30 days as the way back.',
     includedIn: 'vercel', includedNote: 'Part of the Vercel bill (its usage), not billed on its own. In use since June 2026, when signed contracts moved here from Google Drive.',
     link: 'https://vercel.com/dashboard/stores' },
-  // Cloady takes over Vercel, Neon and Blob. Nothing runs there yet, so it
-  // has no month and costs nothing; the day the move starts, set startMonth
-  // and type its price (or `free` with how we know).
+  // Cloady takes over Vercel, Neon and Blob. The two apps run there since
+  // Dec 22 in gerz.dev's internal workspace, which Cloady bills at $0. If it
+  // ever bills, end `free` and type the price.
   { key: 'cloady', name: 'Cloady', group: 'hosting', source: 'typed', env: [], plan: true, usage: false,
-    what: 'Hosting, database and contract storage after the move from Vercel, Neon and Vercel Blob', status: 'active', startMonth: null,
+    what: 'Hosting, database and contract storage after the move from Vercel, Neon and Vercel Blob (apps vero-photography and vero-preview)', status: 'active', startMonth: '2026-12',
+    free: "Cloady's own billing for the gerz-dev workspace that holds both apps, read Dec 22, 2026: internal, free, no card, $0.00 this month and next. List price if that changed: about $15 a month (Medium).",
     link: 'https://cloady.com' },
   { key: 'resend', name: 'Resend', group: 'email', source: 'typed', env: [], plan: true, usage: false,
     what: 'Emails the site sends: confirmations, contracts, sign-in codes', status: 'active', link: 'https://resend.com/settings/billing' },
@@ -142,6 +143,8 @@ export const MONEY_CHANGES: MoneyChange[] = [
   { day: '2026-12-21', service: 'neon', what: 'Marked moving to Cloady, with the website.' },
   { day: '2026-12-21', service: 'vercel-blob', what: 'Listed on its own (inside the Vercel bill) and marked moving to Cloady.' },
   { day: '2026-12-21', service: 'cloady', what: 'Listed. Nothing runs there yet; it starts counting the month the move starts.' },
+  { day: '2026-12-22', service: 'cloady', what: 'The site and its database run on Cloady (apps vero-photography and vero-preview), locked until the switch: free, $0.' },
+  { day: '2026-12-22', service: 'vercel', what: 'Still serves the site; a locked copy runs on Cloady beside it until the DNS switch.' },
 ];
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

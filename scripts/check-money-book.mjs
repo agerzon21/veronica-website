@@ -167,6 +167,7 @@ try {
   check('Cloady is on it', !!M.providerByKey('cloady'), true);
   check('every moving service names what replaces it', M.MONEY_PROVIDERS.filter((p) => p.status === 'moving').every((p) => !!M.providerByKey(p.replacedBy)), true);
   check('Vercel, Neon and Blob are moving to Cloady', ['vercel', 'neon', 'vercel-blob'].map((k) => [M.providerByKey(k)?.status, M.providerByKey(k)?.replacedBy]), [['moving', 'cloady'], ['moving', 'cloady'], ['moving', 'cloady']]);
+  check('Cloady runs from Dec 2026 and says how we know it is free', [M.providerByKey('cloady')?.startMonth, !!M.providerByKey('cloady')?.free?.trim()], ['2026-12', true]);
 
   console.log('\nBEFORE MIGRATION 064:');
   const missing = async () => { throw Object.assign(new Error('relation "money_closes" does not exist'), { code: '42P01' }); };
